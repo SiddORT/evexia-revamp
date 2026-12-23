@@ -562,7 +562,14 @@ export async function doctorMyDayRequest(path = '', { body, params = {}, signal 
 // GET-only private Doctor Dashboard transport; reporting details have a separate
 // allowlisted endpoint and continue to rely on server-side current assignment.
 export async function doctorDashboardRequest(path = '', { params = {}, signal } = {}) {
-  if (!['', '/details'].includes(path) || !['30d', '3m', '12m'].includes(params.period)
+  const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+  const customRangeValid = params.period === 'custom'
+    ? typeof params.start === 'string' && isoDate.test(params.start)
+      && typeof params.end === 'string' && isoDate.test(params.end)
+      && params.start <= params.end
+    : params.start === undefined && params.end === undefined;
+  if (!['', '/details'].includes(path) || !['30d', '3m', '12m', 'custom'].includes(params.period)
+      || !customRangeValid
       || (path === '/details' && (!['registrations', 'response', 'followUps', 'allergyTests', 'age', 'gender'].includes(params.kind)
         || typeof params.bucket !== 'string' || !params.bucket || params.bucket.length > 40))
       || (path === '' && (params.kind !== undefined || params.bucket !== undefined))) {

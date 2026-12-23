@@ -17,6 +17,9 @@ from app.services.file_policy import FileError
 
 PERIOD_DAYS = {"30d": 30, "3m": 90, "12m": 365}
 PERIOD_LABELS = {"30d": "Last 30 days", "3m": "Last 3 months (90 days)", "12m": "Last 12 months (365 days)"}
+DAILY_BUCKET_MAX_DAYS = 45
+MAX_CUSTOM_DAYS = 1096
+MIN_CUSTOM_DATE = date(1900, 1, 1)
 AGE_BUCKETS = ("0-17", "18-29", "30-44", "45-59", "60+", "unknown")
 GENDER_BUCKETS = ("male", "female", "other", "prefer not to say", "unknown")
 FOLLOWUP_STATUSES = ("Scheduled", "Completed", "Cancelled", "Missed")
@@ -46,7 +49,29 @@ def today_ist():
     return utcnow().astimezone(IST).date()
 
 
-def period_bounds(key, today):
+def period_bounds(key, today, start_date=None, end_date=None):
+    if key == "custom":
+        if start_date is None or end_date is None:
+            fail("Choose both a start date and an end date for a custom range.", 422, "doctor_dashboard_period")
+        if start_date < MIN_CUSTOM_DATE:
+            fail("Choose a start date on or after 1900-01-01.", 422, "doctor_dashboard_period")
+        if start_date > end_date:
+            fail("Start date must be on or before the end date.", 422, "doctor_dashboard_period")
+        if end_date > today:
+            fail("End date cannot be in the future.", 422, "doctor_dashboard_period")
+        days = (end_date - start_date).days + 1
+        if days > MAX_CUSTOM_DAYS:
+            fail("Custom range cannot exceed 3 years (1,096 days).", 422, "doctor_dashboard_period")
+        return dict(
+            key="custom",
+            label=f"Custom ({days} {'day' if days == 1 else 'days'})",
+            start=start_date,
+            end=end_date + timedelta(days=1),
+            previousStart=start_date - timedelta(days=days),
+            previousEnd=start_date,
+        )
+    if start_date is not None or end_date is not None:
+        fail("Custom start and end dates are only used with the custom period.", 422, "doctor_dashboard_period")
     days = PERIOD_DAYS.get(key)
     if days is None:
         fail("Choose a supported Dashboard period.", 422, "doctor_dashboard_period")
@@ -73,8 +98,16 @@ def advance_month(value):
     return value.replace(year=value.year + (value.month == 12), month=1 if value.month == 12 else value.month + 1, day=1)
 
 
-def make_buckets(start, end, key):
+def is_daily_granularity(start, end, key):
     if key == "30d":
+        return True
+    if key in ("3m", "12m"):
+        return False
+    return (end - start).days <= DAILY_BUCKET_MAX_DAYS
+
+
+def make_buckets(start, end, key):
+    if is_daily_granularity(start, end, key):
         cursor = start
         result = []
         while cursor < end:
@@ -89,16 +122,16 @@ def make_buckets(start, end, key):
     return result
 
 
-def label_bucket(start, key):
-    return start.strftime("%d %b") if key == "30d" else start.strftime("%b %Y")
+def label_bucket(start, daily):
+    return start.strftime("%d %b") if daily else start.strftime("%b %Y")
 
 
 def date_start(value):
     return datetime.combine(value, time.min, tzinfo=IST)
 
 
-def series_from_counts(buckets, counts, key):
-    return [dict(label=label_bucket(start, key), start=start, end=end,
+def series_from_counts(buckets, counts, daily):
+    return [dict(label=label_bucket(start, daily), start=start, end=end,
                  count=counts.get(start, 0)) for start, end in buckets]
 
 
@@ -122,6 +155,7 @@ def count_patients(db, current):
 
 
 def registration_data(db, current, bounds, key):
+    daily = is_daily_granularity(bounds["start"], bounds["end"], key)
     buckets = make_buckets(bounds["start"], bounds["end"], key)
     previous = make_buckets(bounds["previousStart"], bounds["previousEnd"], key)
     ranges = [(bounds["start"], bounds["end"]), (bounds["previousStart"], bounds["previousEnd"])]
@@ -136,8 +170,8 @@ def registration_data(db, current, bounds, key):
             Patient.created_at < date_start(end),
         ).group_by("registered_on")).all()
         groups.append({row.registered_on: row[1] for row in rows})
-    now_series = series_from_counts(buckets, counts_by_bucket(buckets, groups[0]), key)
-    previous_series = series_from_counts(previous, counts_by_bucket(previous, groups[1]), key)
+    now_series = series_from_counts(buckets, counts_by_bucket(buckets, groups[0]), daily)
+    previous_series = series_from_counts(previous, counts_by_bucket(previous, groups[1]), daily)
     return dict(
         availability=dict(available=True),
         summary=dict(available=True, current=sum(row["count"] for row in now_series),
@@ -192,6 +226,7 @@ def followup_data(db, current, bounds):
 
 def allergy_data(db, current, bounds, key):
     allergy_schedules.ready(db)
+    daily = is_daily_granularity(bounds["start"], bounds["end"], key)
     buckets = make_buckets(bounds["start"], bounds["end"], key)
     previous = make_buckets(bounds["previousStart"], bounds["previousEnd"], key)
     result = []
@@ -208,8 +243,8 @@ def allergy_data(db, current, bounds, key):
             Appointment.scheduled_at < end_dt,
         ).group_by(local_date)).all()
         result.append({row[0]: row[1] for row in rows})
-    now_series = series_from_counts(buckets, counts_by_bucket(buckets, result[0]), key)
-    previous_series = series_from_counts(previous, counts_by_bucket(previous, result[1]), key)
+    now_series = series_from_counts(buckets, counts_by_bucket(buckets, result[0]), daily)
+    previous_series = series_from_counts(previous, counts_by_bucket(previous, result[1]), daily)
     return dict(
         availability=dict(available=True),
         summary=dict(available=True, current=sum(row["count"] for row in now_series),
@@ -291,17 +326,18 @@ def unavailable_comparison(reason):
                 summary=dict(available=False, current=None, previous=None), data=None)
 
 
-def report(db, actor, key):
+def report(db, actor, key, start_date=None, end_date=None):
     current = doctor_patients.authorize(db, actor)
     mrs.graph_lock(db)
-    bounds = period_bounds(key, today_ist())
+    today = today_ist()
+    bounds = period_bounds(key, today, start_date, end_date)
     patient_total = safe_section(db, lambda: count_patients(db, current), None)
     registration = safe_section(
         db, lambda: registration_data(db, current, bounds, key),
         unavailable_comparison("Patient registration history is unavailable."),
     )
     response = safe_section(
-        db, lambda: response_counts(db, current, bounds["end"] - timedelta(days=1)),
+        db, lambda: response_counts(db, current, today),
         dict(availability=dict(available=False, reason="Patient response history is unavailable."),
              summary=dict(available=False, responding=None, atRisk=None, notResponding=None, unrecorded=None),
              data=None),
@@ -315,7 +351,7 @@ def report(db, actor, key):
         unavailable_comparison("Allergy-test scheduling data is unavailable."),
     )
     demographics = safe_section(
-        db, lambda: demographic_data(db, current, bounds["end"] - timedelta(days=1)),
+        db, lambda: demographic_data(db, current, today),
         dict(availability=dict(available=False, reason="Patient demographics are unavailable."),
              data=dict(age=[], gender=[])),
     )
@@ -492,13 +528,13 @@ def allergy_detail(db, current, keys, bounds, period_key, bucket):
     return result
 
 
-def details(db, actor, period_key, kind, bucket):
+def details(db, actor, period_key, kind, bucket, start_date=None, end_date=None):
     if kind not in {"registrations", "response", "followUps", "allergyTests", "age", "gender"}:
         fail("Choose a supported Dashboard detail.", 422, "doctor_dashboard_detail_kind")
     current = doctor_patients.authorize(db, actor)
     mrs.graph_lock(db)
     today = today_ist()
-    bounds = period_bounds(period_key, today)
+    bounds = period_bounds(period_key, today, start_date, end_date)
     with encrypted.crypto_scope(db) as keys:
         if kind == "registrations":
             rows = registration_detail(db, current, keys, bounds, period_key, bucket)

@@ -7916,7 +7916,8 @@
             "enum": [
               "30d",
               "3m",
-              "12m"
+              "12m",
+              "custom"
             ],
             "title": "Key",
             "type": "string"
@@ -243970,10 +243971,45 @@
               "enum": [
                 "30d",
                 "3m",
-                "12m"
+                "12m",
+                "custom"
               ],
               "title": "Period",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
             }
           }
         ],
@@ -244250,7 +244286,8 @@
               "enum": [
                 "30d",
                 "3m",
-                "12m"
+                "12m",
+                "custom"
               ],
               "title": "Period",
               "type": "string"
@@ -244276,6 +244313,40 @@
               "minLength": 1,
               "title": "Bucket",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
             }
           }
         ],

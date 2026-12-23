@@ -7,7 +7,7 @@ from pydantic import Field
 
 from app.schemas.follow_ups import Strict
 
-Period = Literal["30d", "3m", "12m"]
+Period = Literal["30d", "3m", "12m", "custom"]
 DashboardDetailKind = Literal[
     "registrations", "response", "followUps", "allergyTests", "age", "gender",
 ]
