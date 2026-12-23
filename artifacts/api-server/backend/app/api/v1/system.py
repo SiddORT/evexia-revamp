@@ -144,6 +144,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0160_doctor_custom_symptoms"]:
+            from app.services.episodes import ready_custom_symptoms
+            ready_custom_symptoms(db)
+            revisions = ["0159_readable_it_document_folders"]
         if revisions == ["0159_readable_it_document_folders"]:
             if not db.scalar(text("""
                 SELECT EXISTS (

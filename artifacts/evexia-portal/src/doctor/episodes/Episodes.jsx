@@ -46,33 +46,27 @@ function EpisodeImage({ episodeId, imageId, index }) {
 
 export function History({ patient, revision, highlight }) {
   const fmt = useAdminDateFormatters();
-  const [offset, setOffset] = useState(null);
+  const [offset, setOffset] = useState(0);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  // After each save (revision change) jump to the final page so the new entry shows.
-  const wantLast = useRef(true);
   const lastRevision = useRef(revision);
   const lastPatient = useRef(patient?.id);
   useEffect(() => {
     if (!patient) return undefined;
-    // A save or patient change always restarts from the final page, regardless of current offset.
+    // A save or patient change always restarts from page 1 (latest saved first).
     let at = offset;
     if (lastRevision.current !== revision || lastPatient.current !== patient.id) {
       lastRevision.current = revision; lastPatient.current = patient.id;
-      wantLast.current = true; at = null;
-      if (offset !== null) { setOffset(null); }
+      at = 0;
+      if (offset !== 0) { setOffset(0); }
     }
     const ctrl = new AbortController();
     setError(''); setData(null);
     (async () => {
-      let page = await listEpisodes(patient.id, at ?? 0, ctrl.signal);
-      if (at === null && wantLast.current && page.total > PAGE) {
-        const last = Math.floor((page.total - 1) / PAGE) * PAGE;
-        page = await listEpisodes(patient.id, last, ctrl.signal);
-      }
+      const page = await listEpisodes(patient.id, at, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      wantLast.current = false; setData({ ...page, patientId: patient.id });
+      setData({ ...page, patientId: patient.id });
     })().catch((e) => { if (!ctrl.signal.aborted && e?.name !== 'AbortError') setError(errorText(e, 'History unavailable.')); });
     return () => ctrl.abort();
   }, [patient, offset, attempt, revision]);
@@ -80,7 +74,7 @@ export function History({ patient, revision, highlight }) {
   if (error) return <div className="epi-empty" role="alert"><strong>History unavailable</strong><span>{error}</span>
     <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-history">Retry</button></div>;
   if (!data || data.patientId !== patient.id) return <div className="epi-history" role="status" aria-label="Loading history"><div className="epi-skel" /><div className="epi-skel" /></div>;
-  if (!data.total) return <div className="epi-empty" data-testid="status-history-empty"><strong>No episodes</strong><span>Saved entries list oldest first.</span></div>;
+  if (!data.total) return <div className="epi-empty" data-testid="status-history-empty"><strong>No episodes</strong><span>Saved entries list latest first.</span></div>;
   const pages = Math.ceil(data.total / PAGE);
   const page = Math.floor(data.offset / PAGE) + 1;
   return <>
@@ -223,15 +217,16 @@ export default function Episodes({ onSaved }) {
     if (draft.symptoms.some((s) => symptomKey(s) === key)) { setErrors((e) => ({ ...e, symptoms: 'Already added.' })); return; }
     set('symptoms', [...draft.symptoms, entry]);
   }
-  // One control: master matches plus a synthetic "Add custom" choice. Never creates a master.
+  // One control: master and saved custom matches plus a synthetic "Add custom" choice. Never creates a master.
+  const normSymptom = (v) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   const typed = term.trim().replace(/\s+/g, ' ');
   const typedTooLong = typed.length > MAX_SYMPTOM_NAME;
   const typedOk = typed && !typedTooLong && /[\p{L}\p{N}]/u.test(typed)
-    && !symptoms.items.some((x) => x.name.toLocaleLowerCase() === typed.toLocaleLowerCase());
+    && !symptoms.items.some((x) => normSymptom(x.name) === typed.toLocaleLowerCase());
   function pickSymptom(value) {
     if (value === CUSTOM) { if (typedOk) { addSymptom({ masterId: null, name: typed }); setTerm(''); } return; }
     const s = symptoms.items.find((x) => x.id === value);
-    if (s) addSymptom({ masterId: s.id, name: s.name });
+    if (s) { addSymptom({ masterId: s.isCustom ? null : s.id, name: s.name }); setTerm(''); }
   }
   async function upload(key, file) {
     const patientId = patientRef.current;
@@ -387,7 +382,7 @@ export default function Episodes({ onSaved }) {
             <SearchableControl id="epi-symptom" name="symptom" label="Symptom" value="" selectedLabel="" placeholder="Search master or type custom"
               disabled={locked || draft.symptoms.length >= MAX_SYMPTOMS} searchMaxLength={MAX_SYMPTOM_NAME + 1}
               invalid={Boolean(errors.symptoms)} describedBy={errors.symptoms ? 'epi-err-symptoms' : 'epi-symptom-help'}
-              choices={[...symptoms.items.map((s) => ({ value: s.id, label: s.name })), ...(typedOk ? [{ value: CUSTOM, label: `Add custom: ${typed}` }] : [])]}
+              choices={[...symptoms.items.map((s) => ({ value: s.id, label: s.isCustom ? `${s.name} (Custom)` : s.name })), ...(typedOk ? [{ value: CUSTOM, label: `Add custom: ${typed}` }] : [])]}
               onChange={pickSymptom} onSearch={(q) => { setTerm(q); setErrors((x) => ({ ...x, symptoms: undefined })); symptoms.search(q); }} loading={symptoms.loading}
               feedback={typedTooLong ? `Custom symptom max ${MAX_SYMPTOM_NAME} characters.` : listFeedback(symptoms, 'symptoms')}
               action={symptoms.error ? { label: 'Retry', run: symptoms.retry } : symptoms.cursor ? { label: 'Load more', run: symptoms.more, pending: symptoms.loading } : undefined}

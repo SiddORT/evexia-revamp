@@ -1,10 +1,11 @@
 """Doctor-only current-assignment access; immutable encrypted observations."""
 import uuid
 from zoneinfo import ZoneInfo
-from sqlalchemy import func, select, text
+from sqlalchemy import func, literal, select, text, union_all
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.security import utcnow
-from app.db.episode_models import DoctorEpisode as Episode, EpisodeImage as Image, Symptom
+from app.db.episode_models import DoctorCustomSymptom, DoctorEpisode as Episode, EpisodeImage as Image, Symptom
 from app.db.patient_models import PatientDirectory as Patient
 from app.db.immunotherapy_models import ImmunotherapyOrder as Order
 from app.services import directory_runtime as encrypted, doctor_patients, mrs
@@ -63,10 +64,24 @@ def ready(db):
                 fail("Episode retention guards are unavailable.", 503, "episode_storage")
 
 
+def ready_custom_symptoms(db):
+    if not db.scalar(text("SELECT to_regclass(:table)"), dict(table="doctor_custom_symptoms")):
+        fail("Episode persistence activation is pending. Ask an administrator to review availability.",
+             503, "episode_activation_pending")
+    db.execute(select(*DoctorCustomSymptom.__table__.c).limit(0))
+    constraints = dict(db.execute(text(
+        "SELECT contype,count(*) FROM pg_constraint "
+        "WHERE conrelid=to_regclass(:table) AND convalidated GROUP BY contype"
+    ), dict(table="doctor_custom_symptoms")).all())
+    if any(constraints.get(kind, 0) < count for kind, count in {"p": 1, "f": 2, "u": 1, "c": 1}.items()):
+        fail("Episode persistence guards are unavailable.", 503, "episode_storage")
+
+
 def actor_scope(db, actor):
     current = doctor_patients.authorize(db, actor, lock=True)
     mrs.graph_lock(db)
     ready(db)
+    ready_custom_symptoms(db)
     return current
 
 
@@ -106,7 +121,7 @@ def listing(db, actor, patient_id, limit, offset):
     clauses = predicate(current, patient_id)
     total = db.scalar(select(func.count()).select_from(Episode).where(*clauses))
     rows = db.scalars(select(Episode).where(*clauses)
-                      .order_by(Episode.created_at, Episode.id).limit(limit).offset(offset)).all()
+                      .order_by(Episode.created_at.desc(), Episode.id.desc()).limit(limit).offset(offset)).all()
     with encrypted.crypto_scope(db) as keys:
         result = dict(items=[record(row, keys) for row in rows], total=total, limit=limit, offset=offset)
     db.commit()
@@ -212,16 +227,51 @@ def patients(db, actor, query, limit, cursor):
     return page
 
 
+def clean_symptom_name(value):
+    return " ".join(value.split())
+
+
+def normalize_symptom_name(value):
+    return clean_symptom_name(value).casefold()
+
+
+def _sql_normalized_name(column):
+    return func.lower(func.btrim(func.regexp_replace(column, r"\s+", " ", "g")))
+
+
 def symptom_choices(db, actor, query, limit, cursor):
-    actor_scope(db, actor)
-    clauses = [Symptom.status == "Active"]
+    current = actor_scope(db, actor)
+    pattern = (
+        "%" + query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    ) if query.strip() else None
+    active_master_norms = select(_sql_normalized_name(Symptom.name)).where(Symptom.status == "Active")
+    master_clauses = [Symptom.status == "Active"]
+    custom_clauses = [
+        DoctorCustomSymptom.doctor_id == current.doctor.id,
+        ~DoctorCustomSymptom.normalized_name.in_(active_master_norms),
+    ]
+    if pattern:
+        master_clauses.append(Symptom.name.ilike(pattern, escape="\\"))
+        custom_clauses.append(DoctorCustomSymptom.name.ilike(pattern, escape="\\"))
+    master_q = select(
+        Symptom.id.label("id"),
+        Symptom.name.label("name"),
+        literal(False).label("is_custom"),
+    ).where(*master_clauses)
+    custom_q = select(
+        DoctorCustomSymptom.id.label("id"),
+        DoctorCustomSymptom.name.label("name"),
+        literal(True).label("is_custom"),
+    ).where(*custom_clauses)
+    combined = union_all(master_q, custom_q).subquery()
+    stmt = select(combined.c.id, combined.c.name, combined.c.is_custom)
     if cursor:
-        clauses.append(Symptom.id > cursor)
-    if query.strip():
-        clauses.append(Symptom.name.ilike("%" + query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%", escape="\\"))
-    rows = db.scalars(select(Symptom).where(*clauses).order_by(Symptom.id).limit(limit + 1)).all()
-    result = dict(items=[dict(id=r.id, name=r.name) for r in rows[:limit]],
-                  nextCursor=rows[limit - 1].id if len(rows) > limit else None)
+        stmt = stmt.where(combined.c.id > cursor)
+    rows = db.execute(stmt.order_by(combined.c.id).limit(limit + 1)).all()
+    result = dict(
+        items=[dict(id=r.id, name=r.name, isCustom=bool(r.is_custom)) for r in rows[:limit]],
+        nextCursor=rows[limit - 1].id if len(rows) > limit else None,
+    )
     db.commit()
     return result
 
@@ -251,7 +301,7 @@ def create(db, actor, body):
             fail("A selected symptom is no longer active. Refresh the choices.", 409, "episode_symptom")
         symptoms = [dict(masterId=str(s.masterId) if s.masterId else None,
                          name=masters[s.masterId].name if s.masterId else s.name) for s in body.symptoms]
-        if len({s["name"].casefold() for s in symptoms}) != len(symptoms):
+        if len({normalize_symptom_name(s["name"]) for s in symptoms}) != len(symptoms):
             fail("Choose distinct symptom names.", 422, "episode_symptom")
         it = None
         if body.itSuborder:
@@ -277,6 +327,31 @@ def create(db, actor, body):
         db.flush()
         for image in images:
             image.episode_id = row.id
+        custom_candidates = [
+            (clean_symptom_name(s.name), normalize_symptom_name(s.name))
+            for s in body.symptoms
+            if s.masterId is None
+        ]
+        if custom_candidates:
+            active_norms = set(
+                db.scalars(
+                    select(_sql_normalized_name(Symptom.name)).where(
+                        Symptom.status == "Active",
+                        _sql_normalized_name(Symptom.name).in_([norm for _, norm in custom_candidates]),
+                    )
+                ).all()
+            )
+            to_save = [
+                dict(id=uuid.uuid4(), doctor_id=current.doctor.id, name=cleaned, created_by=current.user.id)
+                for cleaned, norm in custom_candidates
+                if norm not in active_norms
+            ]
+            if to_save:
+                db.execute(
+                    pg_insert(DoctorCustomSymptom)
+                    .values(to_save)
+                    .on_conflict_do_nothing(constraint="uq_doctor_custom_symptoms_doctor_name")
+                )
         db.flush()
         result = record(row, keys)
     db.commit()

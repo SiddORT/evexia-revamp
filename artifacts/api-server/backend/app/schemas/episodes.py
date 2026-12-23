@@ -106,7 +106,7 @@ class EpisodeCreate(Strict):
 
     @model_validator(mode="after")
     def distinct(self):
-        symptoms = [(str(s.masterId) if s.masterId else s.name.casefold()) for s in self.symptoms]
+        symptoms = [(str(s.masterId) if s.masterId else " ".join(s.name.split()).casefold()) for s in self.symptoms]
         if len(set(symptoms)) != len(symptoms) or len(set(self.imageIds)) != len(self.imageIds):
             raise ValueError("Choose distinct symptoms and photos.")
         return self
@@ -166,6 +166,7 @@ class EpisodePatientPage(Strict):
 class EpisodeSymptomChoice(Strict):
     id: uuid.UUID
     name: str
+    isCustom: bool = False
 
 
 class EpisodeSymptomPage(Strict):

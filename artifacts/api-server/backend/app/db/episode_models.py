@@ -119,6 +119,23 @@ class Symptom(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class DoctorCustomSymptom(Base):
+    __tablename__ = "doctor_custom_symptoms"
+    __table_args__ = (
+        UniqueConstraint("doctor_id", "normalized_name", name="uq_doctor_custom_symptoms_doctor_name"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="ck_doctor_custom_symptoms_name"),
+        Index("ix_doctor_custom_symptoms_doctor_id", "doctor_id", "id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("doctor_directory.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(
+        String(200), Computed("lower(btrim(regexp_replace(name, '\\s+', ' ', 'g')))", persisted=True), nullable=False
+    )
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class DoctorEpisode(Base):
     __tablename__ = "doctor_episodes"
     __table_args__ = (

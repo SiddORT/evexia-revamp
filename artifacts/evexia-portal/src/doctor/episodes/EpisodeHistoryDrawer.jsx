@@ -63,7 +63,7 @@ export default function EpisodeHistoryDrawer({ patient, onClose, returnFocusTo }
       aria-label={`Episode history for ${patient.name}`}
     >
       <p id="epi-history-drawer-description" className="po-activity-drawer__description">
-        Saved episodes for this Patient. Oldest saved first.
+        Saved episodes for this Patient. Latest saved first.
       </p>
       <History key={patient.id} patient={patient} revision={0} />
     </div>

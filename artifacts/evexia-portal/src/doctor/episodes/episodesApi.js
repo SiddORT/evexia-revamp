@@ -21,7 +21,7 @@ export const episodeRequestStatus = (requestId) => doctorEpisodesRequest(`/reque
 export const uploadEpisodeImage = (patientId, file) => doctorEpisodesRequest(`/patients/${seg(patientId)}/images`, { file });
 export const episodeImage = (episodeId, imageId, signal) => doctorEpisodesRequest(`/${seg(episodeId)}/images/${seg(imageId)}`, { image: true, signal });
 
-export const symptomKey = (s) => s.masterId ? `m:${s.masterId}` : `c:${s.name.trim().toLocaleLowerCase()}`;
+export const symptomKey = (s) => s.masterId ? `m:${s.masterId}` : `c:${s.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()}`;
 
 // A saved reply must equal the frozen body (master names are server-authored).
 export function matchesEpisode(item, body) {
