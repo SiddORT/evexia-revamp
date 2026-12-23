@@ -132,14 +132,16 @@ function Shell() {
         {user?.identity_kind === 'mr' && user?.mr_id && <Link href="/mr/booster-notifications" aria-current={path === '/mr/booster-notifications' ? 'page' : undefined} data-testid="link-nav-booster-notifications"><CalendarClock className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Booster Notifications</span></Link>}
         {boosterTeamAccess && <Link href="/mr/booster-conversions" aria-current={path === '/mr/booster-conversions' ? 'page' : undefined} data-testid="link-nav-booster-conversions"><Target className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Booster Conversions</span></Link>}
       </nav>
-      {user?.identity_kind === 'mr' && user?.mr_id && <NotificationBell key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} portal="mr" />}
-      <div className="mrw-profile" ref={menuRef}>
-        <button type="button" ref={btnRef} className="mrw-avatar" aria-haspopup="menu" aria-expanded={menu} aria-label={`Profile menu for ${name}. Account ID: ${account}.`} onClick={() => setMenu(!menu)} data-testid="button-profile-menu"><User size={20} aria-hidden="true" /><span className="mrw-profile__identity"><strong>{name}</strong><span>{account}</span></span></button>
-        {menu && <div className="mrw-menu" role="menu" aria-label="Profile" onKeyDown={menuKeys}>
-          <div className="mrw-menu__id" data-testid="text-mr-account"><strong>{name}</strong><span>{account}</span></div>
-          <Link href="/mr/settings" role="menuitem" data-testid="link-settings"><Cog size={16} aria-hidden="true" /> Settings</Link>
-          <button type="button" role="menuitem" onClick={signOut} data-testid="button-mr-signout"><LogOut size={16} aria-hidden="true" /> Logout</button>
-        </div>}
+      <div className="mrw-top__actions">
+        {user?.identity_kind === 'mr' && user?.mr_id && <NotificationBell key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} portal="mr" />}
+        <div className="mrw-profile" ref={menuRef}>
+          <button type="button" ref={btnRef} className="mrw-avatar" aria-haspopup="menu" aria-expanded={menu} aria-label={`Profile menu for ${name}. Account ID: ${account}.`} onClick={() => setMenu(!menu)} data-testid="button-profile-menu"><User size={20} aria-hidden="true" /><span className="mrw-profile__identity"><strong>{name}</strong><span>{account}</span></span></button>
+          {menu && <div className="mrw-menu" role="menu" aria-label="Profile" onKeyDown={menuKeys}>
+            <div className="mrw-menu__id" data-testid="text-mr-account"><strong>{name}</strong><span>{account}</span></div>
+            <Link href="/mr/settings" role="menuitem" data-testid="link-settings"><Cog size={16} aria-hidden="true" /> Settings</Link>
+            <button type="button" role="menuitem" onClick={signOut} data-testid="button-mr-signout"><LogOut size={16} aria-hidden="true" /> Logout</button>
+          </div>}
+        </div>
       </div>
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-mr-home">

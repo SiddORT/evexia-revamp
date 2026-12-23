@@ -208,6 +208,69 @@ textarea.mrw-input { padding: 10px 12px; min-height: 88px; }
   .mrw-bar .admin-button { flex: 1 1 auto; }
 }
 
+/* MR-only top navbar layout, utility grouping, and responsive breakpoints (Doctor workspace unaffected). */
+.mrw:not(.drw) .mrw-top__bar { max-width: 1360px; gap: 12px; padding: 8px 16px; }
+.mrw:not(.drw) .mrw-brand .brand-mark__image { height: 32px; }
+.mrw:not(.drw) .mrw-top__actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 1 auto; min-width: 0; }
+.mrw:not(.drw) .mrw-top__actions .nb__trigger { width: 42px; height: 42px; border-radius: 10px; }
+.mrw:not(.drw) .mrw-profile { margin-left: 0; flex: 0 1 auto; min-width: 0; max-width: 175px; }
+.mrw:not(.drw) .mrw-avatar { width: auto; max-width: 100%; min-height: 42px; padding: 4px 10px; gap: 8px; border-radius: 10px; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.mrw:not(.drw) .mrw-avatar:hover { background: var(--admin-state-hover); }
+.mrw:not(.drw) .mrw-profile__identity { gap: 1px; line-height: 1.25; overflow-wrap: normal; }
+.mrw:not(.drw) .mrw-profile__identity > strong,
+.mrw:not(.drw) .mrw-profile__identity > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (min-width: 961px) {
+  .mrw:not(.drw) .mrw-nav { align-items: stretch; gap: 2px; min-width: 0; }
+  .mrw:not(.drw) .mrw-nav > a,
+  .mrw:not(.drw) .mrw-nav__orders { box-sizing: border-box; flex: 0 0 auto; white-space: nowrap; min-height: 42px; padding: 0 8px; font-size: 12.5px; line-height: 1.2; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+  .mrw:not(.drw) .mrw-orders-nav { display: inline-flex; align-items: stretch; flex: 0 0 auto; }
+  .mrw:not(.drw) .mrw-nav__orders { gap: 4px; }
+  .mrw:not(.drw) .mrw-nav__orders > svg:last-child { transition: transform .15s ease; }
+  .mrw:not(.drw) .mrw-orders-subnav a { white-space: normal; }
+}
+
+@media (min-width: 1360px) {
+  .mrw:not(.drw) .mrw-top__bar { gap: 14px; padding: 8px 20px; }
+  .mrw:not(.drw) .mrw-brand .brand-mark__image { height: 34px; }
+  .mrw:not(.drw) .mrw-nav > a,
+  .mrw:not(.drw) .mrw-nav__orders { padding: 0 10px; font-size: 13px; }
+  .mrw:not(.drw) .mrw-profile { max-width: 200px; }
+}
+
+/* Intermediate laptop widths: keep Brand + Utilities on row 1 and all 7-8 nav links single-line on row 2. */
+@media (min-width: 961px) and (max-width: 1279px) {
+  .mrw:not(.drw) .mrw-top__bar { flex-wrap: wrap; row-gap: 6px; column-gap: 12px; padding: 8px 16px 0; min-height: 0; }
+  .mrw:not(.drw) .mrw-brand { order: 1; }
+  .mrw:not(.drw) .mrw-top__actions { order: 2; }
+  .mrw:not(.drw) .mrw-nav { order: 3; flex: 1 0 100%; border-top: 1px solid var(--admin-border); padding-top: 4px; gap: 2px; }
+  .mrw:not(.drw) .mrw-nav > a,
+  .mrw:not(.drw) .mrw-nav__orders { min-height: 40px; padding: 0 8px; font-size: 12px; }
+  .mrw:not(.drw) .mrw-profile { max-width: 220px; }
+}
+
+@media (max-width: 960px) {
+  .mrw:not(.drw) .mrw-top__bar { padding: 8px 16px; gap: 10px; }
+  .mrw:not(.drw) .mrw-top__actions { max-width: calc(100% - 110px); }
+  .mrw:not(.drw) .mrw-profile { max-width: 210px; }
+  .mrw:not(.drw) .mrw-nav { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .mrw:not(.drw) .mrw-nav::-webkit-scrollbar { display: none; }
+  .mrw:not(.drw) .mrw-nav > a,
+  .mrw:not(.drw) .mrw-nav .mrw-orders-nav { flex: 1 0 auto; min-width: 72px; }
+  .mrw:not(.drw) .mrw-nav > a,
+  .mrw:not(.drw) .mrw-nav__orders { white-space: nowrap; padding: 6px 10px; gap: 3px; }
+  .mrw:not(.drw) .mrw-orders-subnav a { white-space: normal; }
+}
+
+@media (max-width: 600px) {
+  .mrw:not(.drw) .mrw-top__bar { padding: 8px 12px; gap: 8px; }
+  .mrw:not(.drw) .mrw-brand .brand-mark__image { height: 30px; }
+  .mrw:not(.drw) .mrw-top__actions { gap: 6px; max-width: calc(100% - 96px); }
+  .mrw:not(.drw) .mrw-top__actions .nb__trigger { width: 40px; height: 40px; }
+  .mrw:not(.drw) .mrw-avatar { min-height: 40px; padding: 4px 8px; gap: 6px; }
+  .mrw:not(.drw) .mrw-profile { max-width: min(190px, calc(100vw - 156px)); }
+}
+
 /* Doctor overview */
 .mrw-do-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 650px) { .mrw-do-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
