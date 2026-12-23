@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, ExternalLink, FileText, Film, Link2, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { BookOpen, Check, Download, ExternalLink, FileText, Film, Link2, Search, X } from 'lucide-react';
 import { listDoctorBestPractices, markBestPracticeOpened, markBestPracticeComplete, readDoctorBestPracticeFile } from '../services/bestPractices.js';
 import '../pages/admin/bestPractices.css';
 
@@ -11,6 +12,30 @@ function MaterialViewer({ item, onClose, onProgress }) {
   const [fileState, setFileState] = useState({ status: item.attachmentId ? 'loading' : 'ready', url: '', error: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const dialogRef = useRef(null);
+  const titleRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    titleRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+
   useEffect(() => {
     if (!item.attachmentId) return undefined;
     const ctrl = new AbortController();
@@ -23,6 +48,24 @@ function MaterialViewer({ item, onClose, onProgress }) {
     }).catch((e) => { if (!ctrl.signal.aborted) setFileState({ status: 'error', url: '', error: e.message || 'Private file could not be opened.' }); });
     return () => { ctrl.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [item.revisionId, item.attachmentId]);
+
+  function handleDialogKeyDown(event) {
+    if (event.key !== 'Tab' || !dialogRef.current) return;
+    const focusable = [...dialogRef.current.querySelectorAll(
+      'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), iframe, video, [tabindex]:not([tabindex="-1"])'
+    )].filter((node) => node.offsetParent !== null || node === document.activeElement);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === titleRef.current || document.activeElement === dialogRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   async function complete() {
     if (busy || item.status === 'complete') return;
     setBusy(true); setError('');
@@ -30,21 +73,63 @@ function MaterialViewer({ item, onClose, onProgress }) {
     catch (e) { setError(e.message || 'Completion could not be confirmed.'); }
     finally { setBusy(false); }
   }
-  return <div className="bp-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="bp-dialog bp-viewer" role="dialog" aria-modal="true" aria-labelledby="bp-viewer-title">
-      <header><div><span className="bp-kicker">{LABELS[item.kind] || 'Best Practice'}</span><h2 id="bp-viewer-title">{item.title}</h2></div><button type="button" className="bp-close" onClick={onClose} aria-label="Close material"><X size={19} /></button></header>
-      <div className="bp-viewer-content">
+
+  const isPdf = item.kind === 'pdf';
+  const isVideo = item.kind === 'video_link' || item.kind === 'video_upload';
+  const viewerClass = isPdf ? 'bp-viewer--pdf' : isVideo ? 'bp-viewer--video' : 'bp-viewer--faq';
+  const contentClass = isPdf && fileState.status === 'ready'
+    ? 'bp-viewer-content bp-viewer-content--pdf'
+    : isVideo && ((item.kind === 'video_link' && item.embedUrl) || (item.kind === 'video_upload' && fileState.status === 'ready'))
+      ? 'bp-viewer-content bp-viewer-content--video'
+      : 'bp-viewer-content';
+
+  const overlay = <div className="bp-overlay bp-overlay--viewer" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section
+      ref={dialogRef}
+      className={`bp-dialog bp-viewer ${viewerClass}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bp-viewer-title"
+      onKeyDown={handleDialogKeyDown}
+    >
+      <header>
+        <div className="bp-viewer-head-copy">
+          <span className="bp-kicker">{LABELS[item.kind] || 'Best Practice'}</span>
+          <h2 id="bp-viewer-title" ref={titleRef} tabIndex={-1}>{item.title}</h2>
+        </div>
+        <button type="button" className="bp-close" onClick={onClose} aria-label="Close material"><X size={19} /></button>
+      </header>
+      <div className={contentClass}>
         {item.kind === 'faq' && <div className="bp-prose">{item.body}</div>}
-        {item.kind === 'video_link' && item.embedUrl && <div className="bp-embed"><iframe title={item.title} src={item.embedUrl} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>}
+        {item.kind === 'video_link' && item.embedUrl && <div className="bp-video-stage"><div className="bp-embed"><iframe title={item.title} src={item.embedUrl} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div></div>}
         {item.kind === 'video_link' && !item.embedUrl && item.videoUrl && <a className="bp-external" href={item.videoUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={17} /> Open trusted provider video</a>}
         {item.attachmentId && fileState.status === 'loading' && <div className="bp-file-loading"><i /><i /><i /></div>}
         {item.attachmentId && fileState.status === 'error' && <p className="bp-error" role="alert">{fileState.error}</p>}
-        {item.attachmentId && fileState.status === 'ready' && item.kind === 'pdf' && <><iframe className="bp-pdf-frame" title={item.title} src={fileState.url} /><div className="bp-file-fallback"><a href={fileState.url} target="_blank" rel="noopener noreferrer">Open PDF in a new tab</a><a href={fileState.url} download={item.attachmentName || `${item.title}.pdf`}>Download PDF</a></div></>}
-        {item.attachmentId && fileState.status === 'ready' && item.kind === 'video_upload' && <><video className="bp-video" controls preload="metadata" src={fileState.url}>Video playback is not supported by this browser. Use the open or download links below.</video><div className="bp-file-fallback"><a href={fileState.url} target="_blank" rel="noopener noreferrer">Open video in a new tab</a><a href={fileState.url} download={item.attachmentName || `${item.title}.mp4`}>Download video</a></div></>}
+        {item.attachmentId && fileState.status === 'ready' && item.kind === 'pdf' && <>
+          <div className="bp-pdf-stage">
+            <iframe className="bp-pdf-frame" title={item.title} src={fileState.url} />
+          </div>
+          <div className="bp-file-fallback">
+            <a href={fileState.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden="true" /> Open in new tab</a>
+            <a href={fileState.url} download={item.attachmentName || `${item.title}.pdf`}><Download size={14} aria-hidden="true" /> Download PDF</a>
+          </div>
+        </>}
+        {item.attachmentId && fileState.status === 'ready' && item.kind === 'video_upload' && <>
+          <div className="bp-video-stage">
+            <video className="bp-video" controls preload="metadata" src={fileState.url}>Video playback is not supported by this browser. Use the open or download links below.</video>
+          </div>
+          <div className="bp-file-fallback">
+            <a href={fileState.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden="true" /> Open in new tab</a>
+            <a href={fileState.url} download={item.attachmentName || `${item.title}.mp4`}><Download size={14} aria-hidden="true" /> Download video</a>
+          </div>
+        </>}
       </div>
       <footer className="bp-viewer-footer"><span><Status status={item.status} />{item.openedAt && <small>Opened {dateLabel(item.openedAt)}</small>}</span>{error && <small className="bp-error" role="alert">{error}</small>}{item.status === 'complete' ? <span className="bp-complete"><Check size={16} /> Completed</span> : <button type="button" className="admin-button" disabled={busy} onClick={() => void complete()}>{busy ? 'Saving…' : 'Mark complete'}</button>}</footer>
     </section>
   </div>;
+
+  const host = typeof document !== 'undefined' ? (document.querySelector('.drw') || document.body) : null;
+  return host ? createPortal(overlay, host) : overlay;
 }
 
 export default function DoctorBestPractices() {
