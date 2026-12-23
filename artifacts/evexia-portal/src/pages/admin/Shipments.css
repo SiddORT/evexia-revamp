@@ -13,6 +13,7 @@
 .shipment-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .76rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
 .shipment-pill--process { color: hsl(var(--admin-accent, 32 80% 40%)); color: #a8641a; background: rgba(168, 100, 26, .08); }
 .shipment-pill--shipped { color: #1f6f6a; background: rgba(31, 111, 106, .1); }
+.shipment-pill--delivered { color: #27643b; background: rgba(39, 100, 59, .1); }
 .shipment-pill--returned { color: #9a3b3b; background: rgba(154, 59, 59, .08); }
 .shipment-type { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .04em; background: rgba(60, 70, 90, .08); }
 .shipment-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -65,4 +66,6 @@
 .shipments .shipments-table .shipment-pill { white-space: normal; }
 .shipments .shipment-actions { flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
 .shipments .shipment-act { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; flex: 0 0 30px; }
+.shipments .shipment-act--delivered { width: auto; flex-basis: auto; gap: 5px; padding: 0 8px; }
+.shipments .shipment-act--delivered span { font-size: .75rem; font-weight: 600; }
 .shipments .shipment-act:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }

@@ -3,6 +3,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import date, timedelta
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -50,6 +51,7 @@ def store(monkeypatch):
 
         def add(self, instance, **kwargs):
             if instance.__class__.__name__ == "AuditEvent":
+                self.info.setdefault("shipment_audit_events", []).append(instance)
                 return
             return super().add(instance, **kwargs)
 
@@ -159,6 +161,83 @@ def test_active_courier_lookup_and_export_bound(store, monkeypatch):
     monkeypatch.setattr(shipments, "EXPORT_LIMIT", 1)
     with pytest.raises(ImmError, match="5,000"):
         shipments.listing(db, actor, complete=True)
+
+
+@pytest.mark.parametrize("kind", SOURCES)
+def test_explicit_delivered_transition_requires_saved_date_and_preserves_shipment(store, monkeypatch, kind):
+    db, actor, courier_id, records = store
+    identity = records[kind]
+    today = shipments.utcnow().astimezone(ZoneInfo("Asia/Kolkata")).date()
+    emitted = []
+    from app.services import order_notifications
+    monkeypatch.setattr(order_notifications, "emit", lambda *args, **kwargs: emitted.append(args))
+
+    shipped = shipments.mutate(db, actor, kind, identity, dispatch(1, courier_id), "ship")
+    assert shipped["status"] == "Shipped" and shipped["actualDeliveryDate"] is None
+    undated = ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=shipped["version"])
+    with pytest.raises(ImmError, match="actual delivery date"):
+        shipments.mutate(db, actor, kind, identity, undated, "delivered")
+    assert shipments.listing(db, actor, status="Shipped", type=kind)["items"][0]["version"] == shipped["version"]
+
+    recorded = shipments.mutate(db, actor, kind, identity,
+        ShipmentDelivery(idempotency_key=uuid.uuid4(), expected_version=shipped["version"],
+                         actual_delivery_date=today), "delivery")
+    assert recorded["status"] == "Shipped" and recorded["actualDeliveryDate"] == today.isoformat()
+    emitted.clear()
+    source = SOURCES[kind]
+    row = db.get(source.Order, identity)
+    before = source.unseal(KEYS, "orders", row.id, row.snapshot_ciphertext)
+    invalid = dict(before)
+    invalid["shipment"] = dict(before["shipment"], actualDeliveryDate=(today + timedelta(days=1)).isoformat())
+    row.snapshot_ciphertext = source.seal(KEYS, "orders", row.id, invalid)
+    db.commit()
+    invalid_command = ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=recorded["version"])
+    with pytest.raises(ImmError, match="saved actual delivery date"):
+        shipments.mutate(db, actor, kind, identity, invalid_command, "delivered")
+    assert row.status == "Shipped" and row.version == recorded["version"]
+    row.snapshot_ciphertext = source.seal(KEYS, "orders", row.id, before)
+    db.commit()
+
+    command = ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=recorded["version"])
+    delivered = shipments.mutate(db, actor, kind, identity, command, "delivered")
+    assert delivered["status"] == "Delivered" and delivered["version"] == recorded["version"] + 1
+    assert delivered["actualDeliveryDate"] == recorded["actualDeliveryDate"]
+    assert not emitted
+    after = source.unseal(KEYS, "orders", row.id, row.snapshot_ciphertext)
+    assert after["shipment"] == before["shipment"]
+    assert after["shipmentHistory"] == before["shipmentHistory"]
+    assert after["status"] == "Delivered"
+    audit = db.info["shipment_audit_events"][-1]
+    assert audit.action == "shipment_delivered" and audit.outcome == "success"
+    assert audit.resource_id == identity and audit.actor_id == actor.user.id
+    assert source.project(KEYS, row)["status"] == "Delivered"
+    assert shipments.listing(db, actor, status="Delivered", type=kind)["items"][0]["status"] == "Delivered"
+    assert shipments.listing(db, actor, status="All", type=kind)["total"] == 1
+    assert shipments.listing(db, actor, type=kind)["items"][0]["status"] == "Delivered"
+
+    assert shipments.mutate(db, actor, kind, identity, command, "delivered") == delivered
+    with pytest.raises(ImmError, match="changed"):
+        shipments.mutate(db, actor, kind, identity,
+            ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=recorded["version"]), "delivered")
+
+    denied = SimpleNamespace(allowed=False)
+    with pytest.raises(ImmError):
+        shipments.mutate(db, denied, kind, identity,
+            ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=delivered["version"]), "delivered")
+    assert row.status == "Delivered" and row.version == delivered["version"]
+
+    # A returned state is an invalid source for this transition, even if its
+    # saved shipment facts still include an actual delivery date.
+    row.status = "Returned"
+    row.version += 1
+    after["status"] = "Returned"
+    row.snapshot_ciphertext = source.seal(KEYS, "orders", row.id, after)
+    db.commit()
+    returned_version = row.version
+    with pytest.raises(ImmError, match="Only Shipped"):
+        shipments.mutate(db, actor, kind, identity,
+            ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=returned_version), "delivered")
+    assert row.status == "Returned" and row.version == returned_version
 
 
 def test_spt_read_contract_accepts_fulfillment_but_not_ordinary_status_writes(store):

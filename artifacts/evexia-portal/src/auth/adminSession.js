@@ -2390,7 +2390,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   if (resource === 'in-house-stock' && writing && path !== '' && path !== '/preview') {
     throw new SessionError('Concentrate reserves are append-only.');
   }
-  if (resource === 'shipments' && (writing !== /\/(?:ship|delivery|return)$/.test(path))) {
+  if (resource === 'shipments' && (writing !== /\/(?:ship|delivery|delivered|return)$/.test(path))) {
     throw new SessionError('Unsupported shipment operation.');
   }
   if (writing && ['purchase-orders', 'purchase-received'].includes(resource) && /\/(?:documents|history)$/.test(path)) {
@@ -2690,7 +2690,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       || typeof data.number !== 'string' || !data.number
       || !Number.isSafeInteger(data.version) || !Number.isSafeInteger(body.expected_version)
       || data.version <= body.expected_version
-      || data.status !== (action === 'return' ? 'Returned' : 'Shipped')) throw uncertain();
+      || data.status !== (action === 'return' ? 'Returned' : action === 'delivered' ? 'Delivered' : 'Shipped')) throw uncertain();
     if (action === 'ship' && (data.trackingId !== body.tracking_id?.trim()
       || data.expectedDeliveryDate !== body.expected_delivery_date
       || data.actualDeliveryDate !== (body.actual_delivery_date ?? null))) throw uncertain();

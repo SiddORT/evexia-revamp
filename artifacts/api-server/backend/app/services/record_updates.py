@@ -53,7 +53,7 @@ def evidence(db, resource, rows):
     actions = tuple(f"{prefix}_{operation}" for operation in operations) + (
         f"{prefix}_create", f"{prefix}_created")
     if resource in ("immunotherapy", "spt", "lupin", "kits"):
-        actions += ("shipment_ship", "shipment_delivery", "shipment_return")
+        actions += ("shipment_ship", "shipment_delivery", "shipment_delivered", "shipment_return")
     keys = list({row.id for row in rows})
     events = {}
     with db.no_autoflush:

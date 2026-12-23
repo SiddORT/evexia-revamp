@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mutationPath, shipmentExportRows, todayISO } from './serverShipments.js';
+import { mutationPath, SHIPMENT_STATUSES, shipmentExportRows, todayISO } from './serverShipments.js';
 import { writeOrderCsv } from './orderTransferCsv.js';
 import { writeOrderWorkbook } from './orderTransferWorkbook.js';
 
@@ -9,6 +9,7 @@ test('shipment mutation paths preserve typed composite identity', () => {
     assert.equal(mutationPath({ type, id: '8bf8a992-3e1b-4406-9784-94a641da1102' }, 'ship'),
       `/${type}/8bf8a992-3e1b-4406-9784-94a641da1102/ship`);
   }
+  assert.deepEqual(SHIPMENT_STATUSES, ['All', 'In process', 'Shipped', 'Delivered', 'Returned']);
   assert.match(todayISO(), /^\d{4}-\d{2}-\d{2}$/);
 });
 

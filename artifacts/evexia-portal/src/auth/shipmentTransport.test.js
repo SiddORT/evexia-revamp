@@ -30,11 +30,12 @@ const body = { idempotency_key: key, expected_version: 4,
   tracking_id: 'tracking-123', expected_delivery_date: '2026-10-31', actual_delivery_date: null };
 function result(type, action) {
   return { id, key: `${type}:${id}`, type, number: 'synthetic-order', version: 5,
-    status: action === 'return' ? 'Returned' : 'Shipped', trackingId: body.tracking_id,
-    expectedDeliveryDate: body.expected_delivery_date, actualDeliveryDate: null };
+    status: action === 'return' ? 'Returned' : action === 'delivered' ? 'Delivered' : 'Shipped',
+    trackingId: body.tracking_id, expectedDeliveryDate: body.expected_delivery_date,
+    actualDeliveryDate: action === 'delivered' ? '2026-10-29' : null };
 }
 
-test('shipment-specific replies confirm all four types and all three operations without purchase-order lines', async (t) => {
+test('shipment-specific replies confirm all four types and all shipment operations without purchase-order lines', async (t) => {
   let calls = 0;
   const api = await setup(async (url, options) => {
     calls++;
@@ -47,15 +48,16 @@ test('shipment-specific replies confirm all four types and all three operations 
   });
   t.after(() => api.logoutAdmin());
   for (const type of ['Kit', 'IT', 'Lupin', 'SPT']) {
-    for (const action of ['ship', 'delivery', 'return']) {
+    for (const action of ['ship', 'delivery', 'delivered', 'return']) {
       const values = action === 'delivery' ? { ...body, actual_delivery_date: '2026-10-29' } : body;
       const saved = await api.purchaseOrderRequest(`/${type}/${id}/${action}`, { body: values }, 'shipments');
       assert.equal(saved.type, type);
       assert.equal(saved.version, 5);
+      if (action === 'delivered') assert.equal(saved.status, 'Delivered');
       assert.equal(saved.lines, undefined);
     }
   }
-  assert.equal(calls, 12);
+  assert.equal(calls, 16);
 });
 
 test('wrong target, stale version, wrong status and mismatched dispatch details stay uncertain without replay', async (t) => {

@@ -81,7 +81,7 @@ def impact(db, actor, keys, kind, row, saved, body):
         reasons.append("Retained shipment/return history proves this order has already shipped; ordinary cancellation is unavailable.")
     # Immutable lifecycle evidence survives ordinary snapshot edits.
     if db.scalar(select(AuditEvent.id).where(AuditEvent.resource_id == row.id,
-            AuditEvent.action.in_(["shipment_ship", "shipment_delivery", "shipment_return"]),
+            AuditEvent.action.in_(["shipment_ship", "shipment_delivery", "shipment_delivered", "shipment_return"]),
             AuditEvent.outcome == "success").limit(1)):
         reasons.append("The audit history records shipment or later fulfilment. This order cannot be cancelled.")
     from app.db.settlement_models import SettlementEntry

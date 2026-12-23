@@ -7,7 +7,7 @@ from pydantic import Field, field_validator
 from app.schemas.immunotherapy import Strict
 
 ShipmentType = Literal["Kit", "IT", "Lupin", "SPT"]
-ShipmentStatus = Literal["In process", "Shipped", "Returned"]
+ShipmentStatus = Literal["In process", "Shipped", "Delivered", "Returned"]
 
 
 class ShipmentCommand(Strict):

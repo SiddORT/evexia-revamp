@@ -21,7 +21,7 @@ import './Shipments.css';
 const NA = <span className="shipment-na">Unavailable</span>;
 
 function StatusPill({ status }) {
-  const tone = status === 'Shipped' ? 'shipped' : status === 'Returned' ? 'returned' : 'process';
+  const tone = status === 'Shipped' ? 'shipped' : status === 'Delivered' ? 'delivered' : status === 'Returned' ? 'returned' : 'process';
   return <span className={`shipment-pill shipment-pill--${tone}`}>{status}</span>;
 }
 
@@ -30,6 +30,7 @@ function Actions({ row, onAction }) {
   if (row.status === 'In process' && can.dispatch) return <button type="button" className="admin-button shipment-act" title="Mark as shipped" aria-label={`Mark ${row.number} as shipped`} onClick={() => onAction('ship', row)} data-testid={`button-ship-${row.key}`}><Truck size={15} aria-hidden="true" /></button>;
   if (row.status === 'Shipped') return <div className="shipment-actions">
     {can.delivery && !row.actualDeliveryDate && <button type="button" className="admin-button admin-button--secondary shipment-act" title="Update delivery date" aria-label={`Update delivery date for ${row.number}`} onClick={() => onAction('delivery', row)} data-testid={`button-delivery-${row.key}`}><CalendarCheck size={15} aria-hidden="true" /></button>}
+    {can.delivery && row.actualDeliveryDate && <button type="button" className="admin-button admin-button--secondary shipment-act shipment-act--delivered" title={`Mark ${row.number} as Delivered`} aria-label={`Mark ${row.number} as Delivered`} onClick={() => onAction('delivered', row)} data-testid={`button-delivered-${row.key}`}><PackageCheck size={15} aria-hidden="true" /><span>Mark Delivered</span></button>}
     {can.return && <button type="button" className="admin-button admin-button--secondary shipment-act" title="Mark as returned" aria-label={`Mark ${row.number} as returned`} onClick={() => onAction('return', row)} data-testid={`button-return-${row.key}`}><Undo2 size={15} aria-hidden="true" /></button>}
   </div>;
   return null;
@@ -91,7 +92,8 @@ function ShipmentsPage() {
   function done(updated) {
     const prev = action;
     setAction(null);
-    const label = prev.mode === 'ship' ? 'marked Shipped' : prev.mode === 'return' ? 'marked Returned' : 'updated with the actual delivery date';
+    const label = prev.mode === 'ship' ? 'marked Shipped' : prev.mode === 'return' ? 'marked Returned'
+      : prev.mode === 'delivered' ? 'marked Delivered' : 'updated with the actual delivery date';
     setNotice(`${updated?.number || prev.row.number} ${label}.`);
     announceShipmentChange(prev.row.type);
     setRevision((n) => n + 1);
@@ -155,7 +157,7 @@ function ShipmentsPage() {
         : <>
           <div className="shipments-table">
             <DataTable columns={columns} rows={result.items} loading={loading} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.key} label="Shipments" testIdPrefix="shipment"
-              empty={<div className="kits-listing__state"><PackageCheck size={28} aria-hidden="true" /><strong>{applied.status === 'In process' && applied.type === 'All' && !applied.search && !applied.from_date && !applied.to_date ? 'Nothing waiting to ship' : 'No matching shipments'}</strong><p>Change or reset the filters. All includes In process, Shipped and Returned orders.</p></div>} />
+              empty={<div className="kits-listing__state"><PackageCheck size={28} aria-hidden="true" /><strong>{applied.status === 'In process' && applied.type === 'All' && !applied.search && !applied.from_date && !applied.to_date ? 'Nothing waiting to ship' : 'No matching shipments'}</strong><p>Change or reset the filters. All includes In process, Shipped, Delivered and Returned orders.</p></div>} />
           </div>
           <ul className="shipments-cards" aria-label="Shipments">
             {loading ? [0, 1, 2].map((i) => <li key={i} className="shipment-card shipment-card--skeleton" aria-hidden="true"><span /><span /><span /></li>)

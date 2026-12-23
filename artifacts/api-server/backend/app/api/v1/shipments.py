@@ -15,13 +15,13 @@ from app.services import shipments as service
 router = APIRouter(prefix="/admin/shipments", tags=["shipments"], dependencies=[
     Depends(operation_router("shipment", {
         "listing": None, "export": "export", "detail": "preview", "couriers": "dispatch",
-        "dispatch": "dispatch", "delivery": "delivery", "returned": "return",
+        "dispatch": "dispatch", "delivery": "delivery", "delivered": "delivery", "returned": "return",
     })),
 ])
 
 
 def filters(search: str = Query("", max_length=200),
-            status: Literal["All", "In process", "Shipped", "Returned"] = "In process",
+            status: Literal["All", "In process", "Shipped", "Delivered", "Returned"] = "All",
             type: Literal["All", "Kit", "IT", "Lupin", "SPT"] = "All",
             from_date: date | None = None, to_date: date | None = None):
     return dict(search=search, status=status, type=type, from_date=from_date, to_date=to_date)
@@ -60,6 +60,12 @@ def detail(kind: ShipmentType, identity: uuid.UUID,
 def delivery(kind: ShipmentType, identity: uuid.UUID, body: ShipmentDelivery,
              actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.mutate(db, actor, kind, identity, body, "delivery")
+
+
+@router.post("/{kind}/{identity}/delivered", response_model=ShipmentRecord, operation_id="markShipmentDelivered")
+def delivered(kind: ShipmentType, identity: uuid.UUID, body: ShipmentCommand,
+              actor=Depends(current_identity), db: Session = Depends(get_db)):
+    return service.mutate(db, actor, kind, identity, body, "delivered")
 
 
 @router.post("/{kind}/{identity}/return", response_model=ShipmentRecord, operation_id="returnShipment")

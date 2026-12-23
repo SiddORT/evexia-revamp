@@ -215,7 +215,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   }
   if (resource === 'shipments') {
     const action = path === '/export' ? 'export' : path === '/couriers' ? 'dispatch'
-      : /\/ship$/.test(path) ? 'dispatch' : /\/delivery$/.test(path) ? 'delivery'
+      : /\/ship$/.test(path) ? 'dispatch' : /\/(?:delivery|delivered)$/.test(path) ? 'delivery'
         : /\/return$/.test(path) ? 'return' : path === '' ? null : 'preview';
     return action ? hasCapability(user, 'shipment', action) : canReadResource(user, 'shipment');
   }

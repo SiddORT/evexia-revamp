@@ -6,7 +6,7 @@ import { captureExportPreferences } from './exportPreferences.js';
 import { downloadBlob, prepareDownload } from './downloads.js';
 import { announceOrderChange } from './orderFreshness.js';
 
-export const SHIPMENT_STATUSES = ['All', 'In process', 'Shipped', 'Returned'];
+export const SHIPMENT_STATUSES = ['All', 'In process', 'Shipped', 'Delivered', 'Returned'];
 export const SHIPMENT_TYPES = ['All', 'Kit', 'IT', 'Lupin', 'SPT'];
 export const TYPE_LABELS = { Kit: 'Kits & Consumables', IT: 'Immunotherapy', Lupin: 'Lupin', SPT: 'Skin Prick Test' };
 export const TYPE_PATHS = { Kit: 'Kit', IT: 'IT', Lupin: 'Lupin', SPT: 'SPT' };
@@ -42,7 +42,7 @@ export async function fetchShipmentDetails(row, signal) {
   const saved = data?.record;
   if (!saved || saved.id !== row.id || saved.type !== row.type || saved.key !== row.key
       || !Number.isSafeInteger(saved.version) || saved.version < row.version
-      || !['In process', 'Shipped', 'Returned'].includes(saved.status)
+      || !['In process', 'Shipped', 'Delivered', 'Returned'].includes(saved.status)
       || !data.order || typeof data.order !== 'object' || Array.isArray(data.order)
       || data.order.id !== saved.id || data.order.number !== saved.number
       || data.order.version !== saved.version) {
@@ -55,6 +55,12 @@ export async function sendFrozen(frozen, row) {
   const updated = await shipmentRequest(frozen.path, { body: frozen.body });
   if (!updated || String(updated.id) !== String(row.id) || updated.type !== row.type || typeof updated.version !== 'number' || updated.version <= row.version) {
     const error = new Error('The server reply did not confirm this order and version.');
+    error.ambiguous = true;
+    throw error;
+  }
+  if (frozen.path.endsWith('/delivered')
+      && (updated.status !== 'Delivered' || updated.actualDeliveryDate !== row.actualDeliveryDate)) {
+    const error = new Error('The server reply did not confirm Delivered status and the saved delivery date.');
     error.ambiguous = true;
     throw error;
   }

@@ -92,7 +92,7 @@ def can_correct(row, saved, kind="immunotherapy"):
     shipped = db.scalar(select(AuditEvent.id).where(
         AuditEvent.resource_id == row.id,
         AuditEvent.resource_type.in_(SHIPPED_RESOURCES[kind]),
-        AuditEvent.action.in_(("shipment_ship", "shipment_delivery", "shipment_return")),
+        AuditEvent.action.in_(("shipment_ship", "shipment_delivery", "shipment_delivered", "shipment_return")),
         AuditEvent.outcome == "success").limit(1))
     return shipped is None
 

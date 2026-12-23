@@ -17,7 +17,7 @@ from app.services.auth import revalidate_identity
 from app.schemas.shipments import ShipmentRecord, ShipmentPage
 
 SOURCES = {"Kit": kits, "IT": immunotherapy, "Lupin": lupin, "SPT": spt}
-STATUSES = ("In process", "Shipped", "Returned")
+STATUSES = ("In process", "Shipped", "Delivered", "Returned")
 SCAN_LIMIT = 20000
 EXPORT_LIMIT = 5000
 
@@ -123,7 +123,7 @@ def detail(db, actor, kind, identity):
     return transaction(db, actor, work, action="preview")
 
 
-def listing(db, actor, *, search="", status="In process", type="All",
+def listing(db, actor, *, search="", status="All", type="All",
             from_date=None, to_date=None, offset=0, limit=25, complete=False):
     if from_date and to_date and from_date > to_date:
         raise ImmError("Order-date From must not follow To.", 422, "shipment_dates")
@@ -192,6 +192,30 @@ def validate_actual(actual, shipped_at, today):
                        422, "shipment_actual_date")
 
 
+def validate_saved_actual(shipping, today):
+    actual_value = shipping.get("actualDeliveryDate")
+    try:
+        if not isinstance(actual_value, str):
+            raise ValueError
+        actual = date.fromisoformat(actual_value)
+        if actual.isoformat() != actual_value:
+            raise ValueError
+        shipped_at = shipping.get("shippedAt")
+        if not isinstance(shipped_at, str):
+            raise ValueError
+        event = datetime.fromisoformat(shipped_at.replace("Z", "+00:00"))
+        if event.tzinfo is None:
+            raise ValueError
+        event_date = event.astimezone(ZoneInfo("Asia/Kolkata")).date()
+    except (TypeError, ValueError, AttributeError):
+        raise ImmError("A valid saved actual delivery date and shipment event are required before marking Delivered.",
+                       409, "shipment_delivery_date") from None
+    if actual > today or actual < event_date:
+        raise ImmError("The saved actual delivery date is invalid for this shipment.",
+                       409, "shipment_delivery_date")
+    return actual
+
+
 def mutate(db, actor, kind, identity, body, operation):
     service = SOURCES[kind]
     def work(current, keys):
@@ -246,7 +270,7 @@ def mutate(db, actor, kind, identity, body, operation):
                 from app.services.finished_inventory import prepare_shipment
                 prepare_shipment(db, current, row, snapshot)
             row.status = "Shipped"
-        elif operation in {"delivery", "return"}:
+        elif operation in {"delivery", "delivered", "return"}:
             if old_status != "Shipped":
                 raise ImmError("Only Shipped orders permit this action.", 409, "shipment_transition")
             if operation == "delivery":
@@ -255,6 +279,9 @@ def mutate(db, actor, kind, identity, body, operation):
                 shipping["actualDeliveryDate"] = body.actual_delivery_date.isoformat()
                 shipping["deliveryRecordedAt"] = now.isoformat()
                 shipping["deliveryRecordedBy"] = str(current.user.id)
+            elif operation == "delivered":
+                validate_saved_actual(shipping, today)
+                row.status = "Delivered"
             else:
                 if kind == "IT":
                     from app.services.finished_inventory import register_return
@@ -277,11 +304,12 @@ def mutate(db, actor, kind, identity, body, operation):
         db.flush()
         from app.services.order_notifications import emit
         notification_kind = {"IT": "immunotherapy", "Kit": "kits", "SPT": "spt", "Lupin": "lupin"}[kind]
-        if operation != "delivery" or not previously_delivered:
+        if operation != "delivered" and (operation != "delivery" or not previously_delivered):
             emit(db, keys, notification_kind, row,
                  {"ship": "order_shipped", "delivery": "order_delivered", "return": "order_returned"}[operation],
                  f"shipment:{operation}:{row.version}")
         if operation == "ship" and shipping.get("actualDeliveryDate"):
             emit(db, keys, notification_kind, row, "order_delivered", f"shipment:delivery:{row.version}")
         return result
-    return transaction(db, actor, work, action={"ship": "dispatch", "delivery": "delivery", "return": "return"}[operation])
+    return transaction(db, actor, work, action={"ship": "dispatch", "delivery": "delivery",
+                                                 "delivered": "delivery", "return": "return"}[operation])

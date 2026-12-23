@@ -256,7 +256,7 @@ def test_reprocessed_order_never_regains_correction(order, retained, returned):
     order.assert_refused("order_irn_ineligible")
 
 
-@pytest.mark.parametrize("action", ["shipment_ship", "shipment_delivery", "shipment_return"])
+@pytest.mark.parametrize("action", ["shipment_ship", "shipment_delivery", "shipment_delivered", "shipment_return"])
 def test_each_successful_shipment_audit_alone_vetoes_correction(order, action):
     """Missing snapshot evidence cannot erase the server's own history."""
     def add(outcome):
