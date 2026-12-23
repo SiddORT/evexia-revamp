@@ -4,13 +4,13 @@ import { AlertCircle, Ban, ChevronDown, FlaskConical, ShieldCheck } from 'lucide
 import Dialog from '../../../components/admin/Dialog.jsx';
 import { getLibrarySeedStatus, seedLibraryStep } from '../../../services/stellergoTemplates.js';
 
-const SUMMARY = 'Loads 200 reviewed allergens (English, Marathi, Hindi) and 198 private photos into this development library.';
+const SUMMARY = 'Loads 200 reviewed allergens (English, Marathi, Hindi) and 198 private photos into this library.';
 
 const SAFEGUARDS = [
   { icon: ShieldCheck, label: 'No overwrites', text: 'Existing entries, names, status, photos, templates, and PDFs stay untouched.' },
   { icon: AlertCircle, label: 'Reviewed gaps', text: '7 uncertain Marathi names stay blank; Histamine and Saline have no photo.' },
   { icon: Ban, label: 'Nothing invented', text: 'Missing language names may print blank; no translations or photos are generated.' },
-  { icon: FlaskConical, label: 'Development only', text: 'Manual first-time setup, not a reset. Adding Marathi stays in Language Master.' },
+  { icon: FlaskConical, label: 'First-time setup', text: 'Manual first-time setup, not a reset. Adding Marathi stays in Language Master.' },
 ];
 
 function issueSummaryLabel(conflicts, incomplete) {
@@ -213,7 +213,7 @@ export default function useLibrarySeed(onRefresh, nonce, locked) {
   const modal = dialog ? (
     <Dialog
       title={modalTitle}
-      eyebrow="Development setup"
+      eyebrow="First-time setup"
       description={SUMMARY}
       className="stg-seed-dialog admin-dialog--scroll"
       dismissDisabled={running}

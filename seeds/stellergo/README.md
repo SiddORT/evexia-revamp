@@ -1,13 +1,13 @@
 # Source-reviewed Stellergo seed
 
-This is a **manually run, development-only data seed**, not a PDF-import feature,
+This is a **manually run first-time data seed**, not a PDF-import feature,
 translation provider, migration, startup hook or release check.
 
 ## First-time setup from the library page
 
-The protected Super Admin library page now offers **Seed allergens** beside
-Refresh and New entry. This prepares source code only; it does not authorize
-reseeding the populated shared preview or production execution.
+The protected Super Admin library page offers **Seed allergens** beside
+Refresh and New entry for explicit first-time library setup across
+development, UAT and production installations.
 
 - Setup status uses the whole saved library, stable source UUIDs and unique
   exact name/text equivalents, never the visible page or search/language/status
@@ -28,12 +28,11 @@ reseeding the populated shared preview or production execution.
   block setup. **Open Language Master separately** uses the existing protected
   page: explicitly add Marathi there if missing, then return and reconcile.
   Setup never creates, reactivates or duplicates a language.
-- Only `APP_ENV=development` admits setup inspection or a step. Non-development
-  requests return a protected, non-cached 403 with development-only guidance
-  **before** resolving or reading optional seed inputs. No source counts or
-  eligibility are inferred from this response; the normal library listing is
-  independent and may truthfully be empty.
-- Development reads an explicit absolute `STELLERGO_SEED_DIR` when configured.
+- Authorized Super Admin requests in any environment (`development`, `test` or
+  `production`) may inspect setup status and execute row-by-row setup steps.
+  Responses are non-cached (`Cache-Control: no-store`). Non-Super Admin requests
+  remain rejected, and the normal library listing stays independent.
+- Setup reads an explicit absolute `STELLERGO_SEED_DIR` when configured.
   That directory must contain `source-names.tsv`, `photo-checksums.json` and
   `photos/001.jpg` through `photos/198.jpg`. A configured path is authoritative:
   missing/changed files never fall back to another package. With no configured
@@ -42,15 +41,15 @@ reseeding the populated shared preview or production execution.
   Missing files, a relative path, changed source TSV/checksum manifest or
   changed crop bytes return sanitized 503 guidance, never setup eligibility.
   No path/provider exception text is returned.
-- The backend Dockerfile's optional **development-seed** target copies only the
-  reviewed TSV, checksum manifest and JPEG crops to `/app/stellergo-seed` and
-  declares that private path. A separately approved development image may select
-  that build target; it does not set `APP_ENV`, create languages or execute setup.
-  The default final **production** target and unchanged `docker-compose.yml`
-  exclude the optional package. Other development installations may supply the
-  same package in a private read-only server directory with an explicit path.
-  Never place these photographs in frontend/public assets. Normal startup and
-  non-development setup status do not require the package.
+- The backend Dockerfile's default **runtime** / **production** image copies
+  only the reviewed TSV, checksum manifest and JPEG crops to
+  `/app/stellergo-seed` and sets `STELLERGO_SEED_DIR=/app/stellergo-seed` so
+  standard VPS `docker-compose.yml` builds resolve the seed package
+  automatically without extra build targets. It does not create languages or
+  execute setup at startup or during migrations. Non-Docker installations may
+  supply the same package in a private read-only server directory with an
+  explicit `STELLERGO_SEED_DIR` path. Never place these photographs in
+  frontend/public assets. Normal startup does not require the package.
 - The confirmed run sends sequential **one-row** requests, not a background
   task or subprocess. A row's names and photo are committed atomically through
   ordinary validated library saving, active-language admission, optimistic

@@ -84,8 +84,8 @@ class Settings(BaseSettings):
     # Explicit operator opt-in; preparing this adapter does not enable paid calls.
     stellergo_translation_enabled: bool = False
     stellergo_translation_api_key: SecretStr | None = None
-    # Optional private development seed package. Resolved only by explicit setup
-    # requests, never at startup or on non-development setup status.
+    # Private reviewed seed package for explicit first-time Stellergo library setup.
+    # Resolved only by authorized setup requests, never at startup.
     stellergo_seed_dir: str | None = None
 
     @field_validator("app_env")

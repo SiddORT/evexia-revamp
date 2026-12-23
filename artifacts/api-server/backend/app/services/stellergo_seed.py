@@ -1,4 +1,4 @@
-"""Explicit, development-only, one-source-row transactions. No worker or DDL.
+"""Explicit, Super Admin, one-source-row transactions. No worker or DDL.
 
 Saved source identities/revisions are the durable journal. A request never
 replays a write: it must present the fingerprint of a fresh authoritative read.
@@ -29,15 +29,8 @@ def sha(data):
 
 UNAVAILABLE = ("Reviewed seed inputs are unavailable or changed. Restore the approved "
                "server-side seed package and configure STELLERGO_SEED_DIR for this "
-               "development installation. Setup is disabled; reconcile status before "
+               "installation. Setup is disabled; reconcile status before "
                "resuming. No automatic retry was made.")
-
-
-def require_development(settings):
-    if settings.app_env != "development":
-        service.fail("First-time library setup is unavailable outside development. "
-                     "UAT/production seed execution is not permitted. "
-                     "No seed assets were read and no setup write was made.", 403)
 
 
 def seed_directory(settings):
@@ -92,7 +85,6 @@ def manifest(settings):
 
 def inspect(db, actor, settings):
     service.authorize(db, actor)
-    require_development(settings)
     rows, photos = manifest(settings)
     blockers = []
     choices = list(db.scalars(select(Language).order_by(Language.id).limit(10001)
@@ -198,7 +190,6 @@ def status(db, actor, settings):
 
 def step(db, actor, settings, body):
     service.authorize(db, actor)
-    require_development(settings)
     library.seed_admission_lock(db)
     current, rows, photos, ids = inspect(db, actor, settings)
     if current["fingerprint"] != body.fingerprint:

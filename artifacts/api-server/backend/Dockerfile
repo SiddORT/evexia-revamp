@@ -14,17 +14,14 @@ RUN pip install --no-cache-dir uv \
 
 COPY artifacts/api-server/backend /app
 COPY development-contract.json /app/development-contract.json
+# Reviewed private seed package for explicit Super Admin first-time setup only.
+# Never executed automatically at startup or during migrations.
+COPY seeds/stellergo/source-names.tsv seeds/stellergo/photo-checksums.json /app/stellergo-seed/
+COPY seeds/stellergo/photos/*.jpg /app/stellergo-seed/photos/
+ENV STELLERGO_SEED_DIR=/app/stellergo-seed
 
 EXPOSE 8080
 
 CMD ["uv", "run", "--project", "/workspace", "uvicorn", "app.main:app", "--no-proxy-headers", "--host", "0.0.0.0", "--port", "8080"]
 
-# Opt-in development packaging only. This target does not set APP_ENV or run
-# setup. Keep reviewed photographs private and out of the default runtime image.
-FROM runtime AS development-seed
-COPY seeds/stellergo/source-names.tsv seeds/stellergo/photo-checksums.json /app/stellergo-seed/
-COPY seeds/stellergo/photos/*.jpg /app/stellergo-seed/photos/
-ENV STELLERGO_SEED_DIR=/app/stellergo-seed
-
-# docker-compose's unchanged default build excludes optional development inputs.
 FROM runtime AS production
