@@ -14,6 +14,7 @@ import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
 import '../../kitsOrders.css';
 import { kitsBusinessErrors } from '../../services/serverKits.js';
+import useKitsDoctorMRSelection from '../../hooks/useKitsDoctorMRSelection.js';
 import '../../orderEntry.css';
 
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
@@ -77,6 +78,8 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const [gstEvidence, setGSTEvidence] = useState(null), [gstError, setGSTError] = useState('');
   const [gstReload, setGSTReload] = useState(0);
   const tax = order.pricing ? order.pricing.taxPercentage : gstEvidence?.rate;
+  const set = (p) => setV((c) => ({ ...c, ...p }));
+  const assignment = useKitsDoctorMRSelection({ values: v, patch: set, doctor, setDoctor, setMR: setMr, requester: request });
   useEffect(() => {
     if (mrPortal || order.pricing) return undefined;
     const controller = new AbortController();
@@ -97,11 +100,10 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const initialDraft = useRef(JSON.stringify({ v, pricing, parking, po }));
   const leaveDialog = useOrderDraftNavigation({
     dirty: !done && (repriceRequested || files.length > 0 || initialDraft.current !== JSON.stringify({ v, pricing, parking, po })),
-    pending: busy || uncertain || reviewBusy,
+    pending: busy || assignment.pending || uncertain || reviewBusy,
     onBlocked: () => setErrors({ save: 'Keep this draft open and retry the unchanged submission to confirm its outcome.' }),
   });
 
-  const set = (p) => setV((c) => ({ ...c, ...p }));
   const setKit = (p) => setV((c) => ({ ...c, kit: { ...c.kit, ...p } }));
   const setP = (p) => setPricing((c) => ({ ...c, ...p }));
   const frozen = busy || uncertain || reviewBusy || done;
@@ -134,7 +136,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const billing = doctorChanged ? doctor : (order.billing || order.doctor);
 
   async function save() {
-    if (saving.current || reviewBusy || done || !protectedOk) return;
+    if (saving.current || assignment.pending || reviewBusy || done || !protectedOk) return;
     if (!submission.current) {
       const e = kitsBusinessErrors(v);
       if (!mrPortal) {
@@ -184,7 +186,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
     editing: true,
     proposedValues: { ...orderInput(v), ...(!mrPortal ? financialValues : {}) },
     dirty: isDirty,
-    blocked: busy || uncertain || done,
+    blocked: busy || assignment.pending || uncertain || done,
     onLockChange: setReviewBusy,
     onApproved: (saved) => {
       setDecisionRecord(saved);
@@ -219,7 +221,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       </div>
       <div className="kits-actions-top">
         {!mrPortal && decisionHeaderActions}
-        <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
+        <button type="button" className="admin-button" disabled={!protectedOk || busy || assignment.pending || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
         {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}
       </div>
     </div>
@@ -342,8 +344,11 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       <div className="kits-side">
         <section className="admin-panel kits-panel" aria-labelledby="kito-people"><h2 id="kito-people">Doctor details</h2>
           <div className="kito-people-grid">
-            <KitsReferenceSelect historicalPerson={order.doctor} showClearAction={false} disabled={frozen} id="kito-doctorId" kind="doctors" label="Doctor (billing)" value={v.doctorId} onChange={(x) => set({ doctorId: x })} onPerson={setDoctor} />
-            {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} showClearAction={false} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
+            <KitsReferenceSelect historicalPerson={order.doctor} showClearAction={false} disabled={frozen} id="kito-doctorId" kind="doctors" label="Doctor (billing)" value={v.doctorId}
+              onChange={(x, person) => mrPortal ? set({ doctorId: x }) : assignment.selectDoctor(x, person)} onPerson={setDoctor} />
+            {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} showClearAction={false} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={assignment.selectMR} onPerson={setMr} />}
+            {!mrPortal && assignment.message && <p className="kits-hint" role="status">{assignment.message}</p>}
+            {!mrPortal && assignment.pending && <p className="kits-hint" role="status">Checking the current Doctor–MR assignment…</p>}
             <KitsReferenceSelect historicalPerson={order.patient} showClearAction={false} disabled={frozen} id="kito-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>
         </section>

@@ -21,6 +21,7 @@ import FreeKitAction from '../../components/orders/FreeKitAction.jsx';
 import KitsParkingEditor from '../../components/orders/KitsParkingEditor.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import MRSettlementSummary from '../../components/orders/MRSettlementSummary.jsx';
+import useKitsDoctorMRSelection from '../../hooks/useKitsDoctorMRSelection.js';
 
 const LABELS = { orderFor: 'Order for', doctorId: 'Doctor', mrId: 'MR', products: 'Products', 'kit-product': 'Kit product', 'kit-custom': 'Custom value', 'kit-volume': 'Kit volume', 'kit-quantity': 'Kit quantity', lancets: 'Lancets', applicators: 'Applicators', tray: 'Tray', shipping: 'Shipping', 'other-name': 'Recipient name', 'other-phone': 'Recipient phone', 'other-line1': 'Address line 1', 'other-country': 'Country', 'other-state': 'State', 'other-city': 'City', 'other-pincode': 'Pincode', attachments: 'Attachments' };
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
@@ -188,9 +189,12 @@ function Form({ draft }) {
   const [policy, setPolicy] = useState(null), [policyError, setPolicyError] = useState('');
   const submission = useRef(null), saving = useRef(false), uploads = useRef(new Map());
   const initial = useRef(JSON.stringify(v)), done = useRef(false);
+  const summaryRef = useRef(null);
+  const set = (p) => setV((c) => ({ ...c, ...p }));
+  const assignment = useKitsDoctorMRSelection({ values: v, patch: set, doctor, setDoctor, setMR: setMr, requester: request });
   const leaveDialog = useOrderDraftNavigation({
     dirty: !done.current && JSON.stringify(v) !== initial.current,
-    pending: busy || uncertain || persistent.locked,
+    pending: busy || assignment.pending || uncertain || persistent.locked,
     onBlocked: () => setErrors({ save: 'Confirm the pending save before leaving this editor.' }),
   });
   useEffect(() => {
@@ -199,8 +203,6 @@ function Form({ draft }) {
     request('/policy', { signal: controller.signal }).then(setPolicy).catch((e) => { if (!controller.signal.aborted) setPolicyError(e.message); });
     return () => controller.abort();
   }, [can.upload_attachment]);
-  const summaryRef = useRef(null);
-  const set = (p) => setV((c) => ({ ...c, ...p }));
   const setKit = (p) => setV((c) => placementValues({ ...c, kit: { ...c.kit, ...p } }, mrPortal));
   const setOther = (p) => setV((c) => ({ ...c, other: { ...c.other, ...p } }));
   const setOtherAddr = (p) => setV((c) => ({ ...c, other: { ...c.other, address: { ...c.other.address, ...p } } }));
@@ -217,7 +219,7 @@ function Form({ draft }) {
     if (!msg && !sizeError) set({ attachments: [...v.attachments, ...files] });
   }
   async function save(asDraft = false) {
-    if (saving.current || !can.add || (asDraft && uncertain) || (!asDraft && persistent.locked)) return;
+    if (saving.current || assignment.pending || !can.add || (asDraft && uncertain) || (!asDraft && persistent.locked)) return;
     if (!submission.current) {
       const invalid = kitsBusinessErrors(placementValues(v, mrPortal));
       if (Object.keys(invalid).length) { setErrors(invalid); focusId(Object.keys(invalid)[0]); return; }
@@ -275,13 +277,17 @@ function Form({ draft }) {
   };
   const consumable = (k, label) => <div className="kits-field"><label htmlFor={`kits-${k}`}>{label} - products</label>
     <input {...inv(k)} inputMode="numeric" value={v[k]} onChange={(ev) => set({ [k]: ev.target.value })} placeholder="Count, optional" /><Err id={`kits-${k}-err`} text={e[k]} /></div>;
-  const doctorSelect = (labelActions) => <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-doctorId" kind="doctors" label="Doctor (billing)" labelActions={labelActions} value={v.doctorId} onChange={(x) => { set({ doctorId: x, patientId: '', mrId: authenticatedMR?.id || '' }); setMr(authenticatedMR); }} onPerson={setDoctor} />;
+  const doctorSelect = (labelActions) => <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-doctorId" kind="doctors" label="Doctor (billing)" labelActions={labelActions} value={v.doctorId}
+    onChange={(x, person) => mrPortal
+      ? (set({ doctorId: x, patientId: '', mrId: authenticatedMR?.id || '' }), setMr(authenticatedMR))
+      : assignment.selectDoctor(x, person)}
+    onPerson={setDoctor} />;
 
   return <AdminLayout title="Kits & Consumables"><div className="kits order-entry kits-entry">
     <div className="admin-page-head"><div><h1>Add Order</h1></div>
       <div className="kits-actions-top">
-        <button type="button" className="admin-button admin-button--secondary" disabled={!can.add || busy || uncertain} onClick={() => save(true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
-        <button type="button" className="admin-button" disabled={!can.add || !can.upload_attachment || busy || !policy || persistent.locked} onClick={() => save(false)} data-testid="kits-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Submit order'}</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={!can.add || busy || assignment.pending || uncertain} onClick={() => save(true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
+        <button type="button" className="admin-button" disabled={!can.add || !can.upload_attachment || busy || assignment.pending || !policy || persistent.locked} onClick={() => save(false)} data-testid="kits-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Submit order'}</button>
         {!busy && !uncertain && <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-cancel">Cancel</Link>}
       </div></div>
     {!can.upload_attachment && <p role="status">Upload Attachment permission is required for this form's mandatory attachment. Your draft remains in this tab.</p>}
@@ -331,9 +337,11 @@ function Form({ draft }) {
               </EffectiveDoctorDays> : doctorSelect()}
             </div>
             {portal === 'mr' ? <div className="kits-field"><label htmlFor="kits-mrId">MR (signed-in account)</label><input id="kits-mrId" readOnly value={authenticatedMR.name} /></div>
-              : <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-mrId" kind="mrs" label={`MR${v.orderFor === 'mr' || v.shipping === 'mr' ? '' : ' (optional)'}`} value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
+              : <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-mrId" kind="mrs" label={`MR${v.orderFor === 'mr' || v.shipping === 'mr' ? '' : ' (optional)'}`} value={v.mrId} onChange={assignment.selectMR} onPerson={setMr} />}
             <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>
+          {portal !== 'mr' && assignment.message && <p className="kits-hint" role="status">{assignment.message}</p>}
+          {portal !== 'mr' && assignment.pending && <p className="kits-hint" role="status">Checking the current Doctor–MR assignment…</p>}
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kits-h-ship"><h2 id="kits-h-ship">Shipping details</h2>
           <fieldset className="kits-radios" aria-describedby={e.shipping ? 'kits-shipping-err' : undefined}><legend>Ship to</legend>

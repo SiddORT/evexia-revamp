@@ -14,7 +14,11 @@ export default function KitsReferenceSelect({ kind, value, onChange, label, id, 
       invalid={invalid} describedBy={describedBy}
       options={items.map((p) => ({ value: p.id, label: p.name }))}
       searchOptions={() => items.map((p) => ({ value: p.id, label: p.name }))}
-      onSearch={source.onSearch} onChange={(next) => { onChange(next); onPerson?.(items.find((p) => p.id === next) || null); }}
+      onSearch={source.onSearch} onChange={(next) => {
+        const person = items.find((p) => p.id === next) || null;
+        onChange(next, person);
+        onPerson?.(person);
+      }}
       placeholder={placeholder || `Select ${label.toLowerCase()}`} />
     {source.state === 'loading' && <span className="kits-hint" role="status">Loading choices…</span>}
     {source.error && <span role="alert">{source.error} <button type="button" className="kits-link" onClick={source.retry}>Retry</button></span>}
