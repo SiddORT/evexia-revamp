@@ -1,3 +1,3 @@
 """Generated coordinated schema; author development-contract.json instead."""
 
-SCHEMA_REVISION = "0158_doctor_my_day"
+SCHEMA_REVISION = "0159_readable_it_document_folders"

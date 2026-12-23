@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "target": "0158_doctor_my_day",
+  "target": "0159_readable_it_document_folders",
   "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
@@ -182,7 +182,8 @@
     "0155_allergy_appointment_rejection": "043532e9a5a4094c4b1c7ab91e0e15e261e885d68fedd505499b6a2b065e5418",
     "0156_best_practices_library": "cdf5fc9121ccfae3604a82cf9a5d95186d4d4c306c8408a6ffc6160a6a9e1448",
     "0157_best_practice_publication": "a6f7a84491e483b13a024dc1ecda123bd3627dd9343e84bd5d68bce04d9dbbd5",
-    "0158_doctor_my_day": "e2915fb055bdb9182620e733a520f732115e6a70528099ff0b48c968656bccbd"
+    "0158_doctor_my_day": "e2915fb055bdb9182620e733a520f732115e6a70528099ff0b48c968656bccbd",
+    "0159_readable_it_document_folders": "8454ac67ac0ebbe2bfd03a9c4aadc7680867aa11be23a6f73460c9d711dce592"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

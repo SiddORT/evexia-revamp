@@ -28,24 +28,23 @@ object writes reject conflicting destination bytes.
 Creator-private staging stays UUID-based. Historical patient-library originals,
 unrelated documents and bottle-label namespaces do not move.
 
-## Narrow database prerequisite, not a schema upgrade
+## Database guard installation
 
 The predecessor database CHECK only accepts UUID order prescription keys.
-`scripts/enable-readable-it-document-folders.sql` is an explicit, transactional
-extension of that guard. It retains the installed predecessor predicate
-verbatim and adds only exact saved-number order-owned prescription keys.
-It also prevents changing a saved number once a document scope exists.
-It does not change Alembic revisions, advance the development contract, start
-workers or activate bottle labels, cancellations or other staged features.
+Alembic migration `0159_readable_it_document_folders` (`alembic upgrade head`)
+now installs the scoped document-key guard automatically across environments:
+it creates `imm_readable_prescription_key()`, extends `file_logical_key` while
+retaining its installed predecessor predicate verbatim, adds and validates
+`file_readable_imm_key`, and installs the `imm_document_number_immutable`
+trigger on `immunotherapy_orders`.
 
-Install this script with the normal authorized host PostgreSQL tooling only
-after operational approval. Do not use normal app startup, development-sync,
-an Alembic upgrade, a release runner or an activation bundle for this change.
-The script has short lock/statement timeouts and rolls back on failure.
-The ORM CHECK declaration intentionally retains its baseline contract: creating
-baseline tables is not permission to install this optional database capability.
+The migration is idempotent on databases where `file_readable_imm_key` was
+already installed manually, and it does not move or rewrite existing legacy
+UUID files. The standalone script `scripts/enable-readable-it-document-folders.sql`
+remains intact for older schema revisions that have not upgraded to
+`0159_readable_it_document_folders`.
 
-Until installation, requests that need a **new permanent prescription copy**
+Until the guard is installed, requests that need a **new permanent prescription copy**
 fail explicitly with `imm_document_namespace`; existing documents still read
 through their saved legacy references. New order placement also needs this
 guard before finalizing prescriptions. A box PDF whose verified order-owned

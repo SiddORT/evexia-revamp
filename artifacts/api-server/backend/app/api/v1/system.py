@@ -144,6 +144,22 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0159_readable_it_document_folders"]:
+            if not db.scalar(text("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conrelid='files'::regclass
+                      AND conname='file_readable_imm_key'
+                      AND convalidated
+                ) AND EXISTS (
+                    SELECT 1 FROM pg_trigger
+                    WHERE tgrelid='immunotherapy_orders'::regclass
+                      AND tgname='imm_document_number_immutable'
+                      AND tgenabled='O'
+                )
+            """)):
+                raise RuntimeError("Readable IT document folder guards required")
+            revisions = ["0158_doctor_my_day"]
         if revisions == ["0158_doctor_my_day"]:
             from app.services.my_day import ready as my_day_ready
             my_day_ready(db)
