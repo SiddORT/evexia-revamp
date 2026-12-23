@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { Activity, BookOpen, CalendarCheck2, CalendarClock, CalendarDays, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
+import { Activity, BookOpen, BookOpenText, CalendarCheck2, CalendarClock, CalendarDays, ChevronDown, Download, LayoutDashboard, LogOut, MessageSquareQuote, Settings, Sparkles, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -34,7 +34,6 @@ import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
-const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['My Day', '/doctor/my-day', CalendarDays], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock], ['Episodes', '/doctor/episodes', Activity], ['Follow-ups', '/doctor/follow-ups', CalendarCheck2], ['Best Practices', '/doctor/best-practices', BookOpen]];
 const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(?:results(?:\/review)?|insights))?$/i;
 const PATIENT_360 = /^\/doctor\/patients\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/360$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
@@ -43,27 +42,121 @@ const SPOT_S = '/doctor/customer-spotlight/success-stories';
 const SPOT_EDIT = /^\/doctor\/customer-spotlight\/testimonials\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/edit$/i;
 const KNOWN = new Set(['/doctor/home', '/doctor/my-day', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', '/doctor/episodes/new', '/doctor/follow-ups', '/doctor/best-practices', SPOT_T, SPOT_NEW, SPOT_S]);
 
-function SpotlightNav({ clean }) {
+const NAV_GROUPS = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    menuId: 'drw-overview-menu',
+    testId: 'button-nav-overview',
+    align: 'left',
+    items: [
+      { label: 'Dashboard', href: '/doctor/home', icon: LayoutDashboard, testId: 'link-nav-dashboard', match: (c) => c === '/doctor/home' },
+      { label: 'My Day', href: '/doctor/my-day', icon: CalendarDays, testId: 'link-nav-my-day', match: (c) => c === '/doctor/my-day' },
+    ],
+  },
+  {
+    id: 'patient-care',
+    label: 'Patient Care',
+    icon: Users,
+    menuId: 'drw-patient-care-menu',
+    testId: 'button-nav-patient-care',
+    align: 'left',
+    items: [
+      { label: 'Patient Master', href: '/doctor/patients', icon: Users, testId: 'link-nav-patients', match: (c) => c === '/doctor/patients' || c === '/doctor/patients/new' || PATIENT_360.test(c) },
+      { label: 'Schedule Allergy Test', href: '/doctor/allergy-tests', icon: CalendarClock, testId: 'link-nav-allergy-tests', match: (c) => c === '/doctor/allergy-tests' || DETAIL.test(c) },
+      { label: 'Episodes', href: '/doctor/episodes', icon: Activity, testId: 'link-nav-episodes', match: (c) => c === '/doctor/episodes' || c === '/doctor/episodes/new' },
+      { label: 'Follow-ups', href: '/doctor/follow-ups', icon: CalendarCheck2, testId: 'link-nav-follow-ups', match: (c) => c === '/doctor/follow-ups' },
+    ],
+  },
+  {
+    id: 'best-practices',
+    label: 'Best Practices',
+    href: '/doctor/best-practices',
+    icon: BookOpen,
+    testId: 'link-nav-best-practices',
+    match: (c) => c === '/doctor/best-practices',
+  },
+  {
+    id: 'customer-spotlight',
+    label: 'Customer Spotlight',
+    icon: Sparkles,
+    menuId: 'drw-spotlight-menu',
+    testId: 'button-nav-customer-spotlight',
+    align: 'right',
+    items: [
+      { label: 'Testimonials', href: SPOT_T, icon: MessageSquareQuote, testId: 'link-nav-testimonials', match: (c) => c === SPOT_T || c === SPOT_NEW || SPOT_EDIT.test(c) },
+      { label: 'Success Stories', href: SPOT_S, icon: BookOpenText, testId: 'link-nav-success-stories', match: (c) => c === SPOT_S },
+    ],
+  },
+];
+
+function DoctorNavMenu({ group, clean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const btn = useRef(null);
-  const active = clean.startsWith('/doctor/customer-spotlight/');
+  const Icon = group.icon;
+  const active = group.items.some((item) => item.match(clean));
   useEffect(() => { setOpen(false); }, [clean]);
   useEffect(() => {
     if (!open) return undefined;
     const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const key = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
-    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); };
+    const key = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', key);
+    };
   }, [open]);
+
+  function onToggleKeyDown(e) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        requestAnimationFrame(() => { ref.current?.querySelector(`#${group.menuId} a`)?.focus(); });
+      } else {
+        ref.current?.querySelector(`#${group.menuId} a`)?.focus();
+      }
+    }
+  }
+
+  function onMenuKeyDown(e) {
+    const links = [...(ref.current?.querySelectorAll(`#${group.menuId} a`) || [])];
+    if (!links.length) return;
+    const i = links.indexOf(document.activeElement);
+    const to = {
+      ArrowDown: (i + 1) % links.length,
+      ArrowUp: (i - 1 + links.length) % links.length,
+      Home: 0,
+      End: links.length - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    links[to].focus();
+  }
+
   return <div className="spot-nav mrw-orders-nav" ref={ref} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-    <button type="button" ref={btn} className="spot-nav__toggle mrw-nav__orders" aria-expanded={open} aria-controls="drw-spotlight-menu"
-      data-active={active || undefined} onClick={() => setOpen(!open)} data-testid="button-nav-customer-spotlight">
-      <Sparkles className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Customer Spotlight</span><ChevronDown size={14} aria-hidden="true" />
+    <button type="button" ref={btn} className="spot-nav__toggle mrw-nav__orders" aria-expanded={open} aria-controls={group.menuId}
+      data-active={active || undefined} onClick={() => setOpen((v) => !v)} onKeyDown={onToggleKeyDown} data-testid={group.testId}>
+      <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{group.label}</span><ChevronDown size={14} aria-hidden="true" />
     </button>
-    <div id="drw-spotlight-menu" className="mrw-orders-subnav spot-nav__menu" hidden={!open}>
-      <Link href={SPOT_T} aria-current={clean === SPOT_T || clean === SPOT_NEW ? 'page' : undefined} data-testid="link-nav-testimonials">Testimonials</Link>
-      <Link href={SPOT_S} aria-current={clean === SPOT_S ? 'page' : undefined} data-testid="link-nav-success-stories">Success Stories</Link>
+    <div id={group.menuId} className="mrw-orders-subnav spot-nav__menu" data-align={group.align} hidden={!open} onKeyDown={onMenuKeyDown}>
+      {group.items.map((item) => {
+        const ItemIcon = item.icon;
+        return <Link key={item.href} href={item.href} aria-current={item.match(clean) ? 'page' : undefined}
+          onClick={() => setOpen(false)} data-testid={item.testId}>
+          <ItemIcon size={16} aria-hidden="true" /><span>{item.label}</span>
+        </Link>;
+      })}
     </div>
   </div>;
 }
@@ -192,10 +285,12 @@ export default function DoctorPortal() {
     <div hidden={!authorized} inert={!authorized ? true : undefined}>
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
-      <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/episodes' && clean === '/doctor/episodes/new') || (h === '/doctor/patients' && (clean === '/doctor/patients/new' || PATIENT_360.test(clean))) || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/my-day' ? 'my-day' : h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : h === '/doctor/follow-ups' ? 'follow-ups' : l.toLowerCase()}`}>
-          <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
-        <SpotlightNav clean={clean} /></nav>
+      <nav className="mrw-nav" aria-label="Doctor navigation">{NAV_GROUPS.map((entry) => {
+        if (entry.items) return <DoctorNavMenu key={entry.id} group={entry} clean={clean} />;
+        const Icon = entry.icon;
+        return <Link key={entry.id} href={entry.href} aria-current={entry.match(clean) ? 'page' : undefined} data-testid={entry.testId}>
+          <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{entry.label}</span></Link>;
+      })}</nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
