@@ -44,6 +44,13 @@ MODULES = {
     "doctors_report": "Doctors Report",
     "doctor_ledger": "Doctor Ledger Report",
     "profit_loss_report": "Profit & Loss Report",
+    "inventory_allergen_purchases": "Allergen Purchases Report",
+    "inventory_in_house": "In-House Inventory Report",
+    "inventory_finished_floor": "Finished Floor Report",
+    "inventory_expired_disposed": "Expired & Disposed Report",
+    "inventory_expiry_forecast": "Expiry Forecast Report",
+    "inventory_consumption": "Allergen Consumption Report",
+    "inventory_pending_orders": "Pending Purchase Orders Report",
     "outstanding_payments": "Outstanding Payments",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
 }
@@ -102,6 +109,8 @@ SERVER["transaction_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctors_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctor_ledger"] = {"export": {"XLSX", "PDF"}}
 SERVER["profit_loss_report"] = {"export": {"CSV", "XLSX", "PDF"}}
+INVENTORY_REPORTS = tuple(source for source in MODULES if source.startswith("inventory_"))
+SERVER.update({source: {"export": {"CSV", "XLSX", "PDF"}} for source in INVENTORY_REPORTS})
 SERVER["outstanding_payments"] = {"export": {"CSV", "XLSX", "PDF"}}
 
 
@@ -134,7 +143,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
         raise HTTPException(401, "Authentication required") from None
     if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
                   "transaction_report", "doctors_report", "sales_target_report", "profit_loss_report",
-                  "outstanding_payments", "doctor_ledger"):
+                  "outstanding_payments", "doctor_ledger", *INVENTORY_REPORTS):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()

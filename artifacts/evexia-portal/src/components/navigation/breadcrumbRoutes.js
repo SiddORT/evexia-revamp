@@ -1,4 +1,5 @@
 import { allergyDetailRoute } from '../scheduling/allergyRoutes.js';
+import { INVENTORY_REPORTS } from '../../services/inventoryReports.js';
 
 // Only mounted destinations belong here. URL identifiers are used for matching,
 // never as display labels. Optional sidebar category headings are omitted.
@@ -57,6 +58,7 @@ const destinations = [
     ['reports/doctors-report', 'Doctors Report', 'Reports'],
     ['reports/doctor-ledger', 'Doctor Ledger Report', 'Reports'],
     ['reports/profit-loss', 'Profit & Loss Report', 'Reports'],
+    ...INVENTORY_REPORTS.map(([slug, label]) => [`reports/inventory/${slug}`, label, 'Reports']),
     ['reports/outstanding-payments', 'Outstanding Payments', 'Reports'],
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],

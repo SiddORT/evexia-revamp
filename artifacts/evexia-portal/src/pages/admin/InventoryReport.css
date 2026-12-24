@@ -1,0 +1,6 @@
+.invr .report-table .admin-table :is(th, td) { min-width: 92px; }
+.invr .report-table .admin-table :is(th, td)[data-col="select"] { min-width: 32px; }
+.invr .report-table .admin-table :is(th, td)[data-col="sr"] { min-width: 40px; }
+.invr .report-table .admin-table td[data-align="right"] { white-space: nowrap; }
+.invr-totals { max-height: 280px; margin-bottom: 14px; overflow: auto; }
+.invr-totals h2 { margin: 0; padding: 12px 18px 0; font-size: 14px; }

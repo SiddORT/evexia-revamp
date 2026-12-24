@@ -183,3 +183,4 @@
 - [Import validation labels](import-validation-labels.md) — field-specific imports need field-specific lookup errors, even when identifiers share a directory.
 - [Fixed overlay containment](fixed-overlay-containment.md) — retained animation transforms and frosted cards confine popups; fill backwards or portal to the workspace root.
 - [Profit & Loss policy](profit-loss-sale-policy.md) — proportional GST removal for Sale; actual cost only; unknown orders leave all totals.
+- [Inventory report basis](inventory-report-basis.md) — purchases at saved PO rate; other figures actual cost only; no double counting of dilutions or restored use.
