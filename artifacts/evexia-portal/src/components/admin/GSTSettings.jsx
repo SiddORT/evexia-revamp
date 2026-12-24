@@ -4,6 +4,7 @@ import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { loadGSTSettings, saveGSTSettings, validGSTDate, validGSTRate } from '../../services/serverGSTSettings.js';
 import GSTHistory from './GSTHistory.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
+import { useAdminDateFormatters } from './adminPreferences.js';
 
 const blank = () => ({ rate: '', applicable_from: '' });
 export default function GSTSettings({ onGuardChange }) {
@@ -12,6 +13,7 @@ export default function GSTSettings({ onGuardChange }) {
   const allowed = can.mountedRead;
   const owner = useMountedAdminOwner();
   const confirm = usePlatformConfirm();
+  const { date } = useAdminDateFormatters();
   const [saved, setSaved] = useState(null), [draft, setDraft] = useState(blank);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false), [blocked, setBlocked] = useState(false);
@@ -92,55 +94,43 @@ export default function GSTSettings({ onGuardChange }) {
   return <section className="admin-panel admin-settings__section gst-settings" aria-busy={busy}>
     <header className="gst-settings__header">
       <h2>Applicable GST</h2>
-      <p>Only first pricing of Kits uses this policy; saved priced orders keep their actual GST and amounts. New changes retain earlier periods.</p>
-      <p className="gst-settings__approved">Approved opening policy: <strong>12% through 21 September 2025; 5% effective 22 September 2025 inclusive.</strong></p>
+      <p>The rate applies when a Kit order is first priced; already priced orders do not change.</p>
     </header>
     {busy && <p className="gst-settings__notice" role="status">Loading or saving Applicable GST…</p>}
     {error && <p className="gst-settings__notice gst-settings__notice--error" role="alert">{error}</p>}
     {notice && <p className={`gst-settings__notice${pending ? ' gst-settings__notice--warning' : ''}`} role="status">{notice}</p>}
     {saved && <>
       <section className={`gst-settings__current${saved.requires_confirmation ? ' gst-settings__current--unconfirmed' : ''}`} aria-labelledby="gst-current">
-        <div>
-          <h3 id="gst-current">Current rate</h3>
-          <p className="gst-settings__rate">{saved.current.rate}<span>%</span></p>
-          {saved.requires_confirmation && <p className="gst-settings__unconfirmed">Unconfirmed · First pricing blocked</p>}
-        </div>
-        <dl className="gst-settings__metadata">
-          <div><dt>Applicable from</dt><dd>{saved.current.applicable_from === '0001-01-01' ? 'The opening period' : saved.current.applicable_from}</dd></div>
-          <div><dt>Business date</dt><dd>{saved.business_date}<span className="gst-settings__secondary">Asia/Kolkata</span></dd></div>
-          <div><dt>Policy revision</dt><dd>{saved.version}</dd></div>
-        </dl>
+        <h3 id="gst-current">Current rate</h3>
+        <p className="gst-settings__rate">{saved.current.rate}%</p>
+        <p>{saved.current.applicable_from === '0001-01-01' ? 'Applies from the opening period' : `Applies from ${date(saved.current.applicable_from)}`}</p>
+        {saved.requires_confirmation && <p className="gst-settings__unconfirmed">Unconfirmed · First pricing blocked</p>}
+        <p className="gst-settings__secondary gst-settings__meta">As of {date(saved.business_date)} (Asia/Kolkata) · Policy revision {saved.version}</p>
       </section>
-      {saved.requires_confirmation && <section className="gst-settings__notice gst-settings__notice--warning" aria-labelledby="gst-conflict">
-        <div role="alert">
-          <h3 id="gst-conflict">Opening policy needs confirmation</h3>
-          <p>Existing saved configuration conflicts with the approved policy. First pricing is blocked until you intentionally confirm the approved opening policy below.</p>
+      {(!saved.configured || saved.requires_confirmation) && <section className={`gst-settings__notice${saved.requires_confirmation ? ' gst-settings__notice--warning' : ''}`} aria-labelledby="gst-opening">
+        <div role={saved.requires_confirmation ? 'alert' : undefined}>
+          <h3 id="gst-opening">Opening policy needs confirmation</h3>
+          {saved.requires_confirmation && <p>Existing saved configuration conflicts with the approved policy. First pricing is blocked until you intentionally confirm the approved opening policy.</p>}
+          <p>Approved opening policy: <strong>12% through {date('2025-09-21')}; 5% from {date('2025-09-22')} inclusive.</strong></p>
         </div>
         {!saved.configured && <div className="gst-settings__actions"><button type="button" className="admin-button" disabled={frozen || blocked} onClick={() => save('adopt_approved')}>Confirm approved opening policy</button></div>}
       </section>}
-      <div className="gst-settings__columns">
-        <section className="gst-settings__card" aria-labelledby="gst-periods">
-          <h3 id="gst-periods">Effective periods</h3>
-          <ol className="gst-settings__periods">{saved.periods.filter((p) => p.applicable_from <= saved.business_date).map((p) => {
-            const index = saved.periods.indexOf(p), next = saved.periods[index + 1];
-            return <li key={p.applicable_from}><strong>{p.rate}%</strong><span>{p.applicable_from === '0001-01-01' ? 'Opening period' : `From ${p.applicable_from}`}<span className="gst-settings__secondary">{next ? `until ${next.applicable_from} (exclusive)` : 'onward'}</span></span></li>;
-          })}</ol>
-        </section>
-        <section className="gst-settings__card" aria-labelledby="gst-scheduled">
-          <h3 id="gst-scheduled">Scheduled GST changes</h3>
-          {saved.scheduled.length ? <ol className="gst-settings__periods">{saved.scheduled.map((p, i) => <li key={p.applicable_from}><strong>{p.rate}%</strong><span>Applicable from {p.applicable_from}<span className="gst-settings__secondary">{saved.scheduled[i + 1] ? `until ${saved.scheduled[i + 1].applicable_from} (exclusive)` : 'onward'}</span></span></li>)}</ol> : <p className="gst-settings__empty">No future changes recorded.</p>}
-        </section>
-      </div>
-      <section className="gst-settings__card gst-settings__baseline" aria-labelledby="gst-baseline">
-        <h3 id="gst-baseline">Retained opening baseline</h3>
-        <p className="gst-settings__secondary">{saved.baseline.source === 'stored_configuration' ? `Retained stored configuration (legacy version ${saved.baseline.legacy_version})` : 'Approved initial policy'}</p>
-        <p className="gst-settings__figures"><strong>{saved.baseline.before_rate}%</strong> before {saved.baseline.cutoff_date}; <strong>{saved.baseline.on_after_rate}%</strong> on or after {saved.baseline.cutoff_date}.</p>
-        <p className="gst-settings__secondary">Original author and recorded timestamp: unavailable. This is provenance, not an invented historical audit event.</p>
+      <section className="gst-settings__card" aria-labelledby="gst-schedule">
+        <div className="gst-settings__heading">
+          <h3 id="gst-schedule">Rate schedule</h3>
+          <button type="button" className="admin-button admin-button--secondary" disabled={frozen || saved.requires_confirmation} onClick={() => setAdding(true)}>Add GST change</button>
+        </div>
+        <ol className="gst-settings__periods">{saved.periods.map((p, i) => {
+          const next = saved.periods[i + 1];
+          const status = p.applicable_from > saved.business_date ? 'Scheduled' : p.applicable_from === saved.current.applicable_from ? 'Current' : 'Past';
+          const range = p.applicable_from === '0001-01-01'
+            ? next ? `Opening period, before ${date(next.applicable_from)}` : 'Opening period onward'
+            : next ? `From ${date(p.applicable_from)}, before ${date(next.applicable_from)}` : `From ${date(p.applicable_from)} onward`;
+          return <li key={p.applicable_from}>
+            <strong>{p.rate}%</strong><span>{range}</span><span className={`gst-settings__status gst-settings__status--${status.toLowerCase()}`}>{status}</span>
+          </li>;
+        })}</ol>
       </section>
-      <div className="gst-settings__actions">
-        {!saved.configured && !saved.requires_confirmation && <button type="button" className="admin-button" disabled={frozen || blocked} onClick={() => save('adopt_approved')}>Confirm approved opening policy</button>}
-        <button type="button" className="admin-button admin-button--secondary" disabled={frozen || saved.requires_confirmation} onClick={() => setAdding(true)}>Add GST change</button>
-      </div>
     </>}
     {adding && <form className="gst-settings__editor" onSubmit={(e) => { e.preventDefault(); save('add'); }} noValidate>
       <fieldset className="gst-settings__fields" disabled={frozen || !saved}>
@@ -162,9 +152,9 @@ export default function GSTSettings({ onGuardChange }) {
     </form>}
     {blocked && <p className="gst-settings__notice gst-settings__notice--warning" role="alert">Load saved policy and compare before saving again. Your draft is preserved.</p>}
     <div className="gst-settings__actions">
-      <button type="button" className="admin-button admin-button--secondary" disabled={frozen} onClick={load}>Load saved policy</button>
+      <button type="button" className={blocked || error ? 'admin-button admin-button--secondary' : 'gst-settings__quiet'} disabled={frozen} onClick={load}>Load saved policy</button>
       {pending && <button type="button" className="admin-button" disabled={busy} onClick={() => save(pending.action)}>Retry unchanged GST save</button>}
     </div>
-    {saved && can.history && <GSTHistory refreshKey={saved.version} owner={owner} />}
+    {saved && can.history && <GSTHistory refreshKey={saved.version} owner={owner} baseline={saved.baseline} />}
   </section>;
 }

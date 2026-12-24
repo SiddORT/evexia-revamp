@@ -114,33 +114,29 @@
 .gst-settings p { margin: 8px 0 0; font-size: inherit; line-height: inherit; }
 .gst-settings .gst-settings__secondary { color: var(--admin-text-soft); font-size: 13px; }
 .gst-settings span.gst-settings__secondary { display: block; }
-.gst-settings__header { margin-bottom: 24px; }
-.gst-settings__header > p { max-width: 76ch; color: var(--admin-text-soft); }
-.gst-settings__approved { padding-top: 10px; }
-.gst-settings__approved strong { color: var(--admin-text); }
-.gst-settings__current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 24px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-state-link); }
-.gst-settings__current > div { min-width: 0; }
-.gst-settings .gst-settings__rate { margin: 6px 0 0; font-size: 48px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.gst-settings__rate > span { margin-left: 3px; font-size: 28px; }
+.gst-settings__header { margin-bottom: 16px; }
+.gst-settings__header > p { color: var(--admin-text-soft); }
+.gst-settings__current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 14px 18px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-link); }
+.gst-settings__current > p { margin: 0; }
+.gst-settings .gst-settings__rate { font-size: 32px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .gst-settings__current--unconfirmed { border-inline-start: 4px solid var(--admin-warning); }
 .gst-settings .gst-settings__unconfirmed { font-size: 13px; font-weight: 700; }
-.gst-settings__metadata { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; min-width: 0; }
+.gst-settings .gst-settings__meta { margin-inline-start: auto; }
 .gst-settings :is(dt, dd) { min-width: 0; }
 .gst-settings dt { color: var(--admin-text-soft); font-size: 13px; font-weight: 500; }
-.gst-settings dd { margin: 3px 0 0; font-variant-numeric: tabular-nums; }
-.gst-settings__metadata > div { min-width: 0; }
-.gst-settings__metadata dd { font-weight: 700; }
-.gst-settings__metadata .gst-settings__secondary { font-weight: 400; }
-.gst-settings__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
-.gst-settings__card { min-width: 0; padding: 20px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); }
-.gst-settings__periods { list-style: none; padding: 0; margin: 12px 0 0; }
-.gst-settings__periods > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 0; font-variant-numeric: tabular-nums; }
+.gst-settings dd { margin: 0; font-variant-numeric: tabular-nums; }
+.gst-settings__card { min-width: 0; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); }
+.gst-settings__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.gst-settings__periods { list-style: none; padding: 0; margin: 8px 0 0; }
+.gst-settings__periods > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 8px 0; font-variant-numeric: tabular-nums; }
 .gst-settings__periods > li + li { border-top: 1px solid var(--admin-border); }
-.gst-settings__periods > li > strong { font-size: 20px; line-height: 1.4; }
-.gst-settings__periods > li > span { flex: 1 1 12rem; min-width: 0; }
-.gst-settings__baseline { margin-top: 16px; background: var(--admin-chrome); }
-.gst-settings__figures { font-variant-numeric: tabular-nums; }
-.gst-settings .gst-settings__empty { padding: 14px; border: 1px dashed var(--admin-border); border-radius: 8px; color: var(--admin-text-soft); background: var(--admin-chrome); }
+.gst-settings__periods > li > strong { min-width: 4.5rem; font-size: 16px; }
+.gst-settings__periods > li > span:not(.gst-settings__status) { flex: 1 1 12rem; min-width: 0; }
+.gst-settings__status { padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 999px; color: var(--admin-text-soft); font-size: 12px; font-weight: 700; }
+.gst-settings__status--current { border-color: var(--admin-accent); background: var(--admin-state-link); color: var(--admin-text); }
+.gst-settings__status--scheduled { border-style: dashed; border-color: var(--admin-info); background: var(--admin-info-soft); color: var(--admin-text); }
+.gst-settings .gst-settings__quiet { max-width: 100%; border: 0; background: transparent; padding: 4px 0; color: var(--admin-accent); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.gst-settings .gst-settings__quiet:disabled { opacity: .65; cursor: not-allowed; }
 .gst-settings .gst-settings__notice { padding: 14px 16px; margin: 16px 0; border: 1px solid var(--admin-border); border-inline-start: 4px solid var(--admin-info); border-radius: 8px; background: var(--admin-info-soft); color: var(--admin-text); }
 .gst-settings .gst-settings__notice--warning { border-inline-start-color: var(--admin-warning); background: var(--admin-state-warm); }
 .gst-settings .gst-settings__notice--error { border-inline-start-color: var(--admin-danger); background: var(--admin-state-soft); }
@@ -151,7 +147,7 @@
 .gst-settings__field { display: grid; align-content: start; gap: 5px; min-width: 0; }
 .gst-settings__field label { font-weight: 700; }
 .gst-settings__field input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
-.gst-settings :is(input, button):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
+.gst-settings :is(input, button, summary):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
 .gst-settings input[aria-invalid="true"] { border-color: var(--admin-danger); }
 .gst-settings__field input { font-variant-numeric: tabular-nums; }
 .gst-settings input:disabled { opacity: .65; cursor: not-allowed; }
@@ -160,20 +156,20 @@
 .gst-settings__comparison span { min-width: 0; }
 .gst-settings__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .gst-settings .admin-button { min-width: 0; max-width: 100%; font-family: inherit; font-size: 14px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
-.gst-settings__history { min-width: 0; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--admin-border); }
-.gst-settings__revisions { display: grid; gap: 14px; list-style: none; padding: 0; margin: 18px 0 0; }
-.gst-settings__revisions h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.gst-settings__revision-action { color: var(--admin-text-soft); font-size: 13px; font-weight: 500; }
-.gst-settings__history-details { display: grid; gap: 12px; margin: 16px 0 0; }
-.gst-settings__history-details > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 16px; min-width: 0; }
-.gst-settings__history-details dd { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.gst-settings__history { min-width: 0; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--admin-border); }
+.gst-settings__revisions { display: grid; gap: 8px; list-style: none; padding: 0; margin: 12px 0 0; }
+.gst-settings__disclosure { min-width: 0; padding: 10px 14px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); }
+.gst-settings__disclosure > summary { cursor: pointer; }
+.gst-settings__disclosure > summary > * { margin-inline-end: 14px; }
+.gst-settings__baseline { margin-top: 16px; background: var(--admin-chrome); }
+.gst-settings__history-details { display: grid; gap: 8px; margin: 10px 0 0; }
+.gst-settings__history-details > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 4px 16px; min-width: 0; }
+.gst-settings__history-details dd { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
-  .gst-settings__columns { grid-template-columns: minmax(0, 1fr); }
-  .gst-settings__current { padding: 18px; }
-  .gst-settings__metadata { width: 100%; gap: 12px 20px; }
+  .gst-settings .gst-settings__meta { width: 100%; }
 }
 @media (max-width: 480px) {
-  .gst-settings__card, .gst-settings__editor { padding: 16px; }
+  .gst-settings__card, .gst-settings__editor, .gst-settings__current { padding-inline: 14px; }
   .gst-settings__history-details > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .gst-settings__actions .admin-button { flex: 1 1 auto; }
 }
