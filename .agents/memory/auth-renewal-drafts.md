@@ -81,3 +81,13 @@ server error before credential rotation.
 identity loading before changing behavior. Preserve all ownership, active-state,
 email correspondence, origin, expiry, reuse and revocation checks. Successful
 identity loading is not proof of end-to-end browser refresh.
+Scheduled renewal of a still-valid access token must stay invisible: no
+`renewing` state, loader or publish for an unchanged identity. Blocking renewal
+is only for an expired or rejected token and route verification.
+
+**Why:** The user saw each expiry as a screen flash or freeze and asked for
+renewal that does not interrupt work.
+
+**How to apply:** Keep the old-bearer revocation check before using the shared
+refresh cookie. The isolated authenticated preview harness honours
+`ACCESS_TOKEN_MINUTES=1` for real-backend verification.

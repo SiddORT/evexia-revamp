@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr | None = None
     jwt_issuer: str = "evexia"
     jwt_audience: str = "evexia-api"
-    access_token_minutes: int = 15
+    access_token_minutes: int = 45
     refresh_token_days: int = 7
     session_refresh_hours: int = 12
     super_admin_initial_password: SecretStr | None = None

@@ -294,7 +294,7 @@ Unmapped legacy accounts cannot authenticate to the new system operations.
 "password": "...", "remember_me": false }`. It normalizes the identifier and
 rate-limits failed attempts, including otherwise-valid credentials while blocked.
 Login and refresh/logout require JSON and a same-origin `Origin` header. A
-successful login returns a 15-minute bearer access token and sets a rotating
+successful login returns a 45-minute bearer access token and sets a rotating
 opaque refresh token in an HttpOnly, SameSite=Strict cookie. Production uses
 Secure and a `__Host-` cookie. Keep access tokens in memory, never localStorage.
 With Remember me off (default), the cookie is browser-session scoped and server
@@ -484,7 +484,7 @@ These defaults are service behavior, not automatic infrastructure provisioning:
 | `DATABASE_URL` | required | Replit managed PostgreSQL in development; database provisioning/backup belongs to the operator. |
 | `JWT_SECRET`, fallback `SESSION_SECRET` | none | Selected signing secret must contain at least 32 characters; operator supplies it through Secrets. |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | `evexia`, `evexia-api` | Token validation contract; operator keeps issuance and verification settings aligned. |
-| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15 minutes, 7 days | 1–60 minutes and 1–30 days respectively; token/session policy is owned by backend security configuration. |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 45 minutes, 7 days | 1–60 minutes and 1–30 days respectively; token/session policy is owned by backend security configuration. |
 | `SESSION_REFRESH_HOURS` | 12 hours | 1–24 hours; server expiry for non-persistent browser-session refresh cookies. |
 | `SUPER_ADMIN_INITIAL_PASSWORD` | unset | Backend-managed SecretStr; required only on first protected account creation, never returned or logged. |
 | `STAFF_ENCRYPTION_KEYS` | unset | Managed secret JSON map of key IDs to base64-encoded independent random 32-byte AES keys; all needed historical keys must be retained. |

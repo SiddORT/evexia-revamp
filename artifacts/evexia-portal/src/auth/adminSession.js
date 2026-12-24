@@ -21,6 +21,16 @@ let generation = 0;
 let credentialRevision = 0;
 let pending = null;
 let expiryTimer = null;
+let renewal = null;
+let renewAt = Infinity;
+let renewalMargin = 0;
+let renewalFailures = 0;
+// Renew this long before expiry (a quarter of the lifetime when that is shorter).
+const RENEWAL_MARGIN_MS = 5 * 60_000;
+// Bounded retries after temporary failures, as fractions of the margin.
+const RETRY_FRACTIONS = [0.1, 0.2, 0.3];
+// Timers can stall while a computer sleeps, so compare the wall clock regularly.
+const CLOCK_CHECK_MS = 10_000;
 let restorationAllowed = true;
 const listeners = new Set();
 const serverDownloads = new WeakMap();
@@ -1017,6 +1027,8 @@ function clear(message = '', notice = null) {
   serverInitiations.clear();
   token = null;
   expiresAt = 0;
+  renewal = null;
+  renewAt = Infinity;
   clearTimeout(expiryTimer);
   publish({ status: 'anonymous', user: null, message, notice });
 }
@@ -1031,7 +1043,9 @@ if (typeof window !== 'undefined') {
   const recheck = () => {
     // Fresh-token focus changes must not unmount forms or discard local drafts.
     // Route changes verify /me; only an expired token needs a blocking restore.
-    if (state.status === 'authenticated' && Date.now() >= expiresAt) void verifySession(true, portalOf(state.user));
+    if (state.status !== 'authenticated') return;
+    if (Date.now() >= expiresAt) void verifySession(true, portalOf(state.user));
+    else if (Date.now() >= expiresAt - renewalMargin) renewSession();
   };
   window.addEventListener('focus', recheck);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
@@ -1126,7 +1140,71 @@ function safeAdmin(user) {
   throw new SessionError('This account does not have Admin access.', 403);
 }
 
-async function accept(payload, epoch, portal = 'admin', previousUser = null) {
+function scheduleSession() {
+  clearTimeout(expiryTimer);
+  if (!token) return;
+  const now = Date.now();
+  const untilRenewal = renewAt > now ? renewAt - now : 1000;
+  expiryTimer = setTimeout(checkSession, Math.max(0, Math.min(untilRenewal, expiresAt - now, CLOCK_CHECK_MS)));
+}
+
+function checkSession() {
+  if (Date.now() >= expiresAt) {
+    // Expired access blocks the workspace until it has been verified again.
+    if (state.status === 'authenticated' || pending) void verifySession(true, portalOf(state.user));
+    return;
+  }
+  if (state.status === 'authenticated' && !pending && Date.now() >= renewAt) renewSession();
+  else scheduleSession();
+}
+
+// Replace a still-valid access token without publishing a blocking state, so the
+// mounted workspace, focus, dialogs, drafts and in-flight requests are untouched.
+function renewSession() {
+  if (renewal || pending || !restorationAllowed || state.status !== 'authenticated' || Date.now() >= expiresAt) return;
+  const epoch = generation;
+  const revision = credentialRevision;
+  const previousUser = state.user;
+  const portal = portalOf(previousUser);
+  const oldToken = token;
+  renewAt = Infinity;
+  const run = (async () => {
+    try {
+      await cookieLock(async () => {
+        if (epoch !== generation || !restorationAllowed || revision !== credentialRevision) return;
+        // A replaced or revoked bearer must not renew through a newer shared cookie.
+        try { safeFor(await request('/me', undefined, oldToken), portal); }
+        catch (error) {
+          if (error.status !== 401 || error.replaced || error.terminal) throw error;
+        }
+        if (epoch !== generation) return;
+        await accept(await request('/refresh', {}), epoch, portal, previousUser, true);
+      });
+    } catch (error) {
+      if (epoch !== generation) return;
+      if (error.status === 401 || error.status === 403) endSession(error, previousUser);
+      else if (revision === credentialRevision && renewalFailures < RETRY_FRACTIONS.length) {
+        renewAt = Date.now() + Math.max(1000, renewalMargin * RETRY_FRACTIONS[renewalFailures++]);
+      }
+    } finally {
+      if (renewal === run) renewal = null;
+      if (epoch === generation) scheduleSession();
+    }
+  })();
+  renewal = run;
+  scheduleSession();
+}
+
+function endSession(error, previousUser) {
+  restorationAllowed = false;
+  const notice = previousUser ? (error.status === 403 ? 'denied' : error.replaced ? 'replaced' : 'expired') : null;
+  clear(notice === 'replaced' ? REPLACED_MESSAGE.replace('Admin',
+    previousUser.identity_kind === 'doctor' ? 'Doctor' : previousUser.identity_kind === 'mr' ? 'MR' : 'Admin')
+    : notice === 'denied' ? 'This account no longer has access to this workspace. Sign in again after access is restored.'
+    : notice === 'expired' ? 'Your session has expired. Please sign in again to continue.' : '', notice);
+}
+
+async function accept(payload, epoch, portal = 'admin', previousUser = null, background = false) {
   if (epoch !== generation) return;
   if (typeof payload?.access_token !== 'string' || !Number.isFinite(payload.expires_in) || payload.expires_in <= 0) {
     throw new SessionError('The sign-in service returned an invalid session.');
@@ -1142,9 +1220,14 @@ async function accept(payload, epoch, portal = 'admin', previousUser = null) {
   token = payload.access_token;
   credentialRevision += 1;
   expiresAt = Date.now() + payload.expires_in * 1000;
-  publish({ status: 'authenticated', user, message: '' });
-  clearTimeout(expiryTimer);
-  expiryTimer = setTimeout(() => { void verifySession(true, portal); }, Math.max(0, expiresAt - Date.now()));
+  renewalMargin = Math.min(RENEWAL_MARGIN_MS, payload.expires_in * 250);
+  renewAt = expiresAt - renewalMargin;
+  renewalFailures = 0;
+  // An unchanged identity needs no notification; a running verification publishes its own.
+  if (!background || (!pending && (state.status !== 'authenticated' || JSON.stringify(user) !== JSON.stringify(state.user)))) {
+    publish({ status: 'authenticated', user, message: '' });
+  }
+  scheduleSession();
 }
 
 export async function loginAdmin(identifier, password, remember) {
@@ -1247,13 +1330,21 @@ export function verifySession(forceRefresh = false, portalArg) {
   pendingPortal = portal;
   if (!restorationAllowed) return Promise.resolve();
   const epoch = generation;
-  const oldToken = token;
+  // An expired or rejected bearer waits for a renewal that is already running.
+  const running = forceRefresh || Date.now() >= expiresAt ? renewal : null;
+  const revision = credentialRevision;
   // A previously verified identity is retained solely to preserve mounted local
   // drafts. Renewing/error states never authorize interaction or API access.
   const previousUser = state.user;
   publish({ status: previousUser ? 'renewing' : 'checking', user: previousUser, message: '' });
   pending = (async () => {
     try {
+      if (running) {
+        await running;
+        if (epoch !== generation) return;
+        if (revision !== credentialRevision) forceRefresh = false;
+      }
+      const oldToken = token;
       if (oldToken) {
         try {
           const user = safeFor(await request('/me', undefined, oldToken), portal);
@@ -1264,7 +1355,10 @@ export function verifySession(forceRefresh = false, portalArg) {
             return;
           }
           if (!forceRefresh && Date.now() < expiresAt) {
-            if (epoch === generation) publish({ status: 'authenticated', user, message: '' });
+            if (epoch === generation) {
+              publish({ status: 'authenticated', user, message: '' });
+              scheduleSession();
+            }
             return;
           }
         } catch (error) {
@@ -1279,15 +1373,7 @@ export function verifySession(forceRefresh = false, portalArg) {
       });
     } catch (error) {
       if (epoch !== generation) return;
-      clearTimeout(expiryTimer);
-      if (error.status === 401 || error.status === 403) {
-        restorationAllowed = false;
-        const notice = previousUser ? (error.status === 403 ? 'denied' : error.replaced ? 'replaced' : 'expired') : null;
-        clear(notice === 'replaced' ? REPLACED_MESSAGE.replace('Admin',
-          previousUser.identity_kind === 'doctor' ? 'Doctor' : previousUser.identity_kind === 'mr' ? 'MR' : 'Admin')
-          : notice === 'denied' ? 'This account no longer has access to this workspace. Sign in again after access is restored.'
-          : notice === 'expired' ? 'Your session has expired. Please sign in again to continue.' : '', notice);
-      }
+      if (error.status === 401 || error.status === 403) endSession(error, previousUser);
       // Retain the old in-memory bearer as verification evidence only. All
       // transports block outside authenticated state; retry must still check
       // revocation before using a potentially newer shared cookie.
