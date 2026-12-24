@@ -62,11 +62,14 @@ def saved_bases(kind, saved):
     return ZERO, ZERO, ZERO  # SPT comes solely from history, never its invoice.
 
 
-def project(db, start, end, *, mr_ids=None, filters=None, budget=None):
+def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=None,
+            manifest_filters=None):
     """One bounded batched projection for self, direct reports and Admin.
 
     Caller owns authorization, financial lock and (for dashboards) snapshot.
-    Only minimal numbers/identifiers survive decryption.
+    Only minimal numbers/identifiers survive decryption. `kinds` limits the
+    families read; `manifest_filters` checks many owners' SPT payment batches
+    at once instead of one manifest query set per `mr_ids` owner.
     """
     from app.services.admin_dashboard_scope import clauses as admin_clauses, normalized, selected
     budget = budget or read_budget()
@@ -85,7 +88,8 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None):
         items, events, owner_due, owner_sales = [], [], {}, {}
         failed = False
         achievement_ok = True
-        if filters and not selected(kind, filters):
+        manifest_ok = True
+        if (filters and not selected(kind, filters)) or (kinds and kind not in kinds):
             result[kind] = dict(totals={f: metric(ZERO) for f in FIELDS},
                 achieved=metric(ZERO), monthly={m: metric(ZERO) for m in months},
                 items=[], events=[], owner_due={}, owner_sales={}, failed=False)
@@ -172,13 +176,12 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None):
                             raise ValueError("Conflicting receipt owner")
                 except (*EVIDENCE_ERRORS, SQLAlchemyError):
                     history = None
-                manifest_ok = True
                 if kind == "SPT":
                     try:
                         with db.begin_nested():
-                            if filters:
+                            if filters or manifest_filters:
                                 from app.services.admin_dashboard_financials import spt_manifest
-                                spt_manifest(db, keys, filters, start, end, budget)
+                                spt_manifest(db, keys, filters or manifest_filters, start, end, budget)
                             else:
                                 from app.services.mr_dashboard_spt_financials import payment_manifest
                                 for owner in mr_ids:
@@ -289,7 +292,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None):
         result[kind] = dict(totals={f: metric(values[f]) if complete[f] else metric() for f in FIELDS},
             achieved=metric(sum((e["amount"] for e in events), ZERO)) if achievement_ok else metric(),
             monthly={m: metric(monthly[m]) if month_ok[m] else metric() for m in months},
-            items=items, events=events, owner_due=owner_due, failed=failed,
+            items=items, events=events, owner_due=owner_due, failed=failed, manifest=manifest_ok,
             owner_sales={owner: metric(v["amount"]) if v["complete"] else metric()
                          for owner, v in owner_sales.items()})
     return result

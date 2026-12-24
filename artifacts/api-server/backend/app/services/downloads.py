@@ -39,6 +39,7 @@ MODULES = {
     "documents": "Documents",
     "order_details": "Order Details",
     "mr_report": "MR Report",
+    "sales_target_report": "Sales Target Report",
     "transaction_report": "Transaction Report",
     "doctors_report": "Doctors Report",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
@@ -93,6 +94,7 @@ SERVER["booster_report"] = {"export": {"XLSX", "PDF"}}
 SERVER["manual_adjustment"] = {"export": {"XLSX"}, "template": {"XLSX"}}
 SERVER["order_details"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["mr_report"] = {"export": {"CSV", "XLSX", "PDF"}}
+SERVER["sales_target_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["transaction_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctors_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 
@@ -125,7 +127,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
     if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
-                  "transaction_report", "doctors_report"):
+                  "transaction_report", "doctors_report", "sales_target_report"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()
