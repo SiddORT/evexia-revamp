@@ -736,6 +736,7 @@ export const orderDetailsRequest = (path, options) => superAdminReportRequest({ 
 export const mrReportRequest = (path, options) => superAdminReportRequest({ slug: 'mr-report', title: 'MR Report', subject: 'MR Report' }, path, options);
 export const salesTargetReportRequest = (path, options) => superAdminReportRequest({ slug: 'sales-target-report', title: 'Sales Target Report', subject: 'Sales Target Report' }, path, options);
 export const doctorsReportRequest = (path, options) => superAdminReportRequest({ slug: 'doctors-report', title: 'Doctors Report', subject: 'Doctors Report' }, path, options);
+export const profitLossReportRequest = (path, options) => superAdminReportRequest({ slug: 'profit-loss-report', title: 'Profit & Loss Report', subject: 'Profit & Loss Report' }, path, options);
 export const transactionReportRequest = (path, options) => superAdminReportRequest({ slug: 'transaction-report', title: 'Transaction Report', subject: 'Transaction Report' }, path, options);
 
 async function superAdminReportRequest({ slug, title, subject }, path = '', { params = {}, body, signal } = {}) {
@@ -778,7 +779,7 @@ async function superAdminReportRequest({ slug, title, subject }, path = '', { pa
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, 'admin');
     throw new SessionError(response.status === 401 ? 'Session checked. Retry.'
-      : typeof data?.error?.message === 'string' && (response.status !== 422 || /^(order_details|mr_report|transaction_report|doctors_report|sales_target_report|settlement_)/.test(data.error.code)) ? data.error.message
+      : typeof data?.error?.message === 'string' && (response.status !== 422 || /^(order_details|mr_report|transaction_report|doctors_report|sales_target_report|profit_loss_report|settlement_)/.test(data.error.code)) ? data.error.message
         : download ? 'Export failed. No file was released.' : `${subject} could not be loaded. Retry.`, response.status);
   }
   if (download) {

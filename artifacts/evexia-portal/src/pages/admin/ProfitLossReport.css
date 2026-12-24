@@ -1,0 +1,9 @@
+.plr .report-table .admin-table [data-col="order"] { min-width: 230px; }
+.plr .report-table .admin-table :is([data-col="mr"], [data-col="patient"]) { min-width: 110px; }
+.plr .report-table .admin-table [data-col="profit"] { min-width: 170px; }
+.plr-lines { margin: 0; }
+.plr-lines > div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 6px; }
+.plr-lines dt { font-size: 11px; color: var(--admin-text-soft); }
+.plr-lines dd { margin: 0; overflow-wrap: anywhere; }
+.plr .plr-profit, .plr-profit dd, dd.plr-profit { color: var(--admin-success); }
+.plr .plr-loss, .plr-loss dd, dd.plr-loss { color: var(--admin-danger); font-weight: 700; }

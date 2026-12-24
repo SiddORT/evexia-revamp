@@ -42,6 +42,7 @@ MODULES = {
     "sales_target_report": "Sales Target Report",
     "transaction_report": "Transaction Report",
     "doctors_report": "Doctors Report",
+    "profit_loss_report": "Profit & Loss Report",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
 }
 # Metadata combinations represent actual supported actions, not arbitrary extensions.
@@ -97,6 +98,7 @@ SERVER["mr_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["sales_target_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["transaction_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctors_report"] = {"export": {"CSV", "XLSX", "PDF"}}
+SERVER["profit_loss_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 
 
 def label(source, kind):
@@ -127,7 +129,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
     if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
-                  "transaction_report", "doctors_report", "sales_target_report"):
+                  "transaction_report", "doctors_report", "sales_target_report", "profit_loss_report"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()
