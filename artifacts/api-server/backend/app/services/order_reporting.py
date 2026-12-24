@@ -86,13 +86,14 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
         monthly = {m: ZERO for m in months}
         month_ok = dict.fromkeys(months, True)
         items, events, owner_due, owner_sales = [], [], {}, {}
+        owner_collected = {}
         failed = False
         achievement_ok = True
         manifest_ok = True
         if (filters and not selected(kind, filters)) or (kinds and kind not in kinds):
             result[kind] = dict(totals={f: metric(ZERO) for f in FIELDS},
                 achieved=metric(ZERO), monthly={m: metric(ZERO) for m in months},
-                items=[], events=[], owner_due={}, owner_sales={}, failed=False)
+                items=[], events=[], owner_due={}, owner_sales={}, owner_collected={}, failed=False)
             continue
         try:
             with db.begin_nested(), crypto_scope(db) as keys:
@@ -216,6 +217,17 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
                                         if r["verification"] == "Verified"), ZERO)
                     except EVIDENCE_ERRORS:
                         receipt_rows, verified = None, None
+                    if order_period:
+                        # Saved payments on this order, whatever its credit or total.
+                        target = owner_collected.setdefault(owner, dict(verified=ZERO, unverified=ZERO, complete=True))
+                        try:
+                            if history is None:
+                                raise ValueError("Unavailable receipt history")
+                            for receipt in history[(kind, identity)]:
+                                field = {"Verified": "verified", "Not verified": "unverified"}[receipt["verification"]]
+                                target[field] += settlements.exact(receipt["amount"])
+                        except EVIDENCE_ERRORS:
+                            target["complete"] = False
                     if kind != "Lupin" and order_period:
                         due = None if payable is None or verified is None or credit is None else payable - verified - credit
                         target = owner_due.setdefault(owner, dict(amount=ZERO, complete=True))
@@ -283,7 +295,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
             month_ok = dict.fromkeys(months, False)
             achievement_ok = False
             failed = True
-            items, events, owner_due = [], [], {}
+            items, events, owner_due, owner_collected = [], [], {}, {}
             owner_sales = {owner: dict(amount=ZERO, complete=False) for owner in (mr_ids or [])}
         if kind == "Lupin":
             # No Lupin obligation exists in this reporting policy, even when
@@ -293,6 +305,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
             achieved=metric(sum((e["amount"] for e in events), ZERO)) if achievement_ok else metric(),
             monthly={m: metric(monthly[m]) if month_ok[m] else metric() for m in months},
             items=items, events=events, owner_due=owner_due, failed=failed, manifest=manifest_ok,
+            owner_collected=owner_collected,
             owner_sales={owner: metric(v["amount"]) if v["complete"] else metric()
                          for owner, v in owner_sales.items()})
     return result

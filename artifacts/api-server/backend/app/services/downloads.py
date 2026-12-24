@@ -57,6 +57,7 @@ MODULES = {
     "mr_discount_report": "MR Discount Report",
     "gst_report": "GST Report",
     "kit_report": "KIT Report",
+    "territory_sales_report": "Territory Sales Summary",
     "allergen_demand_report": "Monthly Allergen Demand Report",
     "mr_mini_dashboard": "MR Mini Dashboard",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
@@ -123,6 +124,7 @@ SERVER["outstanding_payments"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["mr_discount_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["gst_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["kit_report"] = {"export": {"CSV", "XLSX", "PDF"}}
+SERVER["territory_sales_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["allergen_demand_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["mr_mini_dashboard"] = {"export": {"PDF"}}
 
@@ -157,6 +159,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
                   "transaction_report", "doctors_report", "sales_target_report", "profit_loss_report",
                   "outstanding_payments", "mr_discount_report", "doctor_ledger", "mr_ledger", "gst_report", "kit_report", "mr_mini_dashboard",
+                  "territory_sales_report",
                   "allergen_demand_report",
                   *INVENTORY_REPORTS):
         from app.services.capability_policy import is_super_admin

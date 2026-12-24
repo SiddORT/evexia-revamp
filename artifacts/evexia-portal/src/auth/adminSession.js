@@ -738,6 +738,7 @@ export const salesTargetReportRequest = (path, options) => superAdminReportReque
 export const mrMiniDashboardRequest = (path, options) => superAdminReportRequest({ slug: 'mr-mini-dashboard', title: 'MR Mini Dashboard', subject: 'MR Mini Dashboard' }, path, options);
 export const doctorsReportRequest = (path, options) => superAdminReportRequest({ slug: 'doctors-report', title: 'Doctors Report', subject: 'Doctors Report' }, path, options);
 export const kitReportRequest = (path, options) => superAdminReportRequest({ slug: 'kit-report', title: 'KIT Report', subject: 'KIT Report' }, path, options);
+export const territorySalesReportRequest = (path, options) => superAdminReportRequest({ slug: 'territory-sales-report', title: 'Territory Sales Summary', subject: 'Territory Sales Summary' }, path, options);
 export const allergenDemandReportRequest = (path, options) => superAdminReportRequest({ slug: 'allergen-demand-report', title: 'Monthly Allergen Demand Report', subject: 'The report' }, path, options);
 export const profitLossReportRequest = (path, options) => superAdminReportRequest({ slug: 'profit-loss-report', title: 'Profit & Loss Report', subject: 'Profit & Loss Report' }, path, options);
 export const inventoryReportRequest = (report, path, options) => superAdminReportRequest({ slug: `inventory-reports/${report}`, title: 'Inventory Reports', subject: 'The report' }, path, options);
@@ -790,7 +791,7 @@ async function superAdminReportRequest({ slug, title, subject, detail }, path = 
     if (response.status === 401) await verifySession(true, 'admin');
     throw new SessionError(response.status === 401 ? 'Session checked. Retry.'
 // refused_by: statement_fold · collision: `: typeof data?.error?.message === 'string' && (response.status …`
-      : typeof data?.error?.message === 'string' && (response.status !== 422 || /^(order_details|mr_report|transaction_report|doctors_report|sales_target_report|profit_loss_report|outstanding_payments|mr_discount_report|doctor_ledger|mr_ledger|gst_report|kit_report|allergen_demand|inventory_report|settlement_)/.test(data.error.code)) ? data.error.message
+      : typeof data?.error?.message === 'string' && (response.status !== 422 || /^(order_details|mr_report|transaction_report|doctors_report|sales_target_report|profit_loss_report|outstanding_payments|mr_discount_report|doctor_ledger|mr_ledger|gst_report|kit_report|territory_sales_report|allergen_demand|inventory_report|settlement_)/.test(data.error.code)) ? data.error.message
         : download ? 'Export failed. No file was released.' : `${subject} could not be loaded. Retry.`, response.status);
   }
   if (download) {

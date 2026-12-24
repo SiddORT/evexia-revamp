@@ -1,0 +1,14 @@
+.territory-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.territory-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.territory-figure { display: grid; gap: 3px; min-width: 0; }
+.territory-figure dl { display: grid; gap: 1px; margin: 0; font-size: 11px; }
+.territory-figure dl div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; }
+.territory-figure dt { color: var(--admin-text-soft); }
+.territory-figure dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.territory-cards .territory-figure > strong { font-size: 20px; }
+.report-page.territory .report-table .admin-table :is([data-col="zone"], [data-col="hq"], [data-col="area"]) { min-width: 104px; }
+.report-page.territory .report-table .admin-table :is([data-col="orders"], [data-col="sales"], [data-col="verified"], [data-col="unverified"], [data-col="due"]) { min-width: 150px; }
+.report-page.territory .report-table .admin-table td .territory-figure { white-space: nowrap; }
+.territory-sort, .territory-drill { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.territory-drill { color: var(--admin-primary); text-align: left; text-decoration: underline; overflow-wrap: anywhere; }
+.territory-sort:focus-visible, .territory-drill:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }

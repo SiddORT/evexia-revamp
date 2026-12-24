@@ -48,6 +48,7 @@ const InventoryReport = lazyRoute(() => import('./pages/admin/InventoryReport.js
 const OutstandingPayments = lazyRoute(() => import('./pages/admin/OutstandingPayments.jsx'));
 const GstReport = lazyRoute(() => import('./pages/admin/GstReport.jsx'));
 const KitReport = lazyRoute(() => import('./pages/admin/KitReport.jsx'));
+const TerritorySalesSummary = lazyRoute(() => import('./pages/admin/TerritorySalesSummary.jsx'));
 const AllergenDemandReport = lazyRoute(() => import('./pages/admin/AllergenDemandReport.jsx'));
 const AccountsCreditNotes = lazyRoute(() => import('./pages/admin/AccountsCreditNotes.jsx'));
 const CourierPartnerMaster = lazyRoute(() => import('./pages/admin/CourierPartnerMaster.jsx'));
@@ -161,6 +162,7 @@ function App() {
       <Route path="/admin/reports/outstanding-payments" component={OutstandingPayments} />
       <Route path="/admin/reports/gst" component={GstReport} />
       <Route path="/admin/reports/kit-report" component={KitReport} />
+      <Route path="/admin/reports/territory-sales-summary" component={TerritorySalesSummary} />
       <Route path="/admin/reports/allergen-demand" component={AllergenDemandReport} />
       <Route path="/admin/settings" component={AdminSettings} />
       <Route path="/admin/documents" component={Documents} />
