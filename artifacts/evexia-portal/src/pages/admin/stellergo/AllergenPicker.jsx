@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { LoaderCircle, Plus, Search } from 'lucide-react';
 import Dialog from '../../../components/admin/Dialog.jsx';
 import { allergenEligible, allergenGaps, collectAllergens, listAllergens, listLibraryZones } from '../../../services/stellergoTemplates.js';
 import ZoneSelect from './ZoneSelect.jsx';
 
 const LIMIT = 10;
+const CAPACITY = 200;
 
 export default function AllergenPicker({ selectedIds, languages, onAddSelected, disabled, full }) {
   const [open, setOpen] = useState(false);
@@ -32,7 +33,10 @@ function PickerDialog({ selectedIds, languages, onAddSelected, disabled, onClose
   const [feedback, setFeedback] = useState({ error: '', message: '' });
   const collection = useRef(null);
   const allRef = useRef(null);
+  const tableRef = useRef(null);
   const taken = new Set(selectedIds);
+
+  useEffect(() => { if (tableRef.current) tableRef.current.scrollTop = 0; }, [query, zone?.id, offset]);
 
   useEffect(() => () => collection.current?.abort(), []);
   useEffect(() => {
@@ -98,62 +102,98 @@ function PickerDialog({ selectedIds, languages, onAddSelected, disabled, onClose
   }
 
   const names = languages.filter((l) => l?.id);
+  const places = Math.max(0, CAPACITY - selectedIds.length);
+  const over = selection.size - places;
+  // After Select all, the selection bar carries the "across all pages" result.
+  const summary = !feedback.message ? `${selection.size} selected`
+    : matching?.length === selection.size ? feedback.message : `${selection.size} selected · ${feedback.message}`;
+  const spinner = <LoaderCircle className="stg-picker-dialog__spinner" size={14} aria-hidden="true" />;
   return (
     <Dialog className="admin-dialog--wide stg-picker-dialog" title="Add from library" onClose={onClose} footer={<>
-      <span className="stg-meta stg-picker-dialog__count" role="status">{selection.size} selected · {Math.max(0, 200 - selectedIds.length)} spaces left</span>
+      <div className="stg-picker-dialog__capacity" role="status">
+        <span><strong>{selection.size} selected</strong> · {places} of {CAPACITY} places available</span>
+        {over > 0 && <span className="stg-picker-dialog__warning">Selection will not fit. Deselect {over} to add.</span>}
+      </div>
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Cancel</button>
-      <button type="button" className="admin-button" disabled={locked || !selection.size} onClick={addSelected} data-testid="button-add-selected-allergens">{busy === 'add' ? 'Adding…' : 'Add selected'}</button>
+      <button type="button" className="admin-button" disabled={locked || !selection.size} onClick={addSelected} data-testid="button-add-selected-allergens">
+        {busy === 'add' ? <>{spinner} Adding…</> : selection.size ? `Add ${selection.size}` : 'Add selected'}
+      </button>
     </>}>
-      <div className="stg-picker-dialog__filters">
-        <input className="stg-search" type="search" placeholder="Search by name" aria-label="Search allergen library" value={query} maxLength={200}
-          disabled={locked} onChange={(e) => changeFilter(() => setQuery(e.target.value))} data-testid="input-search-allergen" />
-        <ZoneSelect id="picker-zone" label="Zone" placeholder="All zones" loadChoices={listLibraryZones} disabled={locked}
-          selected={zone ? [zone] : []} onSelect={([next]) => changeFilter(() => setZone(next || null))} />
-      </div>
-      <div className="stg-picker-dialog__bar">
-        <label className="stg-lib-check">
-          <input ref={allRef} type="checkbox" checked={allChecked} disabled={locked || state.loading || !!state.error || !state.total}
-            onChange={toggleAll} data-testid="checkbox-all-allergens" />
-          <span>{busy === 'select' ? 'Selecting…' : 'Select all'}</span>
-        </label>
-        <button type="button" className="admin-button admin-button--secondary" disabled={locked || !selection.size}
-          onClick={() => { setSelection(new Set()); setMatching(null); setFeedback({ error: '', message: '' }); }} data-testid="button-clear-allergen-selection">Clear</button>
-      </div>
-      {feedback.message && <span className="stg-meta" role="status">{feedback.message}</span>}
-      {feedback.error && <div className="stg-err" role="alert">{feedback.error}</div>}
-      {state.error ? (
-        <div className="stg-err" role="alert">{state.error} <button type="button" className="admin-button admin-button--secondary" onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-allergen-search">Retry</button></div>
-      ) : (
-        <div className="stg-picker-dialog__table" tabIndex={0} aria-label="Library entries">
-          <table className="admin-table" aria-busy={state.loading || undefined}>
-            <thead><tr><th scope="col"><span className="sr-only">Select</span></th><th scope="col">Entry</th><th scope="col">Zones</th><th scope="col">Notes</th></tr></thead>
-            <tbody>
-              {state.items.map((a) => {
-                const added = taken.has(a.id);
-                const complete = allergenEligible(a);
-                const missing = names.filter((l) => !a.texts[l.id]?.trim()).map((l) => l.name);
-                const note = added ? 'Already added' : !complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `Blank: ${missing.join(', ')}` : '';
-                return (
-                  <tr key={a.id} data-testid={`option-allergen-${a.id}`}>
-                    <td><input type="checkbox" aria-label={`Select ${a.name}`} checked={!added && selection.has(a.id)} disabled={added || !complete || locked || state.loading}
-                      onChange={(e) => toggle(a.id, e.target.checked)} data-testid={`checkbox-allergen-${a.id}`} /></td>
-                    <td>{a.name}</td>
-                    <td>{a.zones.length ? a.zones.map((z) => z.name).join(', ') : 'Unassigned'}</td>
-                    <td className="stg-meta">{note}</td>
-                  </tr>
-                );
-              })}
-              {!state.items.length && <tr><td colSpan={4} role="status">{state.loading ? 'Loading…' : 'No matching active entries.'}</td></tr>}
-            </tbody>
-          </table>
+      <div className="stg-picker-dialog__body">
+        <div className="stg-picker-dialog__filters">
+          <div className="stg-picker-dialog__search">
+            <Search size={15} aria-hidden="true" />
+            <input className="stg-search" type="search" placeholder="Search by name" aria-label="Search allergen library" value={query} maxLength={200}
+              disabled={locked} onChange={(e) => changeFilter(() => setQuery(e.target.value))} data-testid="input-search-allergen" />
+          </div>
+          <ZoneSelect id="picker-zone" label="Zone" placeholder="All zones" loadChoices={listLibraryZones} disabled={locked}
+            selected={zone ? [zone] : []} onSelect={([next]) => changeFilter(() => setZone(next || null))} />
         </div>
-      )}
-      <div className="stg-pager">
-        <span className="stg-meta">{state.total ? `${offset + 1}–${Math.min(offset + LIMIT, state.total)} of ${state.total}` : ''}</span>
-        <span className="stg-actions">
-          <button type="button" className="admin-button admin-button--secondary" disabled={locked || state.loading || offset === 0} onClick={() => setOffset((o) => Math.max(0, o - LIMIT))} data-testid="button-allergen-prev">Previous</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={locked || state.loading || offset + LIMIT >= state.total} onClick={() => setOffset((o) => o + LIMIT)} data-testid="button-allergen-next">Next</button>
-        </span>
+        {feedback.error && <div className="stg-err" role="alert">{feedback.error}</div>}
+        <span className="sr-only" role="status">{feedback.message}</span>
+        <div className="stg-picker-dialog__panel">
+          <div className="stg-picker-dialog__bar">
+            <label className="stg-lib-check">
+              <input ref={allRef} type="checkbox" checked={allChecked} disabled={locked || state.loading || !!state.error || !state.total}
+                onChange={toggleAll} data-testid="checkbox-all-allergens" />
+              <span>{busy === 'select' ? 'Selecting…' : 'Select all'}</span>
+              {busy === 'select' && spinner}
+            </label>
+            <span className="stg-picker-dialog__summary">{summary}</span>
+            <button type="button" className="admin-button admin-button--secondary stg-picker-dialog__clear" disabled={locked || !selection.size}
+              onClick={() => { setSelection(new Set()); setMatching(null); setFeedback({ error: '', message: '' }); }} data-testid="button-clear-allergen-selection">Clear</button>
+          </div>
+          {state.error ? (
+            <div className="stg-picker-dialog__failure">
+              <div className="stg-err" role="alert">{state.error} <button type="button" className="admin-button admin-button--secondary" onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-allergen-search">Retry</button></div>
+            </div>
+          ) : (
+            <div className="stg-picker-dialog__table" ref={tableRef} tabIndex={0} aria-label="Library entries">
+              <table className="admin-table" aria-busy={state.loading || undefined} data-empty={!state.items.length || undefined}>
+                <thead><tr><th scope="col"><span className="sr-only">Select</span></th><th scope="col">Entry</th><th scope="col">Zones</th></tr></thead>
+                <tbody>
+                  {state.items.map((a) => {
+                    const added = taken.has(a.id);
+                    const complete = allergenEligible(a);
+                    const missing = names.filter((l) => !a.texts[l.id]?.trim()).map((l) => l.name);
+                    const note = added ? 'Already added' : !complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `Blank: ${missing.join(', ')}` : '';
+                    const checked = !added && selection.has(a.id);
+                    const unavailable = added || !complete;
+                    const inactive = unavailable || locked || state.loading;
+                    return (
+                      <tr key={a.id} data-testid={`option-allergen-${a.id}`} data-selected={checked || undefined}
+                        data-unavailable={unavailable || undefined} data-selectable={!inactive || undefined}
+                        onClick={(e) => { if (!inactive && !e.target.closest('input')) toggle(a.id, !checked); }}>
+                        <td><input type="checkbox" aria-label={`Select ${a.name}`} checked={checked} disabled={inactive}
+                          onChange={(e) => toggle(a.id, e.target.checked)} data-testid={`checkbox-allergen-${a.id}`} /></td>
+                        <td>
+                          <div className="stg-picker-dialog__entry">
+                            <span className="stg-picker-dialog__name">{a.name}</span>
+                            {note && <span className="stg-picker-dialog__note" data-tone={added ? 'added' : !complete ? 'incomplete' : 'blank'}>{note}</span>}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="stg-picker-dialog__zones">
+                            {a.zones.length ? a.zones.map((z) => <span key={z.id} className="stg-picker-dialog__zone">{z.name}</span>)
+                              : <span className="stg-picker-dialog__unassigned">Unassigned</span>}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!state.items.length && <tr><td className="stg-picker-dialog__empty" colSpan={3} role="status">{state.loading ? <>{spinner} Loading…</> : 'No matching active entries.'}</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="stg-pager">
+            <span className="stg-meta">{state.total ? `${offset + 1}–${Math.min(offset + LIMIT, state.total)} of ${state.total}` : ''}</span>
+            <span className="stg-actions">
+              <button type="button" className="admin-button admin-button--secondary" disabled={locked || state.loading || offset === 0} onClick={() => setOffset((o) => Math.max(0, o - LIMIT))} data-testid="button-allergen-prev">Previous</button>
+              <button type="button" className="admin-button admin-button--secondary" disabled={locked || state.loading || offset + LIMIT >= state.total} onClick={() => setOffset((o) => o + LIMIT)} data-testid="button-allergen-next">Next</button>
+            </span>
+          </div>
+        </div>
       </div>
     </Dialog>
   );
