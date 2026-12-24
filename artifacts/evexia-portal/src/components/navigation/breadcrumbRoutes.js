@@ -56,6 +56,7 @@ const destinations = [
     ['reports/transaction-report', 'Transaction Report', 'Reports'],
     ['reports/doctors-report', 'Doctors Report', 'Reports'],
     ['reports/profit-loss', 'Profit & Loss Report', 'Reports'],
+    ['reports/outstanding-payments', 'Outstanding Payments', 'Reports'],
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
     ['reports/upcoming-dosage', 'Upcoming Dosage Notifications', 'Reports'],

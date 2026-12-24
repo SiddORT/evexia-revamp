@@ -214,7 +214,7 @@ def _fill_codes(db, orders):
                 value["code"] = codes.get(identity) or ""
 
 
-def collect(db, keys, filters, annotate=None):
+def collect(db, keys, filters, annotate=None, kinds=KINDS):
     """Every matching order, newest first. Never truncates.
 
     `annotate(kind, status, saved, notes, receipts, paid)` may add further facts
@@ -223,7 +223,7 @@ def collect(db, keys, filters, annotate=None):
     if filters.get("date_from") and filters.get("date_to") and filters["date_from"] > filters["date_to"]:
         fail("From date must be on or before To date.", 422, "order_details_dates")
     budget, scanned, orders, unreadable = _budget(), 0, [], False
-    for kind in KINDS:
+    for kind in kinds:
         if filters.get("order_type") and filters["order_type"] != kind:
             continue
         source = SOURCES[kind]
@@ -261,7 +261,7 @@ def collect(db, keys, filters, annotate=None):
             else:
                 unreadable = True
             orders.append(dict(
-                key=f"{kind}:{row.id}", kind=kind, doctor_id=row.doctor_id, number=str(row.number), date=row.date.isoformat(),
+                key=f"{kind}:{row.id}", kind=kind, mr_id=row.mr_id, doctor_id=row.doctor_id, number=str(row.number), date=row.date.isoformat(),
                 status="In process" if status == "Approved" else status,
                 patients=patients, doctor=doctor, mr=mr, amount=amount,
                 revenue=revenue, paid=paid, due=due, saved=saved,
