@@ -48,13 +48,12 @@ export default function EmailTemplateTestDialog({ template, onClose, onBusyChang
       e.preventDefault(); (e.shiftKey ? targets.at(-1) : targets[0])?.focus();
     }
   };
-  return <dialog ref={dialog} tabIndex={-1} className="mt-test-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`}
+  return <dialog ref={dialog} tabIndex={-1} className="mt-test-dialog" aria-labelledby={`${id}-title`}
     onKeyDown={trap} onCancel={(e) => { e.preventDefault(); close(); }}>
     <div className="mt">
       <header className="mt-test-dialog__header">
         <div className="mt-test-dialog__header-top">
           <div>
-            <p className="admin-dialog__eyebrow">Email Templates</p>
             <h2 id={`${id}-title`}>Send test email</h2>
           </div>
           <button type="button" className="admin-icon-button mt-test-dialog__close" aria-label="Close dialog" disabled={busy} onClick={close} data-testid="button-close-dialog">
@@ -62,24 +61,13 @@ export default function EmailTemplateTestDialog({ template, onClose, onBusyChang
           </button>
         </div>
         <p className="mt-test-dialog__summary"><strong>{template.name}</strong><span>Saved version {template.version}</span></p>
-        <p id={`${id}-help`}>Send this saved version to one recipient. No unsaved draft is included.</p>
       </header>
       <form onSubmit={submit}>
         <label className="mt-field" htmlFor={`${id}-to`}><span>To email address</span>
           <input ref={input} id={`${id}-to`} type="email" required maxLength={320} autoComplete="off" value={recipient}
             disabled={busy || blocked} onChange={(e) => { setRecipient(e.target.value); setError(''); }}
-            aria-invalid={!!error} aria-describedby={error ? `${id}-error` : `${id}-recipient-help`} />
-          <small id={`${id}-recipient-help`}>Enter one email address only.</small>
+            aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} />
         </label>
-        <section className="mt-test-dialog__info" aria-labelledby={`${id}-info-title`}>
-          <h3 id={`${id}-info-title`}>Transport &amp; test safety</h3>
-          <ul>
-            <li><strong>Saved SMTP only.</strong> Uses the default Email SMTP configuration in Settings → Communication, including its saved credential and sender, with TLS or STARTTLS. API, Platform, security set to none, or unavailable settings block sending; there is no environment fallback.</li>
-            <li><strong>Separate account transport.</strong> Password recovery and invitations retain their separately environment-configured SMTP transport.</li>
-            <li><strong>Fictional content.</strong> Server-controlled samples are used, the subject is labelled TEST, and inert action links cannot activate or recover accounts.</li>
-            <li><strong>Delivery limitation.</strong> SMTP acceptance does not confirm inbox delivery.</li>
-          </ul>
-        </section>
         {busy && <div className="mt-test-dialog__outcome mt-test-dialog__outcome--pending" role="status">
           <p>Test attempt pending. Please do not submit again.</p>
         </div>}

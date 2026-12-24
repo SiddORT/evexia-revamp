@@ -15,12 +15,6 @@
 .mt-test-dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .mt-test-dialog .mt-field { gap: 7px; font-size: 14px; font-weight: 600; line-height: 1.5; }
 .mt-test-dialog .mt-field input { width: 100%; box-sizing: border-box; height: auto; min-height: 42px; padding: 9px 12px; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
-.mt-test-dialog .mt-field small { color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; }
-.mt-test-dialog .mt-test-dialog__info { padding: 14px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-link); color: var(--admin-text-soft); font-size: 13px; }
-.mt-test-dialog .mt-test-dialog__info h3 { margin: 0 0 8px; color: var(--admin-text); font-size: 13px; font-weight: 600; line-height: 1.5; }
-.mt-test-dialog .mt-test-dialog__info ul { display: grid; gap: 8px; margin: 0; padding-left: 18px; list-style: disc; }
-.mt-test-dialog .mt-test-dialog__info li { min-width: 0; overflow-wrap: anywhere; }
-.mt-test-dialog .mt-test-dialog__info strong { color: var(--admin-text); font-weight: 600; }
 .mt-test-dialog .mt-test-dialog__outcome { padding: 12px 14px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text); overflow-wrap: anywhere; }
 .mt-test-dialog .mt-test-dialog__outcome--pending, .mt-test-dialog .mt-test-dialog__outcome--sending { border-left-color: var(--admin-focus); background: var(--admin-info-soft); }
 .mt-test-dialog .mt-test-dialog__outcome--smtp_accepted { border-left-color: var(--admin-success); background: var(--admin-badge-success-bg); }
