@@ -52,6 +52,7 @@ MODULES = {
     "inventory_expiry_forecast": "Expiry Forecast Report",
     "inventory_consumption": "Allergen Consumption Report",
     "inventory_pending_orders": "Pending Purchase Orders Report",
+    "inventory_demand_outlook": "Stock Demand Outlook Report",
     "outstanding_payments": "Outstanding Payments",
     "mr_discount_report": "MR Discount Report",
     "gst_report": "GST Report",

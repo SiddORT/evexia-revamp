@@ -7,4 +7,5 @@ export const INVENTORY_REPORTS = [
   ['expiry-forecast', 'Expiry Forecast'],
   ['consumption', 'Allergen Consumption'],
   ['pending-purchase-orders', 'Pending Purchase Orders'],
+  ['demand-outlook', 'Stock Demand Outlook'],
 ];

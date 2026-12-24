@@ -138,7 +138,7 @@ function Report({ report, title }) {
         return field(key, `${item.label} ${word}`, <input id={`invr-${key}`} type="date" {...limits} value={filters[key] || ''} onChange={(event) => change({ [key]: event.target.value })} />);
       });
     }
-    return [field(item.key, item.label, <SearchableSelect id={`invr-${item.key}`} label={item.label} value={filters[item.key] || ''} options={item.options} placeholder={item.type === 'period' ? '180 days' : 'All'} viewportMenu testId={`select-inventory-report-${item.key}`}
+    return [field(item.key, item.label, <SearchableSelect id={`invr-${item.key}`} label={item.label} value={filters[item.key] || ''} options={item.options} placeholder={item.type === 'period' ? '180 days' : item.options.find((option) => option.value === item.default)?.label || 'All'} viewportMenu testId={`select-inventory-report-${item.key}`}
       onChange={(value) => change({ [item.key]: value || '' })} />)];
   });
 

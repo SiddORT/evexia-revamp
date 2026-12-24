@@ -2,7 +2,7 @@
 import {
   AlarmClock, ArrowLeftRight, BadgePercent, BellRing, BookOpen, BookUser, Boxes, CalendarClock, ClipboardList,
   FlaskConical, LayoutDashboard, PackageCheck, ReceiptText, Repeat, ShoppingCart, Stethoscope, Target,
-  Trash2, TrendingUp, Truck, UsersRound, Warehouse,
+  Trash2, TrendingDown, TrendingUp, Truck, UsersRound, Warehouse,
 } from 'lucide-react';
 import { INVENTORY_REPORTS } from './inventoryReports.js';
 
@@ -18,6 +18,7 @@ const INVENTORY_ICONS = {
   'expiry-forecast': CalendarClock,
   consumption: FlaskConical,
   'pending-purchase-orders': Truck,
+  'demand-outlook': TrendingDown,
 };
 
 export const REPORT_CATEGORIES = [

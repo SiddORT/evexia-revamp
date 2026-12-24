@@ -6,6 +6,7 @@ line rate; all other values are saved actual cost only. An unknown cost stays
 "Unavailable" and is counted out of the totals, never treated as zero.
 """
 import uuid
+from calendar import monthrange
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from zoneinfo import ZoneInfo
@@ -31,6 +32,7 @@ from app.services.expiry_policy import state as expiry_state, today
 from app.services.immunotherapy import ImmError
 from app.services.in_house_stock import LOCK as RESERVE_LOCK
 from app.services.inventory_expiry import cost_basis, current_rows, normalize_disposal
+from app.services.opening_stock_transfer import format_export_concentration
 from app.services.purchase_order_tax import calculate_components
 from app.services.purchase_orders import POError, operational_line
 from app.services.purchase_received_crypto import PRError, ReceiptCrypto
@@ -621,6 +623,171 @@ def allergen_totals(rows):
             for key, total in sorted(totals.items(), key=lambda item: (names[item[0]].casefold(), item[0]))]
 
 
+# --- stock demand outlook ----------------------------------------------------------
+
+BASES = [("3", "Last 3 months"), ("6", "Last 6 months"), ("12", "Last 12 months")]
+HORIZONS = [("1", "Next 1 month"), ("3", "Next 3 months"), ("6", "Next 6 months")]
+OUTLOOKS = [("shortage", "Shortage"), ("expiry_risk", "Expiry risk"), ("sufficient", "Sufficient"),
+            ("no_use", "No recent use")]
+MONTH_DAYS = Decimal("30.4375")
+UNALLOCATED = "unallocated"
+
+
+def _add_months(value, months):
+    year, month = divmod(value.year * 12 + value.month - 1 + months, 12)
+    return date(year, month + 1, min(value.day, monthrange(year, month + 1)[1]))
+
+
+def _monthly_use(db, months):
+    """Net saved consumption in the last full local months, as the Consumption report reads it.
+
+    Read one month at a time, so the reader's safe limit applies to each month.
+    """
+    current = today().replace(day=1)
+    for back in range(months, 0, -1):
+        first = _add_months(current, -back)
+        last = _add_months(first, 1) - timedelta(days=1)
+        rows, _ = order_consumption._collect_filtered(
+            db, from_date=first - timedelta(days=1), to_date=last + timedelta(days=1))
+        rows = [r for r in rows if first.isoformat() <= _day(r["consumedAt"]) <= last.isoformat()]
+        restored = _restored(db, rows)
+        for row in rows:
+            if row["source"] != "order" or row["id"].split(":", 1)[0] not in restored:
+                yield row
+
+
+def _demand(lots, rate, day):
+    """Earliest expiry first at the average monthly rate: (quantity used, [(expiry, wasted)])."""
+    used, wasted = ZERO, []
+    for expiry, quantity in sorted(lots):
+        # Stock is unusable from its expiry date, so only the days before it count.
+        reachable = rate * Decimal((expiry - day).days) / MONTH_DAYS
+        take = min(quantity, max(ZERO, reachable - used))
+        used += take
+        wasted.append((expiry, quantity - take))
+    return used, wasted
+
+
+def _ml_and_others(amounts):
+    """Millilitres first; any other unit is listed on its own and never calculated with."""
+    ml = amounts.get(inv.ALLERGEN_UNIT, ZERO)
+    return "; ".join([_amount(ml, inv.ALLERGEN_UNIT),
+                      *[_amount(v, u) for u, v in sorted(amounts.items()) if u != inv.ALLERGEN_UNIT]])
+
+
+def outlook_rows(db, filters):
+    months, horizon = int(filters.get("basis") or "6"), int(filters.get("horizon") or "3")
+    wanted = filters.get("location")
+    day = today()
+    cutoff = _add_months(day, horizon)
+    crypto = inv.InventoryCrypto(get_settings(), db)
+    inv.require_complete(db)
+
+    balances = inv.bounded(db, select(inv.Balance).join(inv.Lot).where(
+        inv.Lot.product_id.is_not(None), inv.Lot.combo_id.is_(None), inv.Balance.quantity > 0
+    ).order_by(inv.Balance.id))
+    usage = list(_monthly_use(db, months))
+    pending = []
+    for order, line, snapshot, _, entries in _purchase_data(db, {}):
+        remaining = Decimal(str(snapshot["quantity"])) - sum(
+            (Decimal(entry["acceptedQty"]) for _, entry in entries), ZERO)
+        if remaining > 0:
+            pending.append((order, line, snapshot, remaining))
+
+    lot_ids = {b.lot_id for b in balances} | {uuid.UUID(r["lotId"]) for r in usage}
+    lots, metas = {}, {}
+    for part in _chunks(lot_ids):
+        for lot in db.scalars(select(inv.Lot).where(inv.Lot.id.in_(part))):
+            lots[lot.id] = lot
+            metas[lot.id] = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+    products = _products(db, [lot.product_id for lot in lots.values()]
+                         + [line.product_id for _, line, _, _ in pending])
+    locations = _lookup(db, StorageLocation.name, StorageLocation.id,
+                        [b.location_id for b in balances if b.location_id])
+
+    groups = {}
+
+    def group(product_id, saved_concentration, name, location_id, location_name):
+        """The group for this evidence, or None when it is at another location."""
+        location = str(location_id) if location_id else UNALLOCATED
+        if wanted and location != wanted:
+            return None
+        product = products.get(product_id)
+        concentration = format_export_concentration(
+            saved_concentration or (product.concentration if product else "")) or "—"
+        item = groups.setdefault((str(product_id), concentration.casefold()), dict(
+            product=str(product_id), name=product.name if product else name, concentration=concentration,
+            category=product.category_name if product else None, locations={},
+            used=ZERO, lots=[], stock={}, expiring={}, pending={}))
+        item["locations"][location] = location_name if location_id else "Unallocated"
+        return item
+
+    for balance in balances:
+        lot, meta = lots[balance.lot_id], metas[balance.lot_id]
+        if meta.get("reserveOnly") or not inv.usable(meta):
+            continue
+        item = group(lot.product_id, meta.get("concentration"), meta.get("productName"),
+                     balance.location_id, locations.get(balance.location_id))
+        if item is None:
+            continue
+        unit, expiry = inv.normalize_unit(meta.get("unit")), date.fromisoformat(meta["expiryDate"])
+        item["stock"][unit] = item["stock"].get(unit, ZERO) + balance.quantity
+        if expiry <= cutoff:
+            item["expiring"][unit] = item["expiring"].get(unit, ZERO) + balance.quantity
+        if unit == inv.ALLERGEN_UNIT:
+            item["lots"].append((expiry, balance.quantity))
+
+    for row in usage:
+        if row["unit"] != inv.ALLERGEN_UNIT:
+            raise ValueError("Saved consumption is not in millilitres")
+        item = group(uuid.UUID(row["allergenId"]), metas[uuid.UUID(row["lotId"])].get("concentration"),
+                     row["allergenName"], row.get("locationId"), row["locationName"])
+        if item is not None:
+            item["used"] += Decimal(row["quantity"])
+
+    for order, line, snapshot, remaining in pending:
+        item = group(line.product_id, snapshot.get("concentration"), snapshot["productName"],
+                     order.location_id, order.location_name)
+        if item is not None:
+            unit = inv.normalize_unit(snapshot.get("unit"))
+            item["pending"][unit] = item["pending"].get(unit, ZERO) + remaining
+
+    result, labels = [], dict(OUTLOOKS)
+    hundredth = Decimal(".01")
+    for key, item in groups.items():
+        rate = item["used"] / months
+        cover = projection = UNAVAILABLE
+        status = "no_use"
+        if rate > 0:
+            used, wasted = _demand(item["lots"], rate, day)
+            cover = format((used / rate).quantize(hundredth, rounding=ROUND_HALF_UP), "f")
+            difference = (used - rate * horizon).quantize(hundredth, rounding=ROUND_HALF_UP)
+            projection = f"{'Shortfall' if difference < 0 else 'Surplus'} {_amount(abs(difference), inv.ALLERGEN_UNIT)}"
+            at_risk = sum((waste for expiry, waste in wasted if expiry <= cutoff), ZERO)
+            status = ("shortage" if difference < 0 else
+                      "expiry_risk" if at_risk.quantize(hundredth, rounding=ROUND_HALF_UP) > 0 else "sufficient")
+        result.append(_row(
+            f"{key[0]}:{key[1]}",
+            dict(allergen=item["name"], concentration=item["concentration"],
+                 average=_amount(rate, inv.ALLERGEN_UNIT), usable=_ml_and_others(item["stock"]), cover=cover,
+                 expiring=_ml_and_others(item["expiring"]), pending=_ml_and_others(item["pending"]),
+                 projection=projection, status=labels[status]),
+            dict(category=_facet(item["category"], item["category"]),
+                 allergen=_facet(item["product"], item["name"]),
+                 location=sorted(item["locations"].items()), status=[(status, labels[status])]),
+            allergen=item["product"], status=status))
+    order_of = [key for key, _ in OUTLOOKS]
+    result.sort(key=lambda r: (order_of.index(r["data"]["status"]), r["cells"]["allergen"].casefold(),
+                               r["cells"]["concentration"], r["key"]))
+    return result
+
+
+def outlook_cards(rows):
+    """Allergens with at least one concentration in each status."""
+    return [_card(label, len({r["data"]["allergen"] for r in rows if r["data"]["status"] == key}))
+            for key, label in OUTLOOKS]
+
+
 # --- report definitions -----------------------------------------------------------
 
 def _columns(*values):
@@ -638,6 +805,11 @@ def _select_filter(key, label, options=None):
 CATEGORY = _select_filter("category", "Category")
 ALLERGEN = _select_filter("allergen", "Allergen")
 LOCATION = _select_filter("location", "Location")
+
+
+def _parameter_filter(key, label, options, default):
+    """Changes how figures are worked out; it never matches against rows."""
+    return dict(key=key, label=label, type="parameter", options=options, default=default)
 
 REPORTS = {
     "allergen-purchases": dict(
@@ -703,6 +875,18 @@ REPORTS = {
                          ("pending", "Pending", "quantity"), ("days", "Days since order", "number"),
                          ("value", "Pending value (PO value)", "money"), ("gst", "Pending GST", "money")),
         filters=[_date_filter("po", "PO date"), _select_filter("vendor", "Vendor"), LOCATION, CATEGORY, ALLERGEN]),
+    "demand-outlook": dict(
+        title="Stock Demand Outlook", source="inventory_demand_outlook", build=outlook_rows, cards=outlook_cards,
+        # Choices come from the widest usage basis, so none is missing.
+        option_filters=dict(basis="12"),
+        columns=_columns(("allergen", "Allergen", "text"), ("concentration", "Concentration", "text"),
+                         ("average", "Average monthly use", "quantity"), ("usable", "Usable stock", "quantity"),
+                         ("cover", "Months of cover", "number"), ("expiring", "Expiring in horizon", "quantity"),
+                         ("pending", "Pending PO quantity", "quantity"),
+                         ("projection", "Shortfall / surplus", "quantity"), ("status", "Status", "text")),
+        filters=[_parameter_filter("basis", "Usage basis", BASES, "6"),
+                 _parameter_filter("horizon", "Horizon", HORIZONS, "3"),
+                 CATEGORY, ALLERGEN, LOCATION, _select_filter("status", "Status", OUTLOOKS)]),
 }
 
 
@@ -755,6 +939,8 @@ def _matches(spec, row, filters):
             on = row["dates"].get(key)
             if (first or last) and (not on or (first and on < first) or (last and on > last)):
                 return False
+        elif item["type"] == "parameter":
+            continue
         elif item["type"] == "period":
             if filters.get(key) and row["data"]["days"] > int(filters[key]):
                 return False
@@ -788,6 +974,8 @@ def _options(spec, rows):
     result = []
     for item in spec["filters"]:
         entry = dict(key=item["key"], label=item["label"], type=item["type"])
+        if "default" in item:
+            entry["default"] = item["default"]
         if item["type"] != "date":
             values = item["options"]
             if values is None:
@@ -803,7 +991,7 @@ def _options(spec, rows):
 
 def options(db, actor, report):
     spec = definition(report)
-    return read(db, actor, lambda: dict(filters=_options(spec, spec["build"](db, {}))))
+    return read(db, actor, lambda: dict(filters=_options(spec, spec["build"](db, spec.get("option_filters", {})))))
 
 
 def export_data(db, actor, report, filters, *, scope, keys, limit):
@@ -830,9 +1018,9 @@ def export_data(db, actor, report, filters, *, scope, keys, limit):
                 for suffix, word in (("from", "from"), ("to", "to")):
                     if filters.get(f"{key}_{suffix}"):
                         applied.append((f"{label} {word}", date.fromisoformat(filters[f"{key}_{suffix}"])))
-            elif filters.get(key):
+            elif value := filters.get(key) or item.get("default"):
                 names = {o["value"]: o["label"] for o in item["options"]}
-                applied.append((label, names.get(filters[key], filters[key])))
+                applied.append((label, names.get(value, value)))
         if filters.get("search"):
             applied.append(("Search", filters["search"]))
         return dict(title=spec["title"], columns=spec["columns"], rows=[r["cells"] for r in rows],
