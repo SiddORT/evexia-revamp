@@ -162,11 +162,15 @@ export function breadcrumbTrail(path, data = {}) {
     return [dashboard, segment(labels[path] || 'Page Unavailable')];
   }
   if (path === '/admin/masters') return [dashboard, segment('Masters')];
+  if (path === '/admin/reports') return [dashboard, segment('Reports')];
   const imported = /^\/admin\/masters\/import\/([^/]+)$/.exec(path);
   const parent = imported ? destinations.find((item) => item.imported === imported[1])
     : destinations.find((item) => path === item.path || path.startsWith(`${item.path}/`));
   if (!parent) return [dashboard, ...(imported ? [segment('Masters', '/admin/masters'), segment('Import Unavailable')] : [segment('Page Unavailable')])];
-  const group = parent.group ? [segment(parent.group, parent.group === 'Masters' ? '/admin/masters' : undefined)] : [];
+  // MR Outstanding sits under the Reports label but is a Dashboard drill-down.
+  const groupHref = parent.group === 'Masters' ? '/admin/masters'
+    : parent.path.startsWith('/admin/reports/') ? '/admin/reports' : undefined;
+  const group = parent.group ? [segment(parent.group, groupHref)] : [];
   const children = imported ? [segment('Import')] : path === '/admin/settings' && data.section
     ? [segment(data.section)] : childTrail(parent, path.slice(parent.path.length + 1), data);
   return [dashboard, ...group, segment(parent.label, parent.path), ...children];

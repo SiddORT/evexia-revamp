@@ -1,0 +1,12 @@
+.reports-landing__category + .reports-landing__category { margin-top: 24px; }
+.reports-landing__category h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--admin-text); }
+.reports-landing__category ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.reports-landing__category li { display: grid; min-width: 0; }
+.reports-landing__card { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 74px; padding: 15px 16px; color: var(--admin-text); text-decoration: none; }
+.reports-landing__card:hover { background: var(--admin-state-link); border-color: var(--admin-accent); }
+.reports-landing__card:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.reports-landing__card strong { min-width: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.reports-landing__icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--admin-state-warm); color: var(--admin-accent); }
+.admin-shell[data-admin-theme="modern"] .reports-landing__icon { background: var(--admin-info-soft); color: var(--admin-success); }
+.admin-shell[data-admin-appearance="dark"] .reports-landing__icon { background: var(--admin-info-soft); color: var(--admin-info); }
+@media (max-width: 600px) { .reports-landing__category ul { grid-template-columns: minmax(0, 1fr); } }

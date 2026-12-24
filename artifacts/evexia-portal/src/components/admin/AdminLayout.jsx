@@ -16,7 +16,7 @@ import { ORDER_DESTINATIONS } from '../../config/orders.js';
 import PortalBreadcrumbs from '../navigation/PortalBreadcrumbs.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { registerEligibilityConfirmation } from '../../services/orderFreshness.js';
-import { INVENTORY_REPORTS } from '../../services/inventoryReports.js';
+import { REPORT_CATEGORIES } from '../../services/reportCatalogue.js';
 
 const SIDEBAR_PREFERENCE_KEY = 'evexia.admin.sidebar.collapsed';
 const isDesignationPath = (path) => path === '/admin/masters/designations' || path.startsWith('/admin/masters/designations/') || path === '/admin/masters/import/designation';
@@ -135,7 +135,6 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const [ordersOpen, setOrdersOpen] = useState(isOrdersPath(location));
   const [accountsOpen, setAccountsOpen] = useState(location.startsWith('/admin/accounts/'));
   const [userManagementOpen, setUserManagementOpen] = useState(isUserManagementPath(location));
-  const [reportsOpen, setReportsOpen] = useState(location.startsWith('/admin/reports/'));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -181,24 +180,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showPricingRules = canReadResource(user, 'pricing_rule') && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
   const showShipments = canReadResource(user, 'shipment') && (!searching || 'shipments courier tracking delivery'.includes(query));
   const showBestPractices = hasCapability(user, 'best_practices', 'manage') && (!searching || 'best practices clinical learning library'.includes(query));
-  const showOrderDetails = !searching || 'reports order details'.includes(query);
-  const showDosageReport = !searching || 'reports upcoming dosage notifications'.includes(query);
-  const showMRReport = !searching || 'reports mr report'.includes(query);
-  const showMRDiscountReport = !searching || 'reports mr discount report'.includes(query);
-  const showMRMiniDashboard = !searching || 'reports mr mini dashboard'.includes(query);
-  const showSalesTargetReport = !searching || 'reports sales target report'.includes(query);
-  const showTransactionReport = !searching || 'reports transaction report payments credit notes'.includes(query);
-  const showDoctorsReport = !searching || 'reports doctors report'.includes(query);
-  const showDoctorLedger = !searching || 'reports doctor ledger report debit credit due balance outstanding'.includes(query);
-  const showMRLedger = !searching || 'reports mr ledger report debit credit due balance outstanding'.includes(query);
-  const showOutstandingPayments = !searching || 'reports outstanding payments due unpaid unverified'.includes(query);
-  const showProfitLoss = !searching || 'reports profit & loss report profit and loss'.includes(query);
-  const showGstReport = !searching || 'reports gst report sales purchase tax'.includes(query);
-  const showKitReport = !searching || 'reports kit report'.includes(query);
-  const showBoosterConversions = !searching || 'reports booster conversions'.includes(query);
-  const inventoryReportLinks = INVENTORY_REPORTS.filter(([, label]) => !searching || `reports inventory ${label}`.toLocaleLowerCase().includes(query));
   const showReports = !staff && isSuperAdminIdentity(user)
-    && (showOrderDetails || showDosageReport || showMRReport || showMRDiscountReport || showMRMiniDashboard || showSalesTargetReport || showTransactionReport || showDoctorsReport || showProfitLoss || showOutstandingPayments || showGstReport || showKitReport || showBoosterConversions || showDoctorLedger || showMRLedger || inventoryReportLinks.length > 0);
+    && (!searching || REPORT_CATEGORIES.some(({ reports }) => reports.some((report) => report.search.includes(query))));
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -210,7 +193,6 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showInventorySubnav = showInventory && !isCollapsed && (searching || inventoryOpen);
   const showOrdersSubnav = showOrders && !isCollapsed && (searching || ordersOpen);
   const showAccountsSubnav = showAccounts && !isCollapsed && (searching || accountsOpen);
-  const showReportsSubnav = showReports && !isCollapsed && (searching || reportsOpen);
 
   function clearSearch() {
     setSearch('');
@@ -269,7 +251,6 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
     if (isOrdersPath(location)) setOrdersOpen(true);
     if (location.startsWith('/admin/accounts/')) setAccountsOpen(true);
     if (isUserManagementPath(location)) setUserManagementOpen(true);
-    if (location.startsWith('/admin/reports/')) setReportsOpen(true);
   }, [location]);
 
   useEffect(() => {
@@ -289,7 +270,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
       const targetTop = itemTopInNav - (nav.clientHeight - itemRect.height) / 2;
       nav.scrollTop = Math.max(0, Math.min(targetTop, nav.scrollHeight - nav.clientHeight));
     }
-  }, [location, compact, drawerOpen, isCollapsed, searching, showSubnav, showInventorySubnav, showOrdersSubnav, showAccountsSubnav, showReportsSubnav, showUserSubnav]);
+  }, [location, compact, drawerOpen, isCollapsed, searching, showSubnav, showInventorySubnav, showOrdersSubnav, showAccountsSubnav, showUserSubnav]);
 
   useEffect(() => {
     if (searchExpanded) searchRef.current?.focus();
@@ -413,30 +394,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
             {showAccounts && canReadResource(user, 'settlement') && <Link href="/admin/accounts/settlements" className={`admin-nav__item${location === '/admin/accounts/settlements' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Settlements" aria-current={location === '/admin/accounts/settlements' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-settlements"><Wallet size={16} aria-hidden="true" /><span className="admin-nav__label">Settlements</span></Link>}
             {showAccounts && canReadResource(user, 'credit_note') && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit Notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit Notes</span></Link>}
           </div>
-          {showReports && <button type="button" disabled={searching} className={`admin-nav__item${location.startsWith('/admin/reports/') ? ' admin-nav__item--active' : ''}`} aria-label="Reports" title={isCollapsed ? 'Expand Reports' : undefined} aria-expanded={showReportsSubnav} aria-controls="admin-reports-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setReportsOpen(true); } else setReportsOpen((open) => !open); }} data-testid="button-toggle-reports">
-            <FileDown size={17} aria-hidden="true" /><span className="admin-nav__label">Reports</span><ChevronDown size={15} className={`admin-nav__chevron${showReportsSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
-          </button>}
-          <div id="admin-reports-subnav" className="admin-nav__sub" hidden={!showReportsSubnav}>
-            {showReports && showDosageReport && <Link href="/admin/reports/upcoming-dosage" className={`admin-nav__item${location === '/admin/reports/upcoming-dosage' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Upcoming Dosage Notifications" aria-current={location === '/admin/reports/upcoming-dosage' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-upcoming-dosage"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Upcoming Dosage Notifications</span></Link>}
-            {showReports && showBoosterConversions && <Link href="/admin/reports/booster-conversions" className={`admin-nav__item${location === '/admin/reports/booster-conversions' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Booster Conversions" aria-current={location === '/admin/reports/booster-conversions' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-booster-conversions"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Booster Conversions</span></Link>}
-            {showReports && showOrderDetails && <Link href="/admin/reports/order-details" className={`admin-nav__item${location === '/admin/reports/order-details' ? ' admin-nav__item--active' : ''}`} aria-label="Order Details" aria-current={location === '/admin/reports/order-details' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-order-details"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Order Details</span></Link>}
-            {showReports && showMRReport && <Link href="/admin/reports/mr-report" className={`admin-nav__item${location === '/admin/reports/mr-report' ? ' admin-nav__item--active' : ''}`} aria-label="MR Report" aria-current={location === '/admin/reports/mr-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">MR Report</span></Link>}
-            {showReports && showMRDiscountReport && <Link href="/admin/reports/mr-discount-report" className={`admin-nav__item${location === '/admin/reports/mr-discount-report' ? ' admin-nav__item--active' : ''}`} aria-label="MR Discount Report" aria-current={location === '/admin/reports/mr-discount-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-discount-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">MR Discount Report</span></Link>}
-            {showReports && showMRMiniDashboard && <Link href="/admin/reports/mr-mini-dashboard" className={`admin-nav__item${location === '/admin/reports/mr-mini-dashboard' ? ' admin-nav__item--active' : ''}`} aria-label="MR Mini Dashboard" aria-current={location === '/admin/reports/mr-mini-dashboard' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-mini-dashboard"><LayoutDashboard size={16} aria-hidden="true" /><span className="admin-nav__label">MR Mini Dashboard</span></Link>}
-            {showReports && showSalesTargetReport && <Link href="/admin/reports/sales-target-report" className={`admin-nav__item${location === '/admin/reports/sales-target-report' ? ' admin-nav__item--active' : ''}`} aria-label="Sales Target Report" aria-current={location === '/admin/reports/sales-target-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-sales-target-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Sales Target Report</span></Link>}
-            {showReports && showTransactionReport && <Link href="/admin/reports/transaction-report" className={`admin-nav__item${location === '/admin/reports/transaction-report' ? ' admin-nav__item--active' : ''}`} aria-label="Transaction Report" aria-current={location === '/admin/reports/transaction-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-transaction-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Transaction Report</span></Link>}
-            {showReports && showDoctorsReport && <Link href="/admin/reports/doctors-report" className={`admin-nav__item${location === '/admin/reports/doctors-report' ? ' admin-nav__item--active' : ''}`} aria-label="Doctors Report" aria-current={location === '/admin/reports/doctors-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-doctors-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Doctors Report</span></Link>}
-            {showReports && showDoctorLedger && <Link href="/admin/reports/doctor-ledger" className={`admin-nav__item${location === '/admin/reports/doctor-ledger' ? ' admin-nav__item--active' : ''}`} aria-label="Doctor Ledger Report" aria-current={location === '/admin/reports/doctor-ledger' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-doctor-ledger"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Doctor Ledger Report</span></Link>}
-            {showReports && showMRLedger && <Link href="/admin/reports/mr-ledger" className={`admin-nav__item${location === '/admin/reports/mr-ledger' ? ' admin-nav__item--active' : ''}`} aria-label="MR Ledger Report" aria-current={location === '/admin/reports/mr-ledger' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-ledger"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">MR Ledger Report</span></Link>}
-            {showReports && showProfitLoss && <Link href="/admin/reports/profit-loss" className={`admin-nav__item${location === '/admin/reports/profit-loss' ? ' admin-nav__item--active' : ''}`} aria-label="Profit &amp; Loss Report" aria-current={location === '/admin/reports/profit-loss' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-profit-loss-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Profit &amp; Loss Report</span></Link>}
-            {showReports && showOutstandingPayments && <Link href="/admin/reports/outstanding-payments" className={`admin-nav__item${location === '/admin/reports/outstanding-payments' ? ' admin-nav__item--active' : ''}`} aria-label="Outstanding Payments" aria-current={location === '/admin/reports/outstanding-payments' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-outstanding-payments"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Outstanding Payments</span></Link>}
-            {showReports && showGstReport && <Link href="/admin/reports/gst" className={`admin-nav__item${location === '/admin/reports/gst' ? ' admin-nav__item--active' : ''}`} aria-label="GST Report" aria-current={location === '/admin/reports/gst' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-gst-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">GST Report</span></Link>}
-            {showReports && showKitReport && <Link href="/admin/reports/kit-report" className={`admin-nav__item${location === '/admin/reports/kit-report' ? ' admin-nav__item--active' : ''}`} aria-label="KIT Report" aria-current={location === '/admin/reports/kit-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-kit-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">KIT Report</span></Link>}
-            {showReports && inventoryReportLinks.length > 0 && <section className="admin-nav__group" aria-label="Inventory reports">
-              <h2 className="admin-nav__group-heading">Inventory</h2>
-              {inventoryReportLinks.map(([slug, label]) => <Link key={slug} href={`/admin/reports/inventory/${slug}`} className={`admin-nav__item${location === `/admin/reports/inventory/${slug}` ? ' admin-nav__item--active' : ''}`} aria-label={`Reports: ${label}`} aria-current={location === `/admin/reports/inventory/${slug}` ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid={`link-admin-reports-inventory-${slug}`}><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">{label}</span></Link>)}
-            </section>}
-          </div>
+          {showReports && <Link href="/admin/reports" className={`admin-nav__item${location === '/admin/reports' || location.startsWith('/admin/reports/') ? ' admin-nav__item--active' : ''}`} aria-label="Reports" title={isCollapsed ? 'Reports' : undefined} aria-current={location === '/admin/reports' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports"><FileDown size={17} aria-hidden="true" /><span className="admin-nav__label">Reports</span></Link>}
           {showUserManagement && <button type="button" disabled={searching} className={`admin-nav__item${isUserManagementPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="User Management" title={isCollapsed ? 'Expand User Management' : undefined} aria-expanded={showUserSubnav} aria-controls="admin-user-management-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setUserManagementOpen(true); } else setUserManagementOpen((open) => !open); }} data-testid="button-toggle-user-management">
             <UsersRound size={17} aria-hidden="true" /><span className="admin-nav__label">User Management</span><ChevronDown size={15} className={`admin-nav__chevron${showUserSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
           </button>}
