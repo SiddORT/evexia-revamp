@@ -1,5 +1,5 @@
 {
   "format": 1,
   "contract": "evexia-preview-2026-10",
-  "schema": "0162_notification_events"
+  "schema": "0163_template_toggles"
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "target": "0162_notification_events",
-  "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
+  "target": "0163_template_toggles",
+  "policy_sha256": "f3463499767ca67a4fc951dff301a4169c9bb542ad5fe8f042bdd3fafd0eeb44",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -186,7 +186,8 @@
     "0159_readable_it_document_folders": "8454ac67ac0ebbe2bfd03a9c4aadc7680867aa11be23a6f73460c9d711dce592",
     "0160_doctor_custom_symptoms": "9c720b8bc77478a19ac3e554ba371045d94c83fd82ddda0ec9f3b2dded8c4680",
     "0161_stellergo_visibility": "f43cd9de3692919d137315e1a035d639fead1d0b551aa500b9bb9d6d8e49eec3",
-    "0162_notification_events": "6c33c91665f5de39655b3f60b8db82dd95e22d59fe9e9fc1f9b2d4483b53458d"
+    "0162_notification_events": "6c33c91665f5de39655b3f60b8db82dd95e22d59fe9e9fc1f9b2d4483b53458d",
+    "0163_template_toggles": "76717cecb72fb6fe1c773eb4dab9ec63a5bce2b78fe233515fd1f7cd5ef496fa"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

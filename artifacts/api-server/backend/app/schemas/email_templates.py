@@ -64,6 +64,8 @@ class EmailTemplateRecord(EmailTemplateInput):
     id: UUID
     version: int
     protected: bool
+    enabled: bool
+    audiences: list[str]
 
 
 class EmailTemplateEvent(BaseModel):
@@ -73,6 +75,21 @@ class EmailTemplateEvent(BaseModel):
     variables: list[str]
 
 
+class EmailTemplateState(EmailTemplateVersion):
+    enabled: bool
+
+
+class ExpiryDigestTemplateRecord(BaseModel):
+    id: UUID
+    name: str
+    subject: str
+    introduction: str
+    version: int
+    enabled: bool
+    audiences: list[str]
+
+
 class EmailTemplateList(BaseModel):
     items: list[EmailTemplateRecord] = Field(max_length=107)
     events: list[EmailTemplateEvent]
+    digest: ExpiryDigestTemplateRecord | None = None

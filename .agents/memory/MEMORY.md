@@ -184,3 +184,4 @@
 - [Fixed overlay containment](fixed-overlay-containment.md) — retained animation transforms and frosted cards confine popups; fill backwards or portal to the workspace root.
 - [Profit & Loss policy](profit-loss-sale-policy.md) — proportional GST removal for Sale; actual cost only; unknown orders leave all totals.
 - [Inventory report basis](inventory-report-basis.md) — purchases at saved PO rate; other figures actual cost only; no double counting of dilutions or restored use.
+- [Message on/off switch](message-switch-policy.md) — every template send honours it; switching on never releases earlier work; readiness ignores it.

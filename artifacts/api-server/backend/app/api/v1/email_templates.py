@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import operation_router, require_cookie_origin
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
-from app.schemas.email_templates import EmailTemplateCreate, EmailTemplateEdit, EmailTemplateVersion, EmailTemplateRecord, EmailTemplateList, EmailTemplateEvent
+from app.schemas.email_templates import EmailTemplateCreate, EmailTemplateEdit, EmailTemplateVersion, EmailTemplateRecord, EmailTemplateList, EmailTemplateEvent, EmailTemplateState
 from app.services.auth import Identity
-from app.services.email_templates import operation, EVENTS
+from app.services.email_templates import operation, set_state, EVENTS
 from app.schemas.email_templates import EmailTemplateTest, EmailModernLayout
 from app.schemas.email_delivery import InvitationResult
 
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/admin/email-templates", tags=["email-templates"])
 manager = operation_router("setting_templates", {
     "events": None, "listing": None, "detail": None, "modern_layout": None,
     "create": "add", "edit": "edit", "delete": "delete",
-}, protected_operations=("test_send",))
+}, protected_operations=("test_send", "state"))
 
 
 def no_store(response: Response):
@@ -52,6 +52,11 @@ def edit(template_id: UUID, body: EmailTemplateEdit, actor: Identity = Depends(m
 @router.post("/{template_id}/delete", response_model=EmailTemplateList, operation_id="deleteEmailTemplate")
 def delete(template_id: UUID, body: EmailTemplateVersion, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     return operation(db, actor, body=body, row_id=template_id, action="delete")
+
+
+@router.post("/{template_id}/state", response_model=EmailTemplateList, operation_id="setEmailTemplateState")
+def state(template_id: UUID, body: EmailTemplateState, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return set_state(db, actor, template_id, body)
 
 
 @router.get("/{template_id}/modern-layout", response_model=EmailModernLayout, operation_id="getEmailModernLayout")

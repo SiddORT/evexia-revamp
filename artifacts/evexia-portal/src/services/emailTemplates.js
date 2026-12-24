@@ -27,10 +27,11 @@ function invalid() {
 }
 function template(row) {
   if (!row || !/^[0-9a-f-]{36}$/i.test(row.id) || !Number.isInteger(row.version) || row.version < 1 ||
-      typeof row.protected !== 'boolean' || ![null, 'password_recovery', 'account_invitation', 'mr_invitation', 'doctor_invitation', IMMUNOTHERAPY_EVENT, ...SCHEDULE_EVENTS, CONSENT_EVENT].includes(row.event_key) ||
+      typeof row.protected !== 'boolean' || !['boolean', 'undefined'].includes(typeof row.enabled) || ![null, 'password_recovery', 'account_invitation', 'mr_invitation', 'doctor_invitation', IMMUNOTHERAPY_EVENT, ...SCHEDULE_EVENTS, CONSENT_EVENT].includes(row.event_key) ||
       !['name', 'description', 'subject', 'html', 'text'].every((k) => typeof row[k] === 'string')) throw invalid();
   return { id: row.id, channel: 'email', source: row.protected ? 'system' : 'user',
     protected: row.protected, version: row.version, eventKey: row.event_key,
+    enabled: row.enabled !== false, audiences: row.audiences || [],
     name: row.name, description: row.description, content: { subject: row.subject, html: row.html, text: row.text } };
 }
 export function emailSnapshot(data) {
@@ -38,7 +39,7 @@ export function emailSnapshot(data) {
       data.events.length !== 8 || new Set(data.events.map((e) => e.key)).size !== 8 ||
       data.events.some((event) => !Object.hasOwn(EMAIL_EVENT_LABELS, event.key) || event.required !== true
         || JSON.stringify(event.variables) !== JSON.stringify(emailVariables(event.key)))) throw invalid();
-  return { record: { templates: data.items.map(template), events: data.events } };
+  return { record: { templates: data.items.map(template), events: data.events, digest: data.digest || null } };
 }
 export async function loadEmailTemplates(options) {
   return emailSnapshot(await emailTemplateRequest('', undefined, options));
@@ -50,6 +51,9 @@ export async function saveEmailTemplate(draft, input) {
   const body = { name: input.name, description: input.description, ...input.content, event_key: input.eventKey ?? null,
     ...(draft.id ? { version: draft.version } : { creation_id: draft.creationId }) };
   return emailSnapshot(await emailTemplateRequest(draft.id ? `/${draft.id}/edit` : '', body));
+}
+export async function setEmailTemplateState(row, enabled) {
+  return emailSnapshot(await emailTemplateRequest(`/${row.id}/state`, { version: row.version, enabled }));
 }
 export async function deleteEmailTemplate(draft) {
   return emailSnapshot(await emailTemplateRequest(`/${draft.id}/delete`, { version: draft.version }));

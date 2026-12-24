@@ -1,6 +1,6 @@
 """Authored email source only: never rendered recovery tokens or recipients."""
 import uuid
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.db.models import Timestamps
@@ -44,6 +44,7 @@ class EmailTemplate(Timestamps, Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     event_key: Mapped[str | None] = mapped_column(String(60), unique=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     provenance: Mapped[str] = mapped_column(String(20), nullable=False)

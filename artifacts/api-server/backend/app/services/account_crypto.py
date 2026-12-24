@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0163_template_toggles"]:
+        db.execute(text("SELECT enabled FROM email_templates LIMIT 0"))
+        db.execute(text("SELECT enabled,version FROM inventory_expiry_templates LIMIT 0"))
+        revisions = ["0162_notification_events"]
     if revisions == ["0162_notification_events"]:
         from app.services.notification_events import ready as notifications_ready
         notifications_ready(db)

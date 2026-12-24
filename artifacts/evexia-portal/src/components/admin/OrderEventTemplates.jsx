@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import MessageTemplateDrawer from './MessageTemplateDrawer.jsx';
-import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
+import EmailTemplateTestDialog from './EmailTemplateTestDialog.jsx';
+import { TemplateCard, TemplateToolbar, matchesTemplate, eventName } from './MessageTemplateCards.jsx';
 import { orderNotificationRequest, getSession } from '../../auth/adminSession.js';
 import { buildEmailPreview } from '../../services/messageTemplatePreview.js';
 import { orderEmailContent } from '../../services/emailPresentation.js';
@@ -66,13 +67,12 @@ function missing(t) {
   return m;
 }
 
-export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange, fixedChannel = null }) {
+/** One saved order-event list with its editor, preview and on/off switch. */
+export function useOrderEventTemplates({ channel, guard, onDirtyChange, onBusyChange }) {
   const can = useResourceActions('setting_templates');
   const mayActivate = useAdminSession().user?.identity_kind === 'super_admin';
-  const confirm = usePlatformConfirm();
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
-  const [selectedChannel, setChannel] = useState('email'), [editor, setEditor] = useState(null), [view, setView] = useState(null);
-  const channel = fixedChannel || selectedChannel;
+  const [editor, setEditor] = useState(null), [view, setView] = useState(null);
   const [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
   const alive = useRef(true), req = useRef(0);
   useEffect(() => { alive.current = true; return () => { alive.current = false; req.current += 1; }; }, []);
@@ -90,14 +90,11 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
   useEffect(() => { void load(); }, []);
   const events = snap?.events || [];
   const evLabel = (k) => events.find((e) => e.key === k)?.label || (k ? k : 'Unassigned (not triggered)');
-  const items = (snap?.items || []).filter((t) => t.channel === channel);
-  const total = snap?.items?.length || 0;
-  const matrix = useMemo(() => events.map((e) => ({ ...e, byCh: Object.fromEntries(CH.map(([c]) => [c, (snap?.items || []).find((t) => t.channel === c && t.eventKey === e.key)])) })), [snap, events]);
 
   const startEdit = async (t) => {
     if (busy || !await guard()) return;
-    const recovered = readDraft(t?.id);
-    const base = t ? { ...blank(t.channel), ...t, parameters: [...(t.parameters || [])] } : blank(channel);
+    const recovered = readDraft(t.id);
+    const base = { ...blank(t.channel), ...t, parameters: [...(t.parameters || [])] };
     onDirtyChange(!!recovered); setView(null); setStatus('');
     setEditor({ key: Date.now(), base, draft: recovered ? { ...base, ...recovered.draft, id: base.id, channel: base.channel } : base, recovered: !!recovered, recoveredVersion: recovered?.version ?? null, error: '', conflict: false });
   };
@@ -122,8 +119,7 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
     if (bad.length) { setEditor((e) => ({ ...e, error: `Remove unsupported placeholders: ${bad.join(', ')}.` })); return; }
     setBusy(true); onBusyChange(true);
     try {
-      const path = d.id ? `/admin/order-event-templates/${d.id}/edit` : '/admin/order-event-templates';
-      await orderNotificationRequest(path, d.id ? { ...bodyOf(d), version: editor.base.version } : bodyOf(d));
+      await orderNotificationRequest(`/admin/order-event-templates/${d.id}/edit`, { ...bodyOf(d), version: editor.base.version });
       if (!alive.current) return;
       dropDraft(d.id); onDirtyChange(false); setEditor(null);
       setStatus('Template saved to the shared database. Nothing was sent.');
@@ -135,14 +131,64 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
   const reloadBase = async () => {
     const d = await load(); if (!d || !alive.current) return;
     const fresh = d.items.find((t) => t.id === editor.base.id);
-    setEditor((e) => ({ ...e, base: fresh ? { ...blank(fresh.channel), ...fresh } : e.base, error: fresh || !e.base.id ? 'Latest saved list loaded. Your draft is unchanged; review the event assignment and save again.' : 'This template no longer exists. Your draft is kept; copy what you need.', conflict: false }));
+    setEditor((e) => ({ ...e, base: fresh ? { ...blank(fresh.channel), ...fresh } : e.base, error: fresh ? 'Latest saved list loaded. Your draft is unchanged; review the event assignment and save again.' : 'This template no longer exists. Your draft is kept; copy what you need.', conflict: false }));
+  };
+  const setActive = async (t, enabled) => {
+    if (busy) return;
+    setBusy(true); onBusyChange(true); setStatus(''); setError('');
+    let failure = '';
+    try { await orderNotificationRequest(`/admin/order-event-templates/${t.id}/state`, { version: t.version, enabled }); }
+    catch (e) { failure = e.message; }
+    // The saved list is authoritative, including after an uncertain or stale change.
+    if (alive.current) await load();
+    if (!alive.current) return;
+    if (failure) setError(failure);
+    else setStatus(`${t.name} switched ${enabled ? 'on' : 'off'}.`);
+    setBusy(false); onBusyChange(false);
   };
 
+  const card = (t, { disabled = false, onTest = null } = {}) => {
+    const neverSends = t.eventKey === PLACEMENT && t.channel !== 'email';
+    return <TemplateCard key={t.id} testId={`card-oet-${t.id}`} name={t.name} audiences={t.audiences}
+      event={t.eventKey ? eventName(evLabel(t.eventKey)) : 'Unassigned'} active={!neverSends && !!t.enabled}
+      toggleDisabled={neverSends || !mayActivate || busy || loading || disabled} onToggle={(value) => setActive(t, value)}>
+      <button type="button" disabled={busy || disabled} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
+      <button type="button" disabled={!can.edit || busy || disabled} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button>
+      {onTest && <button type="button" disabled={!mayActivate || busy || loading || disabled} onClick={() => onTest(t)} data-testid={`button-oet-test-${t.id}`}>Send test email</button>}
+    </TemplateCard>;
+  };
+
+  const drawer = (editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `Edit ${CH_LABEL[editor.draft.channel]} template` : view.name}
+    subtitle={editor ? 'Saves to the shared database. Saving does not send any message.' : `Shared · Version ${view.version} · ${evLabel(view.eventKey)}`}>
+    <CannotSend t={editor ? editor.base : view} />
+    {editor ? <Editor ed={editor} events={events} busy={busy} edit={edit} save={save} discard={discardDraft} reload={reloadBase} close={close} variables={snap?.variables} />
+      : <Preview t={view} events={events} />}
+  </MessageTemplateDrawer>;
+
+  return { snap, events, loading, error, status, busy, load, card, drawer,
+    items: (snap?.items || []).filter((t) => t.channel === channel) };
+}
+
+/** Why a saved message cannot send; shown when it is opened, not in the listing. */
+function CannotSend({ t }) {
+  if (!t.readiness || t.readiness === 'ready') return null;
+  const gaps = missing(t);
+  return <p className="mt-note" data-testid="text-oet-cannot-send">Cannot send yet: {why(t)}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>;
+}
+
+export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange, fixedChannel = null }) {
+  const can = useResourceActions('setting_templates');
+  const [selectedChannel, setChannel] = useState('email');
+  const [q, setQ] = useState(''), [audience, setAudience] = useState('all');
+  const [test, setTest] = useState(null), [testing, setTesting] = useState(false);
+  const channel = fixedChannel || selectedChannel;
+  const { snap, events, loading, error, status, busy, load, card, drawer, items } =
+    useOrderEventTemplates({ channel, guard, onDirtyChange, onBusyChange });
+  const matrix = useMemo(() => events.map((e) => ({ ...e, byCh: Object.fromEntries(CH.map(([c]) => [c, (snap?.items || []).find((t) => t.channel === c && t.eventKey === e.key)])) })), [snap]);
+  const shown = items.filter((t) => matchesTemplate(t.name, t.audiences, q, audience));
+
   return <div className="oet">
-    <div className="mt-head">
-      <div className="mt-row"><button type="button" className="admin-button" disabled={!can.add || !snap || busy || loading || total >= 250} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={loading || busy} onClick={load} data-testid="button-oet-reload">Load latest</button></div></div>
-    {total >= 250 && <p className="mt-note">The 250-template limit is reached. Existing templates can still be edited.</p>}
+    <TemplateToolbar q={q} setQ={setQ} audience={audience} setAudience={setAudience} onRefresh={load} disabled={loading || busy} />
     {loading && !snap && <div className="oet-skel" aria-busy="true" aria-label="Loading templates"><span /><span /><span /></div>}
     {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={load} disabled={loading}>Retry loading</button></div>}
     {status && <p role="status" data-testid="text-oet-status">{status}</p>}
@@ -151,20 +197,11 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
         <thead><tr><th scope="col">Event and recipient</th>{CH.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
         <tbody>{matrix.map((e) => <tr key={e.key}><th scope="row">{e.label}</th>{CH.map(([c]) => { const t = e.byCh[c]; return <td key={c}>{t ? <span className={`oet-pill${t.enabled ? ' oet-pill--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'} · {why(t)}</span> : <span className="oet-pill oet-pill--none">{e.channels?.includes(c) === false ? 'Uses Email Templates' : 'No template'}</span>}</td>; })}</tr>)}</tbody></table></div>}
       {!fixedChannel && <div className="admin-tabs" role="group" aria-label="Event channel">{CH.map(([c, l]) => <button key={c} type="button" aria-pressed={channel === c} className={channel === c ? 'is-on' : ''} onClick={() => setChannel(c)} data-testid={`button-oet-channel-${c}`}>{l}</button>)}</div>}
-      <p role="status" className="mt-note">{items.length} {CH_LABEL[channel]} templates{!fixedChannel && ` · ${total} of 250 total`}</p>
-      {!items.length && <p className="admin-empty">{fixedChannel ? `No ${CH_LABEL[channel]} templates yet.` : `No ${CH_LABEL[channel]} event templates. Create one and assign it to an event.`}</p>}
-      <ul className="mt-list">{items.map((t) => { const gaps = missing(t); return <li key={t.id} className="mt-card" data-testid={`card-oet-${t.id}`}>
-        <div className="mt-tags"><span className="mt-tag">Shared</span><span className="mt-tag">{CH_LABEL[t.channel]} · Version {t.version}</span><span className="mt-tag">Event: {evLabel(t.eventKey)}</span><span className={`mt-tag${t.enabled ? ' oet-tag--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'}</span></div>
-        <h3>{t.name}</h3>
-        <p>{t.readiness === 'ready' ? 'Readiness: ' : 'Cannot send yet: '}{why(t)}{t.enabled && t.readiness !== 'ready' && t.eventKey !== PLACEMENT ? ' (enabled for future eligible events only)' : ''}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>
-        <div className="mt-row"><button type="button" disabled={busy} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
-          <button type="button" disabled={!can.edit || busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button></div></li>; })}</ul>
+      {!shown.length && <p className="admin-empty">No templates match.</p>}
+      <ul className="mt-list">{shown.map((t) => card(t, { disabled: testing, onTest: t.channel === 'email' ? setTest : null }))}</ul>
     </>}
-    {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.base.id ? 'Edit' : 'New'} ${CH_LABEL[editor.draft.channel]} ${fixedChannel ? 'template' : 'event template'}` : view.name}
-      subtitle={editor ? 'Saves to the shared database. Saving does not send any message.' : `Shared · Version ${view.version} · ${evLabel(view.eventKey)}`}>
-      {editor ? <Editor ed={editor} events={events} busy={busy} edit={edit} save={save} discard={discardDraft} reload={reloadBase} close={close} variables={snap?.variables} />
-        : <Preview t={view} events={events} />}
-    </MessageTemplateDrawer>}
+    {drawer}
+    {test && <EmailTemplateTestDialog template={test} onClose={() => setTest(null)} onBusyChange={(value) => { setTesting(value); onBusyChange(value); }} />}
     {!fixedChannel && can.history && <DeliveryAttempts />}
   </div>;
 }

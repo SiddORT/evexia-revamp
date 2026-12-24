@@ -1,7 +1,7 @@
 """Forward-only encrypted cost, disposal and daily delivery evidence."""
 import uuid
 from datetime import date, datetime
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, CheckConstraint, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, CheckConstraint, UniqueConstraint, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
@@ -67,3 +67,5 @@ class ExpiryTemplate(Base):
     key: Mapped[str] = mapped_column(String(30), primary_key=True)
     subject: Mapped[str] = mapped_column(String(200))
     introduction: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))

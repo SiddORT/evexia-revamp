@@ -87,6 +87,10 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
             trusted_url(settings)
         if not (is_test or is_invitation or is_recovery or is_scheduling or is_consent):
             raise ValueError("Unsupported email purpose.")
+        # An explicit test still works; every event send honours the switch.
+        if not is_test and event and not email_templates.is_enabled(db, event):
+            category = "template_disabled"
+            raise ValueError("Email template is switched off.")
         category = "configuration"
         saved_transport = template_test_mail.resolve(db, settings)
         category = "template"

@@ -10,7 +10,7 @@ from app.schemas.order_notifications import (
     OrderNotificationReadResult as ReadResult, OrderNotificationTarget as Target,
     OrderNotificationTemplateInput as TemplateInput, OrderNotificationTemplateEdit as TemplateEdit,
     OrderNotificationTemplateRecord as TemplateRecord, OrderNotificationTemplatePage as TemplatePage,
-    OrderNotificationVersion as Version, OrderNotificationDeliveryPage as DeliveryPage,
+    OrderNotificationVersion as Version, OrderNotificationTemplateState as TemplateState, OrderNotificationDeliveryPage as DeliveryPage,
 )
 from app.services.auth import Identity
 from app.services import order_notifications as service, order_event_templates as templates
@@ -56,6 +56,11 @@ def create(body: TemplateInput, actor: Identity = Depends(manager), db: Session 
 @router.post("/admin/order-event-templates/{identity}/edit", response_model=TemplateRecord, operation_id="editOrderEventTemplate")
 def edit(identity: UUID, body: TemplateEdit, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     return templates.mutate(db, actor, body, identity)
+
+
+@router.post("/admin/order-event-templates/{identity}/state", response_model=TemplateRecord, operation_id="setOrderEventTemplateState")
+def state(identity: UUID, body: TemplateState, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return templates.set_state(db, actor, identity, body)
 
 
 @router.post("/admin/order-event-templates/{identity}/delete", operation_id="deleteOrderEventTemplate")

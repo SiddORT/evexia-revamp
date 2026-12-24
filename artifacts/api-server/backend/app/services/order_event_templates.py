@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from app.db.order_notification_models import OrderEventTemplate as Template
 from app.db.models import AuditEvent
 from app.services.capability_policy import authorize, is_super_admin
-from app.services.notification_catalog import SLOTS, ALL_CHANNELS
+from app.services.notification_catalog import SLOTS, ALL_CHANNELS, audiences
 from app.schemas.order_notifications import OrderNotificationTemplateInput as TemplateInput
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, VARIABLES as PLACEMENT_VARIABLES
 
@@ -21,7 +21,8 @@ def present(row, readiness="not_assigned", blockers=()):
                 enabled=row.enabled, version=row.version, subject=row.subject, html=row.html,
                 text=row.text, dltId=row.dlt_id, providerTemplate=row.provider_template,
                 language=row.language, parameters=row.parameters, readiness=readiness,
-                blockers=list(blockers))
+                blockers=list(blockers), audiences=audiences(
+                    "mr_immunotherapy_placed" if row.event_key == ASSIGNMENT else row.event_key))
 
 
 def listing(db, actor, settings):
@@ -90,6 +91,36 @@ def mutate(db, actor, body, identity=None, *, delete=False):
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "That channel already has this name or event assignment. Your draft is preserved.") from None
+    except Exception:
+        db.rollback()
+        raise
+
+
+def set_state(db, actor, identity, body):
+    """Super Admin on/off switch for one saved message on its own channel."""
+    try:
+        current = authorize(db, actor, "setting_templates", "edit")
+        if not is_super_admin(current):
+            raise HTTPException(403, "Only the Super Admin can switch messages on or off.")
+        db.execute(text("SELECT pg_advisory_xact_lock(89750975)"))
+        row = db.scalar(select(Template).where(Template.id == identity).with_for_update())
+        if not row:
+            raise HTTPException(404, "Template unavailable. Load latest.")
+        if row.version != body.version:
+            raise HTTPException(409, "Template changed. Load latest and try again.")
+        if body.enabled and row.event_key == ASSIGNMENT and row.channel != "email":
+            raise HTTPException(409, "This entry is authoring only and never sends.")
+        row.enabled = body.enabled
+        row.version += 1
+        row.updated_by = current.user.id
+        db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
+                          action="order_template_" + ("enabled" if body.enabled else "disabled"),
+                          resource_type="order_event_template", resource_id=row.id, outcome="success",
+                          request_id=db.info.get("request_id")))
+        db.flush()
+        result = present(row, "load_readiness")
+        db.commit()
+        return result
     except Exception:
         db.rollback()
         raise

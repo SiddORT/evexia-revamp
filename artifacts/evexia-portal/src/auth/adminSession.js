@@ -1805,20 +1805,21 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
 
 // Separate endpoint boundary; no browser-local fallback and no mutation replay.
 export async function emailTemplateRequest(path = '', body, { signal } = {}) {
-  if (!/^(?:|\/events|\/[0-9a-f-]{36}(?:\/(?:edit|delete|test|modern-layout))?)$/i.test(path)
-      || (body !== undefined && path && !/\/(?:edit|delete|test)$/.test(path))
-      || (body === undefined && /\/(?:edit|delete|test)$/.test(path))) throw new SessionError('Unsupported email template operation.');
+  if (!/^(?:|\/events|\/[0-9a-f-]{36}(?:\/(?:edit|delete|test|state|modern-layout))?)$/i.test(path)
+      || (body !== undefined && path && !/\/(?:edit|delete|test|state)$/.test(path))
+      || (body === undefined && /\/(?:edit|delete|test|state)$/.test(path))) throw new SessionError('Unsupported email template operation.');
   const mutation = body !== undefined;
   const testSend = /\/test$/.test(path);
+  const superOnly = testSend || /\/state$/.test(path);
   const epoch = generation, owner = state.user?.id;
   const check = () => {
     signal?.throwIfAborted();
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token)
       throw new SessionError('Your session changed. Sign in again before retrying; your draft is kept.', 401);
     const action = !mutation ? null : path.endsWith('/delete') ? 'delete' : path.endsWith('/edit') ? 'edit' : 'add';
-    if (testSend ? !isSuperAdminIdentity(state.user)
+    if (superOnly ? !isSuperAdminIdentity(state.user)
       : !(action ? hasCapability(state.user, 'setting_templates', action) : canReadResource(state.user, 'setting_templates'))) {
-      throw new SessionError(testSend ? 'Test sends remain protected.' : 'Shared template permission is not granted.', 403);
+      throw new SessionError(testSend ? 'Test sends remain protected.' : superOnly ? 'Only the Super Admin can switch messages on or off.' : 'Shared template permission is not granted.', 403);
     }
   };
   if (pending) await pending;
@@ -3119,9 +3120,9 @@ export function safeAdminReturn(value) {
 export async function orderNotificationRequest(path = '', body, { signal } = {}) {
   const inbox = /^\/notifications(?:\/[0-9a-f-]{36}\/(?:read|open))?$/i.test(path);
   const deliveries = /^\/admin\/order-notification-deliveries\?offset=\d+&limit=(?:[1-9]|1\d|2[0-5])$/.test(path);
-  const templates = /^\/admin\/order-event-templates(?:\/[0-9a-f-]{36}\/(?:edit|delete))?$/i.test(path);
+  const templates = /^\/admin\/order-event-templates(?:\/[0-9a-f-]{36}\/(?:edit|delete|state))?$/i.test(path);
   if ((!inbox && !deliveries && !templates) || (body !== undefined && (deliveries || path === '/notifications'))
-      || (body === undefined && /\/(?:read|open|edit|delete)$/.test(path))) {
+      || (body === undefined && /\/(?:read|open|edit|delete|state)$/.test(path))) {
     throw new SessionError('Unsupported notification operation.');
   }
   const mutation = body !== undefined;
@@ -3134,7 +3135,8 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
     }
     const kind = state.user.identity_kind;
     const action = deliveries ? 'history' : !mutation ? null : path.endsWith('/delete') ? 'delete'
-      : path.endsWith('/edit') ? 'edit' : 'add';
+      : path.endsWith('/edit') || path.endsWith('/state') ? 'edit' : 'add';
+    if (path.endsWith('/state') && kind !== 'super_admin') throw new SessionError('Only the Super Admin can switch messages on or off.', 403);
     if (inbox ? !(kind === 'super_admin' || kind === 'mr')
       : !(action ? hasCapability(state.user, 'setting_templates', action) : canReadResource(state.user, 'setting_templates'))) {
       throw new SessionError('Order notifications are not available for this account.', 403);

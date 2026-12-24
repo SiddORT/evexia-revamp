@@ -1,12 +1,15 @@
 """Super Admin management with bounded snapshots and transactional metadata-only audit."""
+import uuid
 from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.db.email_template_models import EmailTemplate, RECOVERY_EVENT, RECOVERY_TEMPLATE_ID, REQUIRED_TEMPLATES, INVITATION_EVENT, MR_INVITATION_EVENT
+from app.db.expiry_models import ExpiryTemplate
 from app.db.models import AuditEvent
 from app.schemas.email_templates import EmailTemplateInput
 from app.services.auth import revalidate_identity
 from app.services.email_rendering import VARIABLES, INVITATION_VARIABLES
+from app.services.notification_catalog import audiences, EXPIRY_DIGEST_AUDIENCES
 
 EVENTS = [dict(key=RECOVERY_EVENT, label="Password recovery", required=True, variables=list(VARIABLES))]
 EVENTS.append(dict(key=INVITATION_EVENT, label="Staff invitation · Admin workspace", required=True, variables=list(INVITATION_VARIABLES)))
@@ -32,10 +35,33 @@ def reject(status, message):
     raise HTTPException(status, message)
 
 
+# Stable identity of the expiry digest in the Email templates screen.
+EXPIRY_DIGEST_ID = uuid.UUID("e7e80000-0000-4000-8000-0000000000e1")
+EXPIRY_DIGEST_KEY = "daily_admin"
+EXPIRY_DIGEST_NAME = "Daily allergen expiry digest"
+
+
+def is_enabled(db, event):
+    """Send-time check; rendering and readiness probes do not depend on it."""
+    return bool(db.scalar(select(EmailTemplate.enabled).where(EmailTemplate.event_key == event)
+                          .execution_options(populate_existing=True)))
+
+
+def digest(db):
+    row = db.get(ExpiryTemplate, EXPIRY_DIGEST_KEY, populate_existing=True)
+    return None if row is None else dict(
+        id=EXPIRY_DIGEST_ID, name=EXPIRY_DIGEST_NAME, subject=row.subject,
+        introduction=row.introduction, version=row.version, enabled=row.enabled,
+        audiences=list(EXPIRY_DIGEST_AUDIENCES))
+
+
 def public(row):
     # Validate stored source too; damaged rows must never masquerade as usable.
     data = EmailTemplateInput(**{k: getattr(row, k) for k in EmailTemplateInput.model_fields}).model_dump()
-    return dict(**data, id=row.id, version=row.version, protected=row.id in REQUIRED_TEMPLATES)
+    return dict(**data, id=row.id, version=row.version, protected=row.id in REQUIRED_TEMPLATES,
+                # A template without an event never sends, so it reads as off.
+                enabled=row.enabled and row.event_key is not None,
+                audiences=audiences(row.event_key))
 
 
 def resolve_event(db, event):
@@ -54,6 +80,45 @@ def resolve_recovery(db):
         raise ValueError("Recovery template unavailable.")
     # Immutable source snapshot; no ORM instance is needed during SMTP.
     return EmailTemplateInput(**{k: getattr(rows[0], k) for k in EmailTemplateInput.model_fields})
+
+
+def set_state(db, actor, template_id, body):
+    """Super Admin on/off switch. The version bump also stops work queued before it."""
+    try:
+        from app.services.capability_policy import authorize, is_super_admin
+        current = authorize(db, actor, "setting_templates", "edit")
+        if not is_super_admin(current):
+            reject(403, "Only the Super Admin can switch messages on or off.")
+        db.execute(text("SELECT pg_advisory_xact_lock(5310043)"))
+        is_digest = template_id == EXPIRY_DIGEST_ID
+        row = db.get(ExpiryTemplate if is_digest else EmailTemplate,
+                     EXPIRY_DIGEST_KEY if is_digest else template_id,
+                     populate_existing=True, with_for_update=True)
+        if row is None:
+            raise EmailTemplateNotFound()
+        if row.version != body.version:
+            reject(409, "Template changed. Reload the library and try again.")
+        if not is_digest and row.event_key is None:
+            reject(409, "This template has no event, so it never sends.")
+        if row.version >= 2147483647:
+            reject(409, "Template version exhausted. Contact the operator.")
+        row.enabled = body.enabled
+        row.version += 1
+        if not is_digest:
+            row.updated_by = current.user.id
+        db.add(AuditEvent(actor_id=current.user.id,
+                          action="email_template_" + ("enabled" if body.enabled else "disabled"),
+                          resource_type="email_template", resource_id=template_id,
+                          request_id=db.info.get("request_id"), session_id=current.session_id,
+                          outcome="success"))
+        db.commit()
+    except (SQLAlchemyError, ValueError):
+        db.rollback()
+        reject(503, "Email template storage is unavailable. Ask the operator to check the approved migration and stored content.")
+    except Exception:
+        db.rollback()
+        raise
+    return operation(db, actor)
 
 
 def operation(db, actor, *, body=None, row_id=None, action=None):
@@ -106,7 +171,7 @@ def operation(db, actor, *, body=None, row_id=None, action=None):
             rows = list(db.scalars(select(EmailTemplate).order_by(EmailTemplate.id).limit(108)))
             if len(rows) > 107:
                 reject(503, "Email library exceeds its bound. Contact the operator.")
-            result = dict(items=[public(r) for r in rows], events=EVENTS)
+            result = dict(items=[public(r) for r in rows], events=EVENTS, digest=digest(db))
         db.commit()
         return result
     except IntegrityError:

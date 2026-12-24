@@ -85,6 +85,9 @@ def finish(db, day, token, status, category=None):
 
 
 def prepare(db, day):
+    template = db.get(ExpiryTemplate, "daily_admin", populate_existing=True)
+    if template and not template.enabled:
+        raise Blocked("template_disabled")
     settings = get_settings()
     # Reuse the explicitly configured trusted portal origin, never a request
     # Host header, bearer link or a guessed deployment hostname.
@@ -101,7 +104,6 @@ def prepare(db, day):
     recipient = destination(db, settings, SimpleNamespace(kind="allergen_expiry", event="daily",
         placer_user_id=None, placer_mr_id=None), admins[0].id, "email")
     _, transport = configuration(db, settings, "email")
-    template = db.get(ExpiryTemplate, "daily_admin")
     if not template:
         raise Blocked("expiry_template_required")
     inv.lock(db)
@@ -148,6 +150,9 @@ def process_digest():
                             .execution_options(populate_existing=True))
             if today() != day or row.token != token or row.status != "preparing" or row.lease_until <= utcnow():
                 raise Blocked("dispatch_window_expired")
+            template = db.get(ExpiryTemplate, "daily_admin", populate_existing=True)
+            if not template or not template.enabled:
+                raise Blocked("template_disabled")
             row.status, row.updated_at, row.lease_until = "sending", utcnow(), utcnow() + timedelta(minutes=10)
             db.commit()
             sending = True

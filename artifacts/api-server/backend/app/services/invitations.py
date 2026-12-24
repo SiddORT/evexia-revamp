@@ -13,6 +13,12 @@ from app.repositories.sessions import lock_user
 from app.services import auth, password_recovery, email_delivery, template_test_mail
 
 
+def _guidance(category):
+    if category == "template_disabled":
+        return "No email was sent: this email template is switched off in Settings → Email & SMS Templates."
+    return template_test_mail.CONFIGURATION_GUIDANCE.get(category)
+
+
 def invite(db, actor, settings, kind, record_id, version, confirmation=None):
     # Match Staff/directory writers: policy -> actor -> graph -> target User.
     from app.services.zone_policy import lock_policy
@@ -72,7 +78,7 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
         "failed": "Invitation was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and invitation template/link configuration before explicitly sending again.",
         "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
     }
-    guidance = (template_test_mail.CONFIGURATION_GUIDANCE.get(row.failure_category)
+    guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
     message = (guidance + " Check Email Logs before explicitly sending again."
                if guidance else messages.get(row.status, "Invitation recorded. Check Email Logs."))
@@ -133,7 +139,7 @@ def send_mr_reset_link(db, actor, settings, mr_id, version):
         "failed": "Reset password link was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
         "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
     }
-    guidance = (template_test_mail.CONFIGURATION_GUIDANCE.get(row.failure_category)
+    guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
     message = (guidance + " Check Email Logs before explicitly sending again."
                if guidance else messages.get(row.status, "Reset password link recorded. Check Email Logs."))
@@ -205,7 +211,7 @@ def send_doctor_reset_link(db, actor, settings, doctor_id, version):
         "failed": "Reset password link was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
         "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
     }
-    guidance = (template_test_mail.CONFIGURATION_GUIDANCE.get(row.failure_category)
+    guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
     message = (guidance + " Check Email Logs before explicitly sending again."
                if guidance else messages.get(row.status, "Reset password link recorded. Check Email Logs."))

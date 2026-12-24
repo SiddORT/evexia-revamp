@@ -11,7 +11,7 @@ from app.schemas.auth import ChangePasswordRequest, CurrentUser, LoginRequest, T
 from app.repositories import sessions as repository
 from app.services import auth as service
 from app.services.auth import Identity
-from app.services import password_recovery, recovery_mail, email_delivery, template_test_mail
+from app.services import password_recovery, recovery_mail, email_delivery, template_test_mail, email_templates
 from app.schemas.auth import RecoveryRequest, RecoveryResponse, ResetPasswordRequest, ResetPasswordResponse
 from app.schemas.auth import DoctorInvitationContextRequest, DoctorInvitationContextResponse
 
@@ -28,6 +28,12 @@ def forgot_password(body: RecoveryRequest, request: Request, response: Response,
     ip_allowed = password_recovery.rate_limit(db, settings, "request-ip", [ip], 30)
     identifier_allowed = password_recovery.rate_limit(
         db, settings, "request-identifier", [body.identifier], 5)
+    if not email_templates.is_enabled(db, "password_recovery"):
+        # Checked before any identity lookup, so it reveals nothing about accounts.
+        if ip_allowed and identifier_allowed:
+            attempt_id = email_delivery.record(db, settings, "password_recovery", body.identity_kind)
+            email_delivery.outcome(db, attempt_id, "failed", "template_disabled")
+        raise HTTPException(503, "Password recovery is unavailable. Contact your administrator.")
     try:
         recovery_mail.validate_link_configuration(settings)
         # Shape/decryption only; no SMTP connection. The helper releases its

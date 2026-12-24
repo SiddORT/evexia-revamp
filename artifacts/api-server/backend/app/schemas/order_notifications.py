@@ -28,6 +28,10 @@ class OrderNotificationVersion(Strict):
     version: int = Field(ge=1, le=2147483646)
 
 
+class OrderNotificationTemplateState(OrderNotificationVersion):
+    enabled: bool
+
+
 class OrderNotificationTemplateInput(Strict):
     business_fields = frozenset({"name"})
     channel: Channel
@@ -91,6 +95,7 @@ class OrderNotificationTemplateRecord(OrderNotificationTemplateInput):
     version: int
     readiness: str
     blockers: list[str] = Field(default_factory=list)
+    audiences: list[str] = Field(default_factory=list)
 
 
 class OrderNotificationEventChoice(BaseModel):

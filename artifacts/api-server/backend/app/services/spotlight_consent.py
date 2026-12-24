@@ -22,6 +22,10 @@ from app.services import email_delivery, email_templates, template_test_mail, sp
 from app.services.spotlight_crypto import seal, unseal
 
 
+CONSENT_OFF = ("The consent email is switched off in Settings, so no request can be sent. "
+               "Ask the Super Admin to switch it on.")
+
+
 def token_hash(token):
     return hashlib.sha256(b"evexia:spotlight-marketing-consent:v1:" + token.encode()).hexdigest()
 
@@ -99,6 +103,8 @@ def review(db, actor, ids, settings):
         mail.trusted_url(settings)
         template_test_mail.validate_configuration(db, settings)
         email_templates.resolve_event(db, mail.EVENT)
+        if not email_templates.is_enabled(db, mail.EVENT):
+            configuration = CONSENT_OFF
     except template_test_mail.SavedSMTPUnavailable as exc:
         configuration = str(exc)
     except Exception:
@@ -187,6 +193,8 @@ def request(db, actor, body, settings):
             origin = mail.trusted_url(settings)
             template_test_mail.validate_configuration(db, settings)
             _, template_id, template_version = email_templates.resolve_event(db, mail.EVENT)
+            if not email_templates.is_enabled(db, mail.EVENT):
+                config_reason = CONSENT_OFF
         except template_test_mail.SavedSMTPUnavailable as exc:
             config_reason = str(exc)
         except Exception:

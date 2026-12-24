@@ -31,6 +31,9 @@ def intent(db, actor, appointment, payload, event):
     try:
         _, template_id, version = email_templates.resolve_event(db, event)
         attempt.template_id, attempt.template_version = template_id, version
+        if not email_templates.is_enabled(db, event):
+            # Terminal now, so switching the template on later sends nothing.
+            attempt.status, attempt.failure_category = "failed", "template_disabled"
     except ValueError:
         attempt.status, attempt.failure_category = "failed", "template"
     db.add(attempt)

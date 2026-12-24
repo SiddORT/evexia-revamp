@@ -85,3 +85,34 @@ for _event, (_label, _recipients, _channels) in CATALOG.items():
 
 def event_label(event):
     return CATALOG[event][0] if event in CATALOG else "Notification"
+
+
+# Who each message goes to, for the Settings audience filter. Patient and Vendor
+# are listed only under "All".
+AUDIENCE_ORDER = ("admin", "mr", "doctor", "patient", "vendor")
+_ROLE_AUDIENCE = {"new_mr": ("mr",), "previous_mr": ("mr",), "owner": ("admin", "mr", "doctor")}
+EMAIL_LIBRARY_AUDIENCES = {
+    "password_recovery": ("admin", "mr", "doctor"),
+    "account_invitation": ("admin",),
+    "mr_invitation": ("mr",),
+    "doctor_invitation": ("doctor",),
+    "mr_immunotherapy_placed": ("admin",),
+    "allergy_test_scheduled": ("mr",),
+    "allergy_test_confirmed": ("doctor",),
+    "testimonial_marketing_consent": ("patient",),
+}
+EXPIRY_DIGEST_AUDIENCES = ("admin",)
+
+
+def audiences(key):
+    """Audiences of a library event key or an order-event template key."""
+    if key in EMAIL_LIBRARY_AUDIENCES:
+        return list(EMAIL_LIBRARY_AUDIENCES[key])
+    if key not in SLOTS:
+        return []
+    event = SLOTS[key]["event"]
+    roles = [role for role in CATALOG[event][1] if template_key(event, role) == key]
+    found = {audience for role in roles for audience in _ROLE_AUDIENCE.get(role, (role,))}
+    if event == "session_replaced":
+        found.discard("admin")  # Admin and staff keep several sessions.
+    return [audience for audience in AUDIENCE_ORDER if audience in found]

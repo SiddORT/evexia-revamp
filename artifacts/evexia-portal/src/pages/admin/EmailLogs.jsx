@@ -21,6 +21,7 @@ const PURPOSE = { password_recovery: 'Password recovery', account_invitation: 'A
 const STATUS = { pending: 'Pending', sending: 'Sending', smtp_accepted: 'SMTP accepted', failed: 'Failed', unknown: 'Unknown / interrupted' };
 // Fixed, public guidance only; never render SMTP exceptions or saved field values.
 const SMTP_GUIDANCE = {
+  template_disabled: 'This email template is switched off in Settings → Email & SMS Templates. No email was sent.',
   recovery_url_invalid: 'The trusted password-reset URL is missing or invalid. Ask the operator to configure an approved HTTPS PASSWORD_RECOVERY_URL ending in /reset-password, without credentials, query or fragment. Communication settings cannot supply this URL. No email was sent.',
   saved_smtp_missing: 'No default Email configuration is available. Save an SMTP configuration and make it the Email default in Settings → Communication.',
   saved_smtp_unsupported: 'The default Email configuration is not SMTP. Select an SMTP default in Settings → Communication; API and Platform email sends are not supported.',
