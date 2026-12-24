@@ -1,5 +1,4 @@
 .comm { display: grid; gap: 16px; }
-.comm__notice { padding: 12px 14px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-warning); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text); font-size: 12px; line-height: 1.55; }
 .comm__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
 .comm__head h2 { margin: 0; font-size: 20px; color: var(--admin-text); }
 .comm__head p { margin: 4px 0 0; font-size: 12px; color: var(--admin-text-soft); }
