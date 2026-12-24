@@ -53,6 +53,7 @@ const destinations = [
     ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
     ['reports/order-details', 'Order Details', 'Reports'],
     ['reports/mr-report', 'MR Report', 'Reports'],
+    ['reports/mr-discount-report', 'MR Discount Report', 'Reports'],
     ['reports/sales-target-report', 'Sales Target Report', 'Reports'],
     ['reports/mr-mini-dashboard', 'MR Mini Dashboard', 'Reports'],
     ['reports/transaction-report', 'Transaction Report', 'Reports'],

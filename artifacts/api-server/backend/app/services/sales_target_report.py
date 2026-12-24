@@ -103,9 +103,11 @@ def _labels(db, model, ids):
     return result
 
 
-def matching_mrs(db, filters):
+def matching_mrs(db, filters, *, include_deleted=False):
     """Non-deleted MRs whose current saved assignments match every filter."""
-    query = select(MRDirectory).where(MRDirectory.deleted_at.is_(None))
+    query = select(MRDirectory)
+    if not include_deleted:  # Historical order reports keep deleted MRs' orders.
+        query = query.where(MRDirectory.deleted_at.is_(None))
     if filters.get("mr_id"):
         query = query.where(MRDirectory.id == filters["mr_id"])
     rows = list(db.scalars(query))

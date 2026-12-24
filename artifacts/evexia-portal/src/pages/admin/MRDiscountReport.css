@@ -1,0 +1,13 @@
+.mrd .report-table .admin-table td[data-col="mr"] { min-width: 110px; }
+/* Right-hand drill-down drawer. */
+.admin-dialog-backdrop:has(> .mrd-drawer) { place-items: stretch end; padding: 0; }
+.admin-dialog.mrd-drawer { width: min(860px, 100vw); height: 100dvh; max-height: 100dvh; border-width: 0 0 0 1px; border-radius: 0; padding: 18px; overflow-wrap: anywhere; animation: mrd-drawer-enter .18s ease-out; }
+.mrd-drawer .admin-table { width: 100%; min-width: 720px; }
+.mrd-drawer .admin-table :is(th, td) { padding-inline: 8px; text-align: left; vertical-align: top; }
+.mrd-drawer .admin-table :is(th, td)[data-align="right"] { text-align: right; }
+.mrd-drawer .admin-table td[data-align="right"] > span { white-space: nowrap; }
+.mrd-drawer .admin-table small { display: block; font-size: 11px; color: var(--admin-text-soft); }
+.mrd-drawer .admin-table td:first-child { white-space: nowrap; }
+.mrd-doctor { border-top: 1px solid var(--admin-border); }
+@keyframes mrd-drawer-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .admin-dialog.mrd-drawer { animation: none; } }
