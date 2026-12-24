@@ -1,5 +1,6 @@
 .drr .report-table .admin-table :is([data-col="doctor"], [data-col="mr"]) { min-width: 120px; }
 .report-page.drr .report-table .admin-table :is(th, td) { padding-inline: 6px; }
-.drr .report-table .admin-table th[data-col-group] { text-align: center; border-inline: 1px solid var(--admin-border); }
-.drr .report-table .admin-table :is([data-col="counts-IT"], [data-col="revenue-IT"]) { border-left: 1px solid var(--admin-border); }
-.drr .report-table .admin-table :is([data-col="counts-total"], [data-col="revenue-total"]) { font-weight: 700; }
+.drr .report-table .admin-table [data-col="figure-IT"] { border-left: 1px solid var(--admin-border); }
+.drr .report-table .admin-table [data-col="figure-total"] { font-weight: 700; }
+.drr-figure { display: block; white-space: nowrap; }
+small.drr-figure { font-size: 11px; color: var(--admin-text-soft); }

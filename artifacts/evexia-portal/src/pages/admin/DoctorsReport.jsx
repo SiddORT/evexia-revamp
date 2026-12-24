@@ -108,17 +108,17 @@ function Report() {
     }
   };
 
-  const figures = (field, group, render) => FIGURES.map(({ value, label }) => ({
-    key: `${field}-${value}`, label, group, align: 'right', render: (row) => render(row[field][value]),
-  }));
   const columns = [
     { key: 'select', label: <input ref={headerCheck} type="checkbox" aria-label="Select this page" checked={rows.length > 0 && pageSelected === rows.length} disabled={!rows.length} onChange={(event) => toggle(rows.map((row) => row.key), event.target.checked)} />,
       render: (row) => <input type="checkbox" aria-label={`Select doctor ${row.doctor.code}`} checked={selected.has(row.key)} onChange={(event) => toggle([row.key], event.target.checked)} /> },
     serialColumn,
     { key: 'doctor', label: 'Doctor', render: (row) => <Person value={row.doctor} /> },
     { key: 'mr', label: 'MR', render: (row) => <Person value={row.mr} /> },
-    ...figures('counts', 'Order count', (value) => (value == null ? '—' : formatCount(value))),
-    ...figures('revenue', 'Revenue', money),
+    ...FIGURES.map(({ value, label }) => ({ key: `figure-${value}`, label, align: 'right', render: (row) => {
+      const count = row.counts[value];
+      return <><span className="drr-figure">{money(row.revenue[value])}</span>
+        <small className="drr-figure">{count == null ? '—' : `${formatCount(count)} ${count === 1 ? 'order' : 'orders'}`}</small></>;
+    } })),
   ];
 
   const headquarters = options.headquarters.filter((item) => !filters.zone_id || item.zoneId === filters.zone_id);
