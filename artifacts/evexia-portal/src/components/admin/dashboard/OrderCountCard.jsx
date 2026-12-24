@@ -3,8 +3,13 @@ import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { formatCount } from '../../../services/serverAdminDashboard.js';
 
-// Presentation-only disclosure; all counts come from the authorized report.
-export default function OrderCountCard({ icon: Icon, label, total, breakdown, tone = 'status', testId }) {
+// Presentation-only disclosure; all figures come from the authorized report.
+// `display` lets a non-count card reuse it: { total, caption, footnote, rows: [{ type, value, note }] }.
+export default function OrderCountCard({ icon: Icon, label, total, breakdown, display, tone = 'status', testId }) {
+  const shown = display || {
+    total: formatCount(total), caption: 'Saved orders by type', footnote: 'Share of this card’s total',
+    rows: breakdown.map(({ type, count, percentage }) => ({ type, value: formatCount(count), note: `${percentage.toFixed(1)}%` })),
+  };
   const id = useId();
   const card = useRef(null);
   const panel = useRef(null);
@@ -77,7 +82,7 @@ export default function OrderCountCard({ icon: Icon, label, total, breakdown, to
     onFocus={() => { cancelClose(); setOpen(true); }}
     onBlur={() => { pinned.current = false; leave(); }}>
     <span className="dash-card__icon" aria-hidden="true"><Icon size={18} /></span>
-    <div className="dash-card__body"><strong>{formatCount(total)}</strong><span>{label}</span></div>
+    <div className="dash-card__body"><strong>{shown.total}</strong><span>{label}</span></div>
     <button type="button" className="dash-card__info" aria-label={`${label}: breakdown by order type`}
       aria-expanded={open} aria-controls={open ? id : undefined} aria-describedby={open ? id : undefined}
       onClick={() => {
@@ -87,12 +92,12 @@ export default function OrderCountCard({ icon: Icon, label, total, breakdown, to
     {open && host && createPortal(<div ref={panel} id={id} role="tooltip" className="dash-breakdown"
       style={{ left: position?.left ?? 8, top: position?.top ?? 8, visibility: position ? 'visible' : 'hidden' }}
       onPointerEnter={cancelClose} onPointerLeave={leave}>
-      <strong>{label} · {formatCount(total)}</strong>
-       <p>Saved orders by type</p>
-      <dl>{breakdown.map(({ type, count, percentage }) => <div key={type}>
-        <dt>{type}</dt><dd>{formatCount(count)} <span>({percentage.toFixed(1)}%)</span></dd>
+      <strong>{label} · {shown.total}</strong>
+      <p>{shown.caption}</p>
+      <dl>{shown.rows.map(({ type, value, note }) => <div key={type}>
+        <dt>{type}</dt><dd>{value}{note && <span> ({note})</span>}</dd>
       </div>)}</dl>
-      <small>Share of this card’s total · Esc or tap outside to dismiss</small>
+      <small>{shown.footnote ? `${shown.footnote} · ` : ''}Esc or tap outside to dismiss</small>
     </div>, host)}
   </div>;
 }

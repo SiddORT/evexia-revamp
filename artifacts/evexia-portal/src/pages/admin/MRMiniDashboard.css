@@ -1,0 +1,13 @@
+.mmd-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; padding: 14px 18px; margin-bottom: 14px; }
+.mmd > .report-error { margin: 0 0 10px; }
+.mmd-cards { display: grid; gap: 10px; min-width: 0; }
+.mmd-loading { margin: 0; font-size: 12px; color: var(--admin-text-soft); }
+.mmd-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+.mmd-annual { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-state-soft); }
+.mmd-annual__year { display: grid; gap: 2px; justify-items: center; color: var(--admin-text); }
+.mmd-annual__year strong { font-size: 19px; }
+.mmd-annual__year span { font-size: 12px; font-weight: 600; color: var(--admin-text-soft); }
+/* Icon and info button on top; the figure gets the card's full width so amounts stay on one line. */
+.mmd .dash-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; gap: 8px; }
+.mmd .dash-card__body { grid-area: 2 / 1 / 3 / -1; }
+.mmd .dash-card__info { grid-area: 1 / 3; }

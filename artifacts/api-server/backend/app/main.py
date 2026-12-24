@@ -114,6 +114,7 @@ from app.api.v1.settlements import router as settlements_router
 from app.api.v1.order_details_report import router as order_details_report_router
 from app.api.v1.mr_report import router as mr_report_router
 from app.api.v1.sales_target_report import router as sales_target_report_router
+from app.api.v1.mr_mini_dashboard import router as mr_mini_dashboard_router
 from app.api.v1.transaction_report import router as transaction_report_router
 from app.api.v1.doctors_report import router as doctors_report_router
 from app.api.v1.doctor_ledger import router as doctor_ledger_router
@@ -570,6 +571,7 @@ def create_app() -> FastAPI:
     app.include_router(order_details_report_router, prefix="/api/v1")
     app.include_router(mr_report_router, prefix="/api/v1")
     app.include_router(sales_target_report_router, prefix="/api/v1")
+    app.include_router(mr_mini_dashboard_router, prefix="/api/v1")
     app.include_router(transaction_report_router, prefix="/api/v1")
     app.include_router(doctors_report_router, prefix="/api/v1")
     app.include_router(doctor_ledger_router, prefix="/api/v1")

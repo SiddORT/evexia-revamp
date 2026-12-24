@@ -735,6 +735,7 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
 export const orderDetailsRequest = (path, options) => superAdminReportRequest({ slug: 'order-details', title: 'Order Details', subject: 'Order details' }, path, options);
 export const mrReportRequest = (path, options) => superAdminReportRequest({ slug: 'mr-report', title: 'MR Report', subject: 'MR Report' }, path, options);
 export const salesTargetReportRequest = (path, options) => superAdminReportRequest({ slug: 'sales-target-report', title: 'Sales Target Report', subject: 'Sales Target Report' }, path, options);
+export const mrMiniDashboardRequest = (path, options) => superAdminReportRequest({ slug: 'mr-mini-dashboard', title: 'MR Mini Dashboard', subject: 'MR Mini Dashboard' }, path, options);
 export const doctorsReportRequest = (path, options) => superAdminReportRequest({ slug: 'doctors-report', title: 'Doctors Report', subject: 'Doctors Report' }, path, options);
 export const kitReportRequest = (path, options) => superAdminReportRequest({ slug: 'kit-report', title: 'KIT Report', subject: 'KIT Report' }, path, options);
 export const profitLossReportRequest = (path, options) => superAdminReportRequest({ slug: 'profit-loss-report', title: 'Profit & Loss Report', subject: 'Profit & Loss Report' }, path, options);

@@ -120,7 +120,9 @@ def matching_mrs(db, filters):
         areas = list(row.areaIds or [])
         if all(not filters.get(key) or filters[key] in values for key, values in (
                 ("zone_id", zones), ("hq_id", headquarters), ("area_id", areas))):
-            result.append(dict(row=row, zones=zones, headquarters=headquarters, areas=areas))
+            result.append(dict(row=row, zones=zones, headquarters=headquarters, areas=areas,
+                               assigned=dict(zoneIds=[str(v) for v in zones], hqIds=[str(v) for v in headquarters],
+                                             areaIds=[str(v) for v in areas])))
     for key, model in (("zones", Zone), ("headquarters", Headquarter), ("areas", HeadquarterArea)):
         labels = _labels(db, model, {identity for entry in result for identity in entry[key]})
         for entry in result:
@@ -273,34 +275,37 @@ def listing(db, actor, filters, *, offset, limit):
     return read(db, actor, work)
 
 
+def option_lists(db):
+    """MRs, territory and financial years; the caller authorizes."""
+    mrs = [dict(id=str(row.id), name=f"{_name(row)} ({row.employeeCode})")
+           for row in db.scalars(select(MRDirectory).where(MRDirectory.deleted_at.is_(None)))]
+    mrs.sort(key=lambda m: (m["name"].casefold(), m["id"]))
+    zones = db.execute(select(Zone.id, Zone.name).where(Zone.deleted_at.is_(None))
+                       .order_by(Zone.name, Zone.id)).all()
+    headquarters = db.execute(select(Headquarter.id, Headquarter.name, Headquarter.zone_id)
+                              .where(Headquarter.deleted_at.is_(None))
+                              .order_by(Headquarter.name, Headquarter.id)).all()
+    areas = db.execute(select(HeadquarterArea.id, HeadquarterArea.name, HeadquarterArea.headquarter_id)
+                       .where(HeadquarterArea.deleted_at.is_(None))
+                       .order_by(HeadquarterArea.name, HeadquarterArea.id)).all()
+    selections = [select(SalesTarget.startYear.label("year")).where(SalesTarget.deleted_at.is_(None)),
+                  select(History.start_year.label("year"))]
+    for source in SOURCES.values():
+        day = source.Order.date
+        year = extract("year", day) - case((extract("month", day) < 4, 1), else_=0)
+        selections.append(select(year.label("year")))
+    current = mr_sales.current_year()
+    years = {int(y) for y in db.scalars(select(union(*selections).subquery().c.year))
+             if y is not None and 1900 <= y <= 9000}
+    return dict(
+        mrs=mrs, currentYear=current, years=sorted(years | {current}, reverse=True),
+        zones=[dict(id=str(i), name=n) for i, n in zones],
+        headquarters=[dict(id=str(i), name=n, zoneId=str(z) if z else None) for i, n, z in headquarters],
+        areas=[dict(id=str(i), name=n, hqId=str(h)) for i, n, h in areas])
+
+
 def options(db, actor):
-    def work(keys):
-        mrs = [dict(id=str(row.id), name=f"{_name(row)} ({row.employeeCode})")
-               for row in db.scalars(select(MRDirectory).where(MRDirectory.deleted_at.is_(None)))]
-        mrs.sort(key=lambda m: (m["name"].casefold(), m["id"]))
-        zones = db.execute(select(Zone.id, Zone.name).where(Zone.deleted_at.is_(None))
-                           .order_by(Zone.name, Zone.id)).all()
-        headquarters = db.execute(select(Headquarter.id, Headquarter.name, Headquarter.zone_id)
-                                  .where(Headquarter.deleted_at.is_(None))
-                                  .order_by(Headquarter.name, Headquarter.id)).all()
-        areas = db.execute(select(HeadquarterArea.id, HeadquarterArea.name, HeadquarterArea.headquarter_id)
-                           .where(HeadquarterArea.deleted_at.is_(None))
-                           .order_by(HeadquarterArea.name, HeadquarterArea.id)).all()
-        selections = [select(SalesTarget.startYear.label("year")).where(SalesTarget.deleted_at.is_(None)),
-                      select(History.start_year.label("year"))]
-        for source in SOURCES.values():
-            day = source.Order.date
-            year = extract("year", day) - case((extract("month", day) < 4, 1), else_=0)
-            selections.append(select(year.label("year")))
-        current = mr_sales.current_year()
-        years = {int(y) for y in db.scalars(select(union(*selections).subquery().c.year))
-                 if y is not None and 1900 <= y <= 9000}
-        return dict(
-            mrs=mrs, currentYear=current, years=sorted(years | {current}, reverse=True),
-            zones=[dict(id=str(i), name=n) for i, n in zones],
-            headquarters=[dict(id=str(i), name=n, zoneId=str(z) if z else None) for i, n, z in headquarters],
-            areas=[dict(id=str(i), name=n, hqId=str(h)) for i, n, h in areas])
-    return read(db, actor, work)
+    return read(db, actor, lambda keys: option_lists(db))
 
 
 def export_rows(db, actor, filters, *, scope, keys_selected, limit):

@@ -41,6 +41,9 @@ def owner_clauses(model, filters):
         MRDirectory.id == model.mr_id, MRDirectory.deleted_at.is_not(None)).exists()]
     if filters["mrId"]:
         result.append(model.mr_id == filters["mrId"])
+    # Optional explicit owner set for callers that match territory themselves.
+    if filters.get("mrIds") is not None:
+        result.append(model.mr_id.in_(filters["mrIds"]))
     if filters["zoneId"]:
         # EXISTS/IN semijoins: legacy multi-Zone membership never multiplies an
         # order. Unreviewed assignments remain saved facts, not inferred breadth.
