@@ -19,6 +19,33 @@ else
   # Automatic database sync, not compatibility preflight or ingress verification.
   python -B "$ROOT/scripts/development-sync.py"
 fi
+# A workflow restart can leave the previous API holding the port. Stop only this
+# checkout's own API listener; any other process on the port is left alone.
+is_own_api() {
+  cmdline=$(tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline") || return 1
+  case "$cmdline" in
+    *"uvicorn app.main:app"*"--app-dir $ROOT/artifacts/api-server/backend "*) return 0 ;;
+  esac
+  return 1
+}
+stale_pids=
+for pid in $(lsof -nP -iTCP:"${PORT:-8080}" -sTCP:LISTEN -t 2>/dev/null || true); do
+  if is_own_api "$pid"; then
+    printf '%s\n' "Stopping stale EVEXIA API process $pid." >&2
+    kill -TERM "$pid" 2>/dev/null || true
+    stale_pids="$stale_pids $pid"
+  fi
+done
+for pid in $stale_pids; do
+  attempts=0
+  while [ "$attempts" -lt 25 ] && is_own_api "$pid"; do
+    sleep 0.2
+    attempts=$((attempts + 1))
+  done
+  if is_own_api "$pid"; then kill -KILL "$pid" 2>/dev/null || true; fi
+done
+# Give a previous launcher time to stop its scanner before a new one starts.
+if [ -n "$stale_pids" ]; then sleep 2; fi
 # Compatibility diagnostics are manual-only; normal startup does not run them.
 if [ "${EVEXIA_DEVELOPMENT_LOCAL_UPLOADS:-0}" = 1 ]; then
   # Own both children, including shutdown. A scanner failure leaves uploads
