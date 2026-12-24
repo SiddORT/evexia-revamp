@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileDown, Filter, RefreshCw, Search, ShieldAlert } from 'lucide-react';
+import { FileDown, Filter, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import DataTable from '../../components/admin/DataTable.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
-import TableSkeleton, { TableLoadingStatus } from '../../components/admin/TableSkeleton.jsx';
+import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingRequest, subscribeSession } from '../../auth/adminSession.js';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import '../../activityLogs.css';
+import '../../auditLogTable.css';
+import '../../downloadLogs.css';
 
 const PAGE = 25;
 const MAX_OFFSET = 1000000;
@@ -117,6 +120,7 @@ export default function DownloadLogs() {
   const [query, setQuery] = useState('');
   const [formError, setFormError] = useState('');
   const [paging, setPaging] = useState({ key: '', offset: 0 });
+  const [pageSize, setPageSize] = useState(PAGE);
   const [tick, setTick] = useState(0);
   const [s, setS] = useState({ loading: false, data: null, error: null, key: '' });
 
@@ -136,17 +140,19 @@ export default function DownloadLogs() {
   const offset = paging.key === filterKey ? paging.offset : 0;
   const pending = search.trim() !== query;
   const setOffset = useCallback((o) => setPaging({ key: filterKey, offset: Math.min(Math.max(0, o), MAX_OFFSET) }), [filterKey]);
-  const reqKey = `${filterKey}:${offset}:${tick}`;
+  const reqKey = `${filterKey}:${offset}:${pageSize}:${tick}`;
+  // Forget the old page so returning to an earlier search or filter starts at page 1.
+  useEffect(() => { setPaging({ key: filterKey, offset: 0 }); }, [filterKey]);
 
   useEffect(() => {
     if (!enabled || pending || checked.error) { setS({ loading: false, data: null, error: null, key: '' }); return undefined; }
     const ctl = new AbortController();
     const owner = sessionId;
     setS({ loading: true, data: null, error: null, key: reqKey });
-    reportingRequest('downloads', { ...params, limit: PAGE, offset }, { signal: ctl.signal })
+    reportingRequest('downloads', { ...params, limit: pageSize, offset }, { signal: ctl.signal })
       .then((data) => {
         if (ctl.signal.aborted || sessionKey(getSession()) !== owner) return;
-        if (offset > 0 && !data.items.length) { setOffset(Math.max(0, offset - PAGE)); return; }
+        if (offset > 0 && !data.items.length) { setOffset(Math.max(0, offset - pageSize)); return; }
         setS({ loading: false, data, error: null, key: reqKey });
       })
       .catch((e) => { const i = errInfo(e); if (i && !ctl.signal.aborted && sessionKey(getSession()) === owner) setS({ loading: false, data: null, error: i, key: reqKey }); });
@@ -169,16 +175,31 @@ export default function DownloadLogs() {
 
   if (!enabled) return null;
   const when = (v) => formatAdminTimestamp(v, prefs, true);
-  const cols = [55, 200, 200, 220, 110, 220];
-  const skeleton = cols.map((w, i) => ({ key: i, skeletonWidth: i === 0 ? '22px' : `${Math.round(w * .65)}px`, skeletonLines: 1 }));
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.min(Math.ceil(total / pageSize), Math.floor(MAX_OFFSET / pageSize) + 1));
+  const page = Math.floor(offset / pageSize) + 1;
+  const columns = [
+    { key: 'serial', label: 'Sr No', render: (_, index) => <span className="admin-table__serial">{index + 1}</span> },
+    { key: 'time', label: 'Initiated', render: (r) => <span className="audit-timestamp">{when(r.created_at)}</span> },
+    { key: 'user', label: 'User', render: (r) => <><span className="admin-table__name">{r.user?.label || 'Unknown/System'}</span><small className="audit-secondary">{dash(r.user?.role)} · {dash(r.user?.account_state)}</small></> },
+    { key: 'download', label: 'Download', render: (r) => <><span className="admin-table__name">{dash(r.label)}</span><small className="audit-secondary">{dash(r.module)}</small></> },
+    { key: 'format', label: 'Format', render: (r) => <span className="admin-badge">{dash(r.format)}</span> },
+    { key: 'provenance', label: 'Recorded by', render: (r) => PROVENANCE[r.provenance] || dash(r.provenance) },
+  ];
+  const emptyView = current.error ? (
+    <div className="admin-empty" role="alert" data-testid="status-download-error"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>{current.error.denied ? 'Access denied' : 'Could not load'}</strong><p>{current.error.message}</p>
+      {!current.error.denied && <button type="button" className="admin-button admin-button--secondary alog-retry" onClick={() => setTick((t) => t + 1)}>Retry</button>}</div>
+  ) : checked.error ? (
+    <div className="admin-empty" role="alert"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>Check filters</strong><p>{checked.error}</p></div>
+  ) : (
+    <div className="admin-empty" data-testid="status-download-empty"><div className="admin-empty__icon"><FileDown size={20} /></div><strong>No download logs found</strong><p>Only downloads initiated after rollout are recorded. Adjust filters or search.</p></div>
+  );
   return (
     <AdminLayout title="Download Logs">
       <div className="admin-page-head">
         <div>
           <p className="admin-page-head__eyebrow">Read-only audit</p>
           <h1>Download Logs</h1>
-          <p className="admin-page-head__description">History of download initiations recorded since this feature was rolled out. Earlier downloads are not included. Newest first; times shown in your display preferences, filters use UTC dates.</p>
-          <p className="admin-page-head__description">“Prepared by server” means the server generated the file for the request. “Browser-reported handoff” means the browser told us it started a download. Neither confirms the file finished saving to disk.</p>
         </div>
         <div className="alog-head-actions">
           <button type="button" className="admin-button admin-button--secondary alog-filter-button" aria-label={`Filters${activeCount ? ` (${activeCount} active)` : ''}`} aria-expanded={filterOpen} aria-controls="dlog-filter-controls" onClick={() => setFilterOpen((o) => !o)} data-testid="button-download-filters"><Filter size={16} aria-hidden="true" />{activeCount > 0 && <span className="alog-filter-dot" aria-hidden="true" />}</button>
@@ -205,41 +226,12 @@ export default function DownloadLogs() {
           <div className="alog-search admin-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search download logs" placeholder="Search user, label, module or format" maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-download-search" /></div>
         </div>
       </div>
-      <p className="alog-muted">Dates filter the time the download was initiated, in UTC; the selected end date is included. “—” means not recorded. This page is read-only: files cannot be exported, deleted or downloaded again from here.</p>
 
-      <section className="admin-panel" aria-label="Download history" data-testid="panel-download-history">
-        {current.error ? (
-          <div className="admin-empty" role="alert" data-testid="status-download-error"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>{current.error.denied ? 'Access denied' : 'Could not load'}</strong><p>{current.error.message}</p>
-            {!current.error.denied && <button type="button" className="admin-button admin-button--secondary alog-retry" onClick={() => setTick((t) => t + 1)}>Retry</button>}</div>
-        ) : checked.error ? (
-          <div className="admin-empty" role="alert"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>Check filters</strong><p>{checked.error}</p></div>
-        ) : !loading && data && !data.items.length ? (
-          <div className="admin-empty" data-testid="status-download-empty"><div className="admin-empty__icon"><FileDown size={20} /></div><strong>No download logs found</strong><p>Only downloads initiated after rollout are recorded. Adjust filters or search.</p></div>
-        ) : (<>
-          {loading && <TableLoadingStatus label="Loading download logs…" />}
-          <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Results">
-            <table className="admin-table alog-table" aria-busy={loading} data-testid="table-download-logs">
-              <colgroup>{cols.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
-              <thead><tr><th scope="col">Sr No</th><th scope="col">Initiated</th><th scope="col">User</th><th scope="col">Download</th><th scope="col">Format</th><th scope="col">Recorded by</th></tr></thead>
-              {loading ? <TableSkeleton columns={skeleton} rowCount={PAGE} /> : (
-                <tbody>{data?.items?.map((r, i) => (
-                  <tr key={r.id}><td>{offset + i + 1}</td><td>{when(r.created_at)}</td>
-                    <td><span className="admin-table__name">{r.user?.label || 'Unknown/System'}</span><br /><small>{dash(r.user?.role)} · {dash(r.user?.account_state)}</small></td>
-                    <td><span className="admin-table__name">{dash(r.label)}</span><br /><small>{dash(r.module)}</small></td>
-                    <td><span className="admin-badge">{dash(r.format)}</span></td>
-                    <td>{PROVENANCE[r.provenance] || dash(r.provenance)}</td></tr>
-                ))}</tbody>
-              )}
-            </table>
-          </div>
-        </>)}
-        <div className="admin-panel__foot admin-pagination">
-          <span role={loading ? undefined : 'status'}>{data?.items?.length ? `Page ${Math.floor(offset / PAGE) + 1} · Rows ${offset + 1}–${offset + data.items.length} of ${data.total}` : loading ? 'Loading page…' : current.error ? 'Page unavailable' : 'No rows · Page 1'}</span>
-          <div className="admin-pagination__pages">
-            <button type="button" aria-label="Previous page" disabled={offset === 0 || !data || loading} onClick={() => setOffset(offset - PAGE)}><ChevronLeft size={14} /> Previous</button>
-            <button type="button" aria-label="Next page" disabled={!data?.has_more || loading || offset + PAGE > MAX_OFFSET} onClick={() => setOffset(offset + PAGE)}>Next <ChevronRight size={14} /></button>
-          </div>
-        </div>
+      <section className="admin-panel audit-history dlog-history" aria-label="Download history" data-testid="panel-download-history">
+        <DataTable columns={columns} rows={data?.items || []} rowKey={(r) => r.id} rowOffset={offset} label="Download history" testIdPrefix="download" loading={loading} loadingLabel="Loading download logs…" skeletonRows={8} empty={emptyView} />
+        <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={total} total={total} label="downloads" testId="text-download-pagination"
+          onPageChange={(p) => { if (!loading && p >= 1 && p <= pageCount) setOffset((p - 1) * pageSize); }}
+          onPageSizeChange={(size) => { setPageSize(size); setOffset(0); }} />
       </section>
     </AdminLayout>
   );

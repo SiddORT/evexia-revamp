@@ -253,23 +253,22 @@ test(`Download Logs navigation, filters and table at ${width}px in ${appearance}
   await expect(page).toHaveURL(/\/admin\/download-logs$/);
   await expect(page.getByRole('heading', { name: 'Download Logs' })).toBeVisible();
   await expect(page.locator('.admin-shell')).toHaveAttribute('data-admin-appearance', appearance);
-  await expect(page.getByText(/Neither confirms the file finished saving/)).toBeVisible();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first().locator('td').first()).toHaveText('1');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first().locator('td').first()).toHaveText('1');
   await expect(page.getByText('Browser-reported handoff').first()).toBeVisible();
-  await expect(page.getByTestId('table-download-logs').locator('th')).toHaveText(['Sr No', 'Initiated', 'User', 'Download', 'Format', 'Recorded by']);
+  await expect(page.getByTestId('panel-download-history').locator('th')).toHaveText(['Sr No', 'Initiated', 'User', 'Download', 'Format', 'Recorded by']);
   await expect(page.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first()).toContainText('Report 26');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first()).toContainText('Report 26');
   await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr')).toHaveCount(10);
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr')).toHaveCount(10);
   await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
   await page.getByRole('button', { name: 'Previous page' }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first()).toContainText('Report 26');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first()).toContainText('Report 26');
   await page.getByRole('button', { name: 'Previous page' }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first()).toContainText('Report 1');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first()).toContainText('Report 1');
 
   await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first().locator('td').first()).toHaveText('26');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first().locator('td').first()).toHaveText('26');
   expect(seen.some((u) => u.searchParams.get('offset') === '25')).toBe(true);
 
   await page.getByTestId('button-download-filters').click();
@@ -285,9 +284,9 @@ test(`Download Logs navigation, filters and table at ${width}px in ${appearance}
   await page.getByTestId('select-download-format').selectOption('XLSX');
   await page.getByTestId('button-download-apply').click();
   await expect.poll(() => seen.some((u) => u.searchParams.get('start') === '2030-02-02T00:00:00Z' && u.searchParams.get('end') === '2030-02-03T00:00:00Z' && u.searchParams.get('format') === 'XLSX' && u.searchParams.get('user_id') === row(1).user.id && u.searchParams.get('offset') === '0')).toBe(true);
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first().locator('td').first()).toHaveText('1');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first().locator('td').first()).toHaveText('1');
   // Overflow must stay within the keyboard-focusable table region, not the page.
-  const results = page.getByRole('region', { name: 'Results', exact: true });
+  const results = page.getByTestId('panel-download-history').locator('.admin-table-scroll');
   await expect(results).toHaveAttribute('tabindex', '0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   if (width === 390) {
@@ -311,7 +310,7 @@ test(`Download Logs navigation, filters and table at ${width}px in ${appearance}
   await expect(page.getByTestId('status-download-error')).toContainText('Check your connection and retry');
   failSearch = false;
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr')).toHaveCount(25);
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr')).toHaveCount(25);
   await page.getByTestId('button-download-reset').click();
   await expect(page.getByTestId('input-download-search')).toHaveValue('');
   await expect(page.getByTestId('select-download-format')).toHaveValue('');
@@ -428,13 +427,13 @@ test('real cross-format downloads wait for durable acceptance and history surviv
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(`${base()}/admin/download-logs`);
   await expect(page.getByRole('heading', { name: 'Download Logs' })).toBeVisible();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first()).toContainText('PR receipt');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first()).toContainText('PR receipt');
   await page.screenshot({ path: testInfo.outputPath('download-logs-desktop.png'), fullPage: true });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Download Logs' })).toBeVisible();
-  await expect(page.getByTestId('table-download-logs').locator('tbody tr').first()).toContainText('PR receipt');
+  await expect(page.getByTestId('panel-download-history').locator('tbody tr').first()).toContainText('PR receipt');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('input-download-search')).toBeVisible();
-  await expect(page.getByTestId('table-download-logs')).toBeVisible();
+  await expect(page.getByTestId('panel-download-history').locator('table')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('download-logs-mobile.png'), fullPage: true });
 });

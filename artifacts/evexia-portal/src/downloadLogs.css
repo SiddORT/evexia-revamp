@@ -1,0 +1,7 @@
+/* Download Logs column widths; shared table styling lives in auditLogTable.css. */
+.dlog-history .admin-table { min-width: 860px; }
+.dlog-history .admin-table :is(th, td)[data-col="time"] { width: 20%; }
+.dlog-history .admin-table :is(th, td)[data-col="user"] { width: 23%; }
+.dlog-history .admin-table :is(th, td)[data-col="download"] { width: 25%; }
+.dlog-history .admin-table :is(th, td)[data-col="format"] { width: 9%; }
+.dlog-history .admin-table :is(th, td)[data-col="provenance"] { width: 18%; }

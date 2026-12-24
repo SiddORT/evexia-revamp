@@ -1,0 +1,14 @@
+/* Table styling shared by the Admin Email Logs and Download Logs pages. */
+.audit-history { min-width: 0; max-width: 100%; }
+.audit-history .admin-table { table-layout: fixed; }
+.audit-history .admin-table th,
+.audit-history .admin-table td { box-sizing: border-box; padding: 8px 10px; line-height: 1.4; white-space: normal; }
+.audit-history .admin-table td { vertical-align: top; overflow-wrap: anywhere; }
+.audit-history .admin-table :is(th, td)[data-col="serial"] { width: 5%; text-align: center; white-space: nowrap; }
+.audit-history .admin-table small,
+.audit-history .audit-secondary { font-size: 11px; color: var(--ink-soft); line-height: 1.35; }
+.audit-history .audit-secondary { display: block; margin-top: 2px; }
+.audit-history .admin-table__name { font-size: inherit; }
+.audit-history .admin-badge { padding: 3px 7px; gap: 5px; max-width: 100%; }
+.audit-history .admin-badge::before { flex-shrink: 0; }
+.audit-history .audit-timestamp { display: block; white-space: nowrap; overflow-wrap: normal; }

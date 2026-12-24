@@ -10,6 +10,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { loadEmailLogs } from '../../services/emailDelivery.js';
 import '../../activityLogs.css';
+import '../../auditLogTable.css';
 import '../../emailLogs.css';
 
 const PAGE = 25;
@@ -134,11 +135,11 @@ function Report({ sessionId }) {
 
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_, index) => <span className="admin-table__serial">{index + 1}</span> },
-    { key: 'time', label: 'Time', render: (r) => <><span className="elog-timestamp">{when(r.created_at)}</span><small className="elog-timestamp elog-secondary">Updated: {when(r.updated_at)}</small></> },
+    { key: 'time', label: 'Time', render: (r) => <><span className="audit-timestamp">{when(r.created_at)}</span><small className="audit-timestamp audit-secondary">Updated: {when(r.updated_at)}</small></> },
     { key: 'recipient', label: 'Recipient', render: (r) => <CompactValue value={r.recipient} label="recipient address" /> },
     { key: 'purpose', label: 'Purpose / portal', render: (r) => <><span className="admin-table__name">{r.portal === 'doctor' && r.purpose === 'account_invitation' ? 'Doctor invitation' : PURPOSE[r.purpose] || dash(r.purpose)}</span><br /><small>{r.portal === 'doctor' ? 'Doctor portal' : r.portal === 'mr' ? 'MR portal' : r.portal === 'admin' ? 'Admin portal' : dash(r.portal)}</small></> },
-    { key: 'template', label: 'Template', render: (r) => <><CompactValue value={r.template_id} label="template identifier" limit={22} /><small className="elog-secondary">{r.template_version == null ? '—' : `Version ${r.template_version}`}</small></> },
-    { key: 'origin', label: 'Origin / actor', render: (r) => <><CompactValue value={r.origin} label="origin" limit={24} /><div className="elog-secondary">{r.origin === 'Self-service' ? 'Self-service' : <CompactValue value={r.actor_id} label="actor identifier" limit={24} />}</div></> },
+    { key: 'template', label: 'Template', render: (r) => <><CompactValue value={r.template_id} label="template identifier" limit={22} /><small className="audit-secondary">{r.template_version == null ? '—' : `Version ${r.template_version}`}</small></> },
+    { key: 'origin', label: 'Origin / actor', render: (r) => <><CompactValue value={r.origin} label="origin" limit={24} /><div className="audit-secondary">{r.origin === 'Self-service' ? 'Self-service' : <CompactValue value={r.actor_id} label="actor identifier" limit={24} />}</div></> },
     { key: 'status', label: 'Status', render: (r) => <span className="admin-badge">{STATUS[r.status] || dash(r.status)}</span> },
     { key: 'category', label: 'Failure category', render: (r) => <><CompactValue value={r.failure_category} label="failure category" limit={24} />{r.status === 'failed' && Object.hasOwn(SMTP_GUIDANCE, r.failure_category) && <details className="elog-disclosure elog-guidance"><summary>SMTP guidance</summary><p className="elog-disclosure__body">{SMTP_GUIDANCE[r.failure_category]}</p></details>}</> },
     { key: 'id', label: 'Correlation ID', render: (r) => <CompactValue value={r.id} label="correlation identifier" limit={24} mono /> },
@@ -158,8 +159,6 @@ function Report({ sessionId }) {
         <div>
           <p className="admin-page-head__eyebrow">Read-only audit</p>
           <h1>Email Logs</h1>
-          <p className="admin-page-head__description">Delivery attempts for password recovery and account invitations, newest first. Dates use UTC and the end date is included.</p>
-          <p className="admin-page-head__description">“SMTP accepted” means the mail server accepted the message. It does not confirm inbox delivery. “Unknown / interrupted” means the outcome could not be confirmed; check the log before sending again. Messages cannot be replayed from this page.</p>
         </div>
         <div className="alog-head-actions">
           <button type="button" className="admin-button admin-button--secondary" aria-expanded={filterOpen} aria-controls="elog-filter-controls" onClick={() => setFilterOpen((open) => !open)} data-testid="button-email-filters">
@@ -193,7 +192,7 @@ function Report({ sessionId }) {
         {data ? `${total} matching · ${Object.entries(STATUS).map(([k, v]) => `${v}: ${counts[k] ?? 0}`).join(' · ')}` : loading ? 'Loading summary…' : 'Summary unavailable'}
       </p>
 
-      <section className="admin-panel elog-history" aria-label="Email delivery history" data-testid="panel-email-logs">
+      <section className="admin-panel audit-history elog-history" aria-label="Email delivery history" data-testid="panel-email-logs">
         <DataTable columns={columns} rows={data?.items || []} rowKey={(r) => r.id} rowOffset={offset} label="Email delivery history" testIdPrefix="email" loading={loading} loadingLabel="Loading email logs…" skeletonRows={8} empty={emptyView} />
         <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={total} total={total} label="emails" testId="text-email-pagination"
           onPageChange={(p) => { if (!loading && p >= 1 && p <= pageCount) setOffset((p - 1) * pageSize); }}
