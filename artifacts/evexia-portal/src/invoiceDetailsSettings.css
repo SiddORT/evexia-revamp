@@ -1,5 +1,5 @@
 /* Protected Settings editor only. Document samples retain their own mri- styles. */
-.invd, .invd-qr-dialog {
+.invd, .invd-drawer, .invd-qr-dialog {
   min-width: 0;
   font-family: var(--font-sans);
   font-size: 13px;
@@ -8,12 +8,15 @@
   overflow-wrap: anywhere;
 }
 .invd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; container: invoice-details / inline-size; }
-.invd *, .invd-qr-dialog * { box-sizing: border-box; }
+.invd *, .invd-drawer *, .invd-qr-dialog * { box-sizing: border-box; }
 .invd > .admin-panel { min-width: 0; }
-.invd p { margin: 0; }
-.invd .admin-settings__section > h2 { margin: 0 0 6px; }
-.invd .admin-settings__section > p { margin: 0 0 12px; font-size: inherit; line-height: inherit; }
-.invd .admin-settings__section > :last-child { margin-bottom: 0; }
+.invd p, .invd-history p { margin: 0; }
+.invd-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.invd .invd-top > h2 { margin: 0; }
+.invd-top > .admin-button { display: inline-flex; align-items: center; gap: 6px; }
+.invd .invd-intro { margin-top: 4px; color: var(--admin-text-soft); }
+.invd .invd-status { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; padding: 6px 10px; border-left: 3px solid var(--admin-primary); border-radius: 6px; background: var(--admin-state-link); font-size: 12px; }
+.invd .admin-settings__section > [role="status"]:not([class]) { margin-top: 8px; }
 .invd .invd-saved {
   min-width: 0;
   margin-top: 12px;
@@ -26,10 +29,14 @@
 .invd-saved > strong { display: block; font-size: 13px; }
 .invd-saved > p { margin-top: 6px; color: var(--admin-text-soft); }
 .invd fieldset { min-width: 0; margin: 0; }
-.invd .invd-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border: 0; padding: 0; }
-.invd .invd-group { border: 1px solid var(--admin-border); border-radius: 9px; padding: 10px 12px 12px; background: var(--admin-surface); }
-.invd-group > legend { max-width: 100%; padding: 0 4px; font-size: 13px; font-weight: 700; color: var(--admin-text); }
-.invd-group > p { margin: 0 0 12px; font-size: 12px; color: var(--admin-text-soft); }
+.invd .invd-groups { border: 0; padding: 0; }
+.invd-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0; border-bottom: 1px solid var(--admin-border); }
+.invd-tabs > button { min-width: 0; max-width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--admin-text-soft); font: inherit; font-weight: 700; cursor: pointer; }
+.invd-tabs > button[aria-selected="true"] { color: var(--admin-accent); border-bottom-color: var(--admin-accent); }
+.invd-tabs > button[data-invalid] { color: var(--admin-danger); }
+.invd-tabs > button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+.invd-tab-mark { display: inline-block; min-width: 1.4em; margin-left: 6px; border: 1px solid currentColor; border-radius: 999px; line-height: 1.3; }
+.invd .invd-help { margin-bottom: 10px; font-size: 12px; color: var(--admin-text-soft); }
 /* Fit the Settings column, including the narrower desktop column beside its nav. */
 .invd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; min-width: 0; }
 .invd-field { display: grid; align-content: start; gap: 4px; min-width: 0; }
@@ -57,13 +64,13 @@
 .invd-field > small { font-size: 12px; color: var(--admin-text-soft); }
 .invd-count { font-variant-numeric: tabular-nums; }
 .invd-field > .admin-feedback--error { background: transparent; color: var(--admin-danger); font-size: 12px; }
-.invd .admin-feedback, .invd-qr-dialog .admin-feedback { margin: 12px 0; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
-.invd .admin-feedback--error, .invd-qr-dialog .admin-feedback--error { color: var(--admin-danger); }
+.invd .admin-feedback, .invd-drawer .admin-feedback, .invd-qr-dialog .admin-feedback { margin: 12px 0; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+.invd .admin-feedback--error, .invd-drawer .admin-feedback--error, .invd-qr-dialog .admin-feedback--error { color: var(--admin-danger); }
 .invd .admin-feedback > p { margin: 0 0 8px; }
-.invd .admin-feedback > .admin-button, .invd-qr-dialog .admin-feedback > .admin-button { display: flex; margin-top: 8px; }
+.invd .admin-feedback > .admin-button, .invd-drawer .admin-feedback > .admin-button, .invd-qr-dialog .admin-feedback > .admin-button { display: flex; margin-top: 8px; }
 .invd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-top: 12px; }
 .invd-actions--save { margin-top: 16px; }
-.invd .admin-button, .invd-qr-dialog .admin-button {
+.invd .admin-button, .invd-drawer .admin-button, .invd-qr-dialog .admin-button {
   min-width: 0;
   max-width: 100%;
   height: auto;
@@ -94,12 +101,23 @@
 .invd-compare thead th { background: var(--admin-table-head); color: var(--admin-text-soft); font-size: 12px; }
 .invd-compare th:first-child { width: 28%; }
 .invd-compare tbody tr:last-child > * { border-bottom: 0; }
-.invd-history > h3 { margin: 0 0 6px; font-size: 16px; line-height: 1.4; color: var(--admin-text); }
-.invd-history > ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.invd-history > ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .invd-history li.invd-rev { min-width: 0; border: 1px solid var(--admin-border); border-radius: 9px; padding: 10px 12px; }
-.invd-rev__head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.invd-rev__head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin-bottom: 6px; }
 .invd-rev__head > * { min-width: 0; max-width: 100%; }
-.invd-rev__head :is(time, small) { font-size: 12px; color: var(--admin-text-soft); }
+.invd-rev__head :is(time, span) { font-size: 12px; color: var(--admin-text-soft); }
+.invd-changes { list-style: none; margin: 0; padding: 0; }
+.invd-changes > li { padding: 6px 0; border-top: 1px solid var(--admin-border); }
+.invd-changes strong { display: block; font-size: 12px; }
+.invd-changes dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 2px 0 0; font-size: 12px; }
+.invd-changes dt { color: var(--admin-text-soft); }
+.invd-changes dd { min-width: 0; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+/* Right-hand history drawer, matching the portal's activity drawers. */
+.admin-dialog-backdrop:has(> .invd-drawer) { place-items: stretch end; padding: 0; }
+.admin-dialog.invd-drawer { width: min(460px, 100vw); height: 100dvh; max-height: 100dvh; border-width: 0 0 0 1px; border-radius: 0; padding: 18px; animation: invd-drawer-enter .18s ease-out; }
+.invd-drawer > .admin-dialog__description { margin: 10px 0; }
+@keyframes invd-drawer-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .admin-dialog.invd-drawer { animation: none; } }
 .invd-blank { font-style: italic; color: var(--admin-text-soft); }
 .invd-skeleton { max-width: 100%; height: 64px; border-radius: 8px; background: linear-gradient(90deg, var(--admin-state-hover), var(--admin-border), var(--admin-state-hover)); }
 .invd-qr-view { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; min-width: 0; }
@@ -109,4 +127,5 @@
 .invd-qr-dialog .admin-dialog__actions { flex-wrap: wrap; }
 @container invoice-details (max-width: 420px) {
   .invd-actions > * { flex: 1 1 100%; }
+  .invd-tabs > button { padding-inline: 8px; }
 }

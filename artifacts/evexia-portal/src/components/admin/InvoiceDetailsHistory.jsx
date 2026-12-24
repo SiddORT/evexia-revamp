@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FIELD_LABELS, loadInvoiceHistory } from '../../services/serverInvoiceSettings.js';
 import InvoiceQRInspectDialog from './InvoiceQRInspectDialog.jsx';
 
@@ -43,21 +44,19 @@ export default function InvoiceDetailsHistory({ refreshKey, owner }) {
 
   useEffect(() => { setItems([]); setNext(null); setCursors([null]); setPageIndex(0); setLoaded(false); setInspect(null); load(); return () => { sequence.current++; }; }, [refreshKey, owner]);
 
-  return <section className="admin-panel admin-settings__section invd-history" aria-labelledby="invd-history-heading" aria-busy={busy}>
-    <h3 id="invd-history-heading">Change history</h3>
-    <p>Read-only. Each saved version records who changed which fields, with before and after values. Restricted to the protected Super Admin.</p>
+  return <div className="invd-history" aria-busy={busy}>
     {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}
       <button type="button" className="admin-button admin-button--secondary" disabled={busy} data-testid="button-retry-history" onClick={() => load(cursors[pageIndex], pageIndex)}>Retry history</button></div>}
     {!busy && !error && loaded && items.length === 0 && <p data-testid="text-history-empty">No saved versions yet. The first save will appear here with every field, including blanks.</p>}
     <ol>{items.map((item) => <li key={item.version} className="invd-rev" data-testid={`row-history-${item.version}`}>
       <div className="invd-rev__head"><strong>Version {item.version}</strong><time dateTime={item.changed_at}>{formatWhen(item.changed_at)}</time><span>by {item.actor.label}</span></div>
       {item.changes.length === 0 && <p className="invd-blank">No field values changed.</p>}
-      {item.changes.length > 0 && <div className="invd-scroll" tabIndex={0} role="region" aria-label={`Changed fields for version ${item.version}`}><table className="invd-compare">
-        <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
-        <tbody>{item.changes.map((change, index) => <tr key={`${change.field}-${index}`}>
-          <th scope="row">{FIELD_LABELS[change.field] || change.field}</th><td><Text value={change.before} /></td><td><Text value={change.after} /></td>
-        </tr>)}</tbody>
-      </table></div>}
+      {item.changes.length > 0 && <ul className="invd-changes" aria-label={`Changed fields for version ${item.version}`}>
+        {item.changes.map((change, index) => <li key={`${change.field}-${index}`}>
+          <strong>{FIELD_LABELS[change.field] || change.field}</strong>
+          <dl><dt>Before</dt><dd><Text value={change.before} /></dd><dt>After</dt><dd><Text value={change.after} /></dd></dl>
+        </li>)}
+      </ul>}
       {(item.qr_before || item.qr_after) && <div className="invd-actions">
         {item.qr_before && <button type="button" className="admin-button admin-button--secondary" data-testid={`button-inspect-qr-before-${item.version}`}
           onClick={() => setInspect({ version: item.qr_before.version, label: `QR before version ${item.version}` })}>Inspect QR before (v{item.qr_before.version})</button>}
@@ -72,6 +71,8 @@ export default function InvoiceDetailsHistory({ refreshKey, owner }) {
       {next && <button type="button" className="admin-button admin-button--secondary" disabled={busy} data-testid="button-older-history" onClick={() => load(next, pageIndex + 1)}>Older versions</button>}
       {loaded && <span role="status">History page {pageIndex + 1}</span>}
     </div>
-    {inspect && <InvoiceQRInspectDialog version={inspect.version} label={inspect.label} onClose={() => setInspect(null)} />}
-  </section>;
+    {/* Outside the drawer, so the viewer covers the window and closes on its own. */}
+    {inspect && createPortal(<InvoiceQRInspectDialog version={inspect.version} label={inspect.label} onClose={() => setInspect(null)} />,
+      document.querySelector('.admin-shell') || document.body)}
+  </div>;
 }

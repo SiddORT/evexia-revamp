@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { History } from 'lucide-react';
 import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
@@ -9,14 +11,16 @@ import {
 } from '../../services/serverInvoiceSettings.js';
 import InvoiceDetailsHistory from './InvoiceDetailsHistory.jsx';
 import InvoiceQRInspectDialog from './InvoiceQRInspectDialog.jsx';
+import Dialog from './Dialog.jsx';
 
-const GROUPS = [
-  ['Issuer', 'Shown in the invoice header.', ['company_name', 'address', 'email', 'website', 'customer_care']],
-  ['Statutory', 'Authored identifiers. Nothing is verified or assumed.', ['drug_licenses', 'gstin', 'pan']],
-  ['Bank and payment', 'Bank name and account holder are separate values.', ['bank_name', 'account_holder', 'account_number', 'branch', 'ifsc', 'payment_on', 'upi_id']],
-  ['Legal text', 'Administrator-authored. Not enforced as payment, return, interest or tax policy.', ['declaration', 'terms']],
+const TABS = [
+  { id: 'issuer', label: 'Issuer', keys: ['company_name', 'address', 'email', 'website', 'customer_care'] },
+  { id: 'statutory', label: 'Statutory', help: 'Identifiers are not verified.', keys: ['drug_licenses', 'gstin', 'pan'] },
+  { id: 'bank', label: 'Bank and payment', keys: ['bank_name', 'account_holder', 'account_number', 'branch', 'ifsc', 'payment_on', 'upi_id'] },
+  { id: 'legal', label: 'Legal text', help: 'Administrator-authored; not enforced as policy.', keys: ['declaration', 'terms'] },
+  { id: 'qr', label: 'Payment QR', keys: ['qr'] },
 ];
-const HINTS = { terms: 'One term per line. Lines are shown as a numbered list in the order written.', email: 'Optional. Example: accounts@example.in', website: 'Optional. Example: www.example.in' };
+const HINTS = { terms: 'One term per line; shown as a numbered list.', email: 'Example: accounts@example.in', website: 'Example: www.example.in' };
 const KEEP_QR = Object.freeze({ action: 'keep', file: null });
 const toDraft = (saved) => ({ ...blankDetails(), ...(saved ? saved.details : {}) });
 
@@ -38,6 +42,10 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
   const [fields, setFields] = useState({});
   const [notice, setNotice] = useState('');
   const [historyKey, setHistoryKey] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [tab, setTab] = useState(TABS[0].id);
+  const [focusField, setFocusField] = useState('');
+  const historyButton = useRef(null);
   const [inspect, setInspect] = useState(null);
   const pending = useRef(null); // immutable { requestId, body } while a save outcome is unknown
   const sequence = useRef(0);
@@ -70,7 +78,7 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
 
   useEffect(() => {
     state.current.busy = false; pending.current = null;
-    setSaved(null); setDraft(null); resetQR(); setInspect(null); setFields({}); setError(''); setNotice(''); setLoadError(''); setPhase('idle');
+    setSaved(null); setDraft(null); resetQR(); setInspect(null); setHistoryOpen(false); setTab(TABS[0].id); setFocusField(''); setFields({}); setError(''); setNotice(''); setLoadError(''); setPhase('idle');
     if (allowed) load();
     return () => { sequence.current++; qrSequence.current++; };
   }, [allowed, owner]);
@@ -87,6 +95,29 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
     });
     return () => onGuardChange?.(null);
   }, [onGuardChange, confirm]);
+
+  // Focus waits until the field's tab is shown and the fieldset is enabled again.
+  useEffect(() => {
+    if (!focusField || busy) return;
+    document.getElementById(`invd-${focusField}`)?.focus();
+    setFocusField('');
+  }, [focusField, busy]);
+
+  function showFirstError(errors) {
+    for (const item of TABS) {
+      const key = item.keys.find((name) => errors[name]);
+      if (key) { setTab(item.id); setFocusField(key); return; }
+    }
+  }
+
+  function tabKey(event, index) {
+    const last = TABS.length - 1;
+    const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    setTab(TABS[target].id);
+    document.getElementById(`invd-tab-${TABS[target].id}`)?.focus();
+  }
 
   function edit(field, value) {
     setDraft((previous) => ({ ...previous, [field]: value }));
@@ -118,7 +149,7 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
     setFields(invalid); setError(''); setNotice('');
     if (Object.keys(invalid).length) {
       setError('Check the highlighted fields. Nothing was sent.');
-      document.getElementById(`invd-${INVOICE_FIELDS.find((key) => invalid[key])}`)?.focus();
+      showFirstError(invalid);
       return;
     }
     const body = Object.freeze({
@@ -145,6 +176,7 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
         pending.current = null;
         const mapped = fieldErrorsFrom(cause);
         setFields(mapped);
+        showFirstError(mapped);
         setError(Object.keys(mapped).length ? 'Some fields were not accepted. Check the highlighted fields.' : 'The details were not accepted. Check the values and try again.');
       } else if (isUncertain(cause)) {
         setPhase('uncertain');
@@ -211,8 +243,17 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
 
   return <div className="invd">
     <section className="admin-panel admin-settings__section" aria-busy={busy || qrLoading}>
-      <h2>Invoice Details</h2>
-      <p>Shared across sessions and devices. These saved details supply the issuer, license, bank, payment and legal sections of MR invoice template samples. Every field is optional; blank fields stay blank on samples. Nothing is prefilled.</p>
+      <div className="invd-top">
+        <h2>Invoice Details</h2>
+        {can.history && <button type="button" ref={historyButton} className="admin-button admin-button--secondary" aria-haspopup="dialog" data-testid="button-open-invoice-history"
+          onClick={() => setHistoryOpen(true)}><History size={15} aria-hidden="true" />Change history</button>}
+      </div>
+      <p className="invd-intro">These details feed MR invoice samples. Every field is optional.</p>
+      {saved && <p className="invd-status" data-testid="text-invoice-saved-version">
+        <strong>Version {saved.version}</strong>
+        <span>{saved.configured ? `Saved ${saved.updated_at ? new Date(saved.updated_at).toLocaleString() : ''}` : 'Not configured yet'}</span>
+        <span>QR: {describeQR(saved.qr)}</span>
+      </p>}
       {busy && <p role="status">{pending.current ? 'Saving or checking the save outcome…' : 'Loading shared Invoice Details…'}</p>}
       {qrLoading && <p role="status">Validating the selected QR image…</p>}
       {loadError && <div className="admin-feedback admin-feedback--error" role="alert">{loadError}
@@ -220,10 +261,6 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
       {error && <p className="admin-feedback admin-feedback--error" role="alert" data-testid="status-invoice-error">{error}</p>}
       {notice && <p className="admin-feedback" role="status" data-testid="status-invoice-notice">{notice}</p>}
       {!saved && busy && <div className="invd-skeleton" aria-hidden="true" />}
-      {saved && <div className="invd-saved" data-testid="text-invoice-saved-version">
-        <strong>Last loaded saved details · Version {saved.version}</strong>
-        <p>{saved.configured ? `Saved ${saved.updated_at ? new Date(saved.updated_at).toLocaleString() : ''}. QR: ${describeQR(saved.qr)}.` : 'Not configured yet. No company, legal, bank or payment information has been assumed.'}</p>
-      </div>}
 
       {phase === 'uncertain' && <div className="admin-feedback admin-feedback--error" role="alert">
         <p>Request {pending.current?.requestId.slice(0, 8)}… is unresolved. Checking asks the server whether it was applied and cancels it if it never arrived. It is never resent.</p>
@@ -242,15 +279,21 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
             {qr.action !== 'keep' && <tr><th scope="row">{FIELD_LABELS.qr}</th><td>{describeQR(saved.qr)}</td><td>{qr.action === 'remove' ? 'Remove QR' : 'Replace with selected image'}</td></tr>}
           </tbody></table></div>}
       </div>}
-    </section>
 
-    <form onSubmit={save} noValidate className="admin-panel admin-settings__section">
+    <form onSubmit={save} noValidate>
+      <div className="invd-tabs" role="tablist" aria-label="Invoice Details sections">{TABS.map((item, index) => {
+        const invalid = item.keys.some((key) => fields[key] || (key === 'qr' && qrError));
+        return <button key={item.id} type="button" role="tab" id={`invd-tab-${item.id}`} aria-controls={`invd-panel-${item.id}`}
+          aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} data-invalid={invalid || undefined} data-testid={`tab-invoice-${item.id}`}
+          onClick={() => setTab(item.id)} onKeyDown={(event) => tabKey(event, index)}>
+          {item.label}{invalid && <><span className="invd-tab-mark" aria-hidden="true">!</span><span className="sr-only"> (has errors)</span></>}
+        </button>;
+      })}</div>
       {!draft && !busy && <p>No saved details have been loaded. Retry loading to enable editing.</p>}
       <fieldset disabled={busy || qrLoading || !draft || locked} className="invd-groups">
-        {GROUPS.map(([title, help, keys]) => <fieldset key={title} className="invd-group">
-          <legend>{title}</legend>
-          <p>{help}</p>
-          <div className="invd-grid">{keys.map((key) => {
+        {TABS.filter((item) => item.id !== 'qr').map((item) => <div key={item.id} role="tabpanel" id={`invd-panel-${item.id}`} aria-labelledby={`invd-tab-${item.id}`} hidden={tab !== item.id}>
+          {item.help && <p className="invd-help">{item.help}</p>}
+          <div className="invd-grid">{item.keys.map((key) => {
             const multi = MULTILINE_FIELDS.includes(key);
             const Tag = multi ? 'textarea' : 'input';
             const value = draft?.[key] ?? '';
@@ -266,11 +309,10 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
               {fields[key] && <span id={`invd-${key}-error`} className="admin-feedback--error">{fields[key]}</span>}
             </div>;
           })}</div>
-        </fieldset>)}
+        </div>)}
 
-        <fieldset className="invd-group">
-          <legend>Payment QR image</legend>
-          <p id="invd-qr-help">Optional PNG or JPEG, up to 512 KiB and 32 to 2048 pixels per side. Stored privately with this configuration version. Template samples never show it.</p>
+        <div role="tabpanel" id="invd-panel-qr" aria-labelledby="invd-tab-qr" hidden={tab !== 'qr'}>
+          <p id="invd-qr-help" className="invd-help">Optional PNG or JPEG, up to 512 KiB, 32 to 2048 px per side. Stored privately; samples never show it.</p>
           <div className="invd-qr">
             <div>
               <p>Saved: {describeQR(saved?.qr)}</p>
@@ -285,12 +327,12 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
           <div className="invd-actions">
             <label className="admin-button admin-button--secondary invd-file-choice">
               {saved?.qr || qr.action === 'replace' ? 'Choose replacement image' : 'Choose QR image'}
-              <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-describedby="invd-qr-help" data-testid="input-invoice-qr" onChange={chooseFile} />
+              <input id="invd-qr" type="file" accept="image/png,image/jpeg" className="sr-only" aria-describedby="invd-qr-help" data-testid="input-invoice-qr" onChange={chooseFile} />
             </label>
             {qr.action !== 'keep' && <button type="button" className="admin-button admin-button--secondary" data-testid="button-undo-qr" onClick={resetQR}>Undo QR change</button>}
           </div>
           {(qrError || fields.qr) && <p className="admin-feedback admin-feedback--error" role="alert">{qrError || fields.qr}</p>}
-        </fieldset>
+        </div>
       </fieldset>
 
       <div className="invd-actions invd-actions--save">
@@ -302,8 +344,12 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
           {phase === 'compare' ? 'Save my edits as new version' : 'Save Invoice Details'}</button>
       </div>
     </form>
+    </section>
 
-    {can.history && <InvoiceDetailsHistory refreshKey={historyKey} owner={owner} />}
+    {historyOpen && can.history && createPortal(<Dialog className="admin-dialog--scroll invd-drawer" title="Change history" eyebrow="Invoice Details"
+      description="Read-only record of each saved version." onClose={() => setHistoryOpen(false)} returnFocusRef={historyButton}>
+      <div className="admin-dialog__body"><InvoiceDetailsHistory refreshKey={historyKey} owner={owner} /></div>
+    </Dialog>, document.querySelector('.admin-shell') || document.body)}
     {inspect && <InvoiceQRInspectDialog version={inspect} onClose={() => setInspect(null)} />}
   </div>;
 }
