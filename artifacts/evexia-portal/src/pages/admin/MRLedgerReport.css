@@ -1,0 +1,4 @@
+/* "Apply Filter" needs its own width to stay beside Reset on one filter row. */
+@media (min-width: 1200px) {
+  .dlr.mlr .report-extras.dlr-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) max-content; }
+}

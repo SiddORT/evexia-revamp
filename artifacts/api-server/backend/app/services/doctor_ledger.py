@@ -93,22 +93,29 @@ def _saved(keys, source, row):
         return None
 
 
-def _orders(db, keys, kind, doctor_id):
-    """(row, payable) for the doctor's approved, chargeable orders of one type."""
+def _too_many(owner):
+    fail(f"This {owner} has more than 20,000 orders. No partial ledger is shown.",
+         422, f"{owner.lower()}_ledger_limit")
+
+
+def _orders(db, keys, kind, owner_id, owner):
+    """(row, payable, saved) for the owner's approved, chargeable orders of one type.
+
+    The owner is the "doctor" or the "MR" saved on the order itself.
+    """
     from app.services.free_kits import chargeable_clause, is_free
     source = SOURCES[kind]
     model = source.Order
-    clauses = [model.doctor_id == doctor_id, model.status.notin_(tuple(EXCLUDED))]
+    column = model.doctor_id if owner == "doctor" else model.mr_id
+    clauses = [column == owner_id, model.status.notin_(tuple(EXCLUDED))]
     if kind == "Kit":
         clauses.append(chargeable_clause(model))
     if db.scalar(select(func.count()).select_from(model).where(*clauses)) > SCAN_LIMIT:
-        fail("This doctor has more than 20,000 orders. No partial ledger is shown.",
-             422, "doctor_ledger_limit")
+        _too_many(owner)
     rows = db.execute(select(model.id, model.number, model.mr_id, model.date, model.status,
                              model.snapshot_ciphertext).where(*clauses).limit(SCAN_LIMIT + 1)).all()
     if len(rows) > SCAN_LIMIT:
-        fail("This doctor has more than 20,000 orders. No partial ledger is shown.",
-             422, "doctor_ledger_limit")
+        _too_many(owner)
     found = []
     for row in rows:
         saved = _saved(keys, source, row)
@@ -124,7 +131,7 @@ def _orders(db, keys, kind, doctor_id):
                 total = settlements.saved_total(kind, saved)
             except EVIDENCE_ERRORS:
                 total = None
-        found.append((row, total))
+        found.append((row, total, saved))
     return found
 
 
@@ -158,8 +165,16 @@ def _entry(kind_rank, day, stamp, tie, **facts):
     return dict(sort=(day, kind_rank, stamp, tie), date=day, **facts)
 
 
-def collect(db, keys, doctor_id, order_type=None):
-    """All of the doctor's orders and dated entries, across all dates.
+def _doctor_name(saved):
+    doctor = (saved or {}).get("doctor")
+    name = doctor.get("name") if isinstance(doctor, dict) else None
+    return str(name) if name else UNAVAILABLE
+
+
+def collect(db, keys, owner_id, order_type=None, *, owner="doctor"):
+    """All of the owner's orders and dated entries, across all dates.
+
+    An MR's entries also name each order's saved doctor.
 
     Entry amounts: Decimal, None for unavailable, or False where not applicable.
     `poison` marks an entry from which no later balance can be stated.
@@ -168,19 +183,19 @@ def collect(db, keys, doctor_id, order_type=None):
     for kind in KINDS:
         if order_type and order_type != kind:
             continue
-        found = _orders(db, keys, kind, doctor_id)
+        found = _orders(db, keys, kind, owner_id, owner)
         scanned += len(found)
         if scanned > SCAN_LIMIT:
-            fail("This doctor has more than 20,000 orders. No partial ledger is shown.",
-                 422, "doctor_ledger_limit")
+            _too_many(owner)
         if not found:
             continue
-        identities = [row.id for row, _ in found]
+        identities = [row.id for row, _, _ in found]
         credits, receipts = base._histories(db, keys, kind, SOURCES[kind].Order, identities, budget)
         payments, notes = _ledger_rows(db, identities, kind)
-        for row, total in found:
+        for row, total, saved in found:
             budget()
             number, label = str(row.number), base.TYPE_LABELS[kind]
+            named = "" if owner == "doctor" else f" · {_doctor_name(saved)}"
             history, saved_notes = receipts.get(row.id), credits.get(row.id)
             paid = credited = unverified = due = None
             try:
@@ -210,7 +225,7 @@ def collect(db, keys, doctor_id, order_type=None):
             day = row.date.isoformat()
             entries.append(_entry(
                 0, day, "", f"{number}:{row.id}", key=f"O:{row.id}", type=ORDER, debit=total,
-                particulars=f"{number} · {label}",
+                particulars=f"{number} · {label}{named}",
                 poison=total is None or (broken and not any(movements))))
             by_id = {r["id"]: r for r in history or []}
             for entry in movements[0]:
@@ -231,7 +246,7 @@ def collect(db, keys, doctor_id, order_type=None):
                     credit=(amount if known_state else None),
                     unverified=not verified and known_state,
                     unknownState=not known_state,
-                    particulars=" · ".join(["Payment", *detail, f"Order {number}"]),
+                    particulars=" · ".join(["Payment", *detail, f"Order {number}"]) + named,
                     poison=broken or amount is None or not known_state))
             by_note = {n["id"]: n for n in saved_notes or []}
             for note in movements[1]:
@@ -240,7 +255,7 @@ def collect(db, keys, doctor_id, order_type=None):
                 entries.append(_entry(
                     2, note.date.isoformat(), f"{note.sequence:020d}", str(note.id),
                     key=f"C:{note.id}", type=CREDIT, credit=amount,
-                    particulars=f"Credit note {reference} · Order {number}",
+                    particulars=f"Credit note {reference} · Order {number}{named}",
                     poison=broken or amount is None))
     entries.sort(key=lambda e: e["sort"])
     return orders, entries

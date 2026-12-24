@@ -59,6 +59,7 @@ const destinations = [
     ['reports/transaction-report', 'Transaction Report', 'Reports'],
     ['reports/doctors-report', 'Doctors Report', 'Reports'],
     ['reports/doctor-ledger', 'Doctor Ledger Report', 'Reports'],
+    ['reports/mr-ledger', 'MR Ledger Report', 'Reports'],
     ['reports/profit-loss', 'Profit & Loss Report', 'Reports'],
     ...INVENTORY_REPORTS.map(([slug, label]) => [`reports/inventory/${slug}`, label, 'Reports']),
     ['reports/outstanding-payments', 'Outstanding Payments', 'Reports'],

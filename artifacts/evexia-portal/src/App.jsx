@@ -40,6 +40,7 @@ const SalesTargetReport = lazyRoute(() => import('./pages/admin/SalesTargetRepor
 const MRMiniDashboard = lazyRoute(() => import('./pages/admin/MRMiniDashboard.jsx'));
 const TransactionReport = lazyRoute(() => import('./pages/admin/TransactionReport.jsx'));
 const DoctorLedgerReport = lazyRoute(() => import('./pages/admin/DoctorLedgerReport.jsx'));
+const MRLedgerReport = lazyRoute(() => import('./pages/admin/MRLedgerReport.jsx'));
 const DoctorsReport = lazyRoute(() => import('./pages/admin/DoctorsReport.jsx'));
 const ProfitLossReport = lazyRoute(() => import('./pages/admin/ProfitLossReport.jsx'));
 const InventoryReport = lazyRoute(() => import('./pages/admin/InventoryReport.jsx'));
@@ -150,6 +151,7 @@ function App() {
       <Route path="/admin/reports/mr-mini-dashboard" component={MRMiniDashboard} />
       <Route path="/admin/reports/transaction-report" component={TransactionReport} />
       <Route path="/admin/reports/doctor-ledger" component={DoctorLedgerReport} />
+      <Route path="/admin/reports/mr-ledger" component={MRLedgerReport} />
       <Route path="/admin/reports/doctors-report" component={DoctorsReport} />
       <Route path="/admin/reports/profit-loss" component={ProfitLossReport} />
       <Route path="/admin/reports/inventory/:report" component={InventoryReport} />

@@ -118,6 +118,7 @@ from app.api.v1.mr_mini_dashboard import router as mr_mini_dashboard_router
 from app.api.v1.transaction_report import router as transaction_report_router
 from app.api.v1.doctors_report import router as doctors_report_router
 from app.api.v1.doctor_ledger import router as doctor_ledger_router
+from app.api.v1.mr_ledger import router as mr_ledger_router
 from app.api.v1.outstanding_payments import router as outstanding_payments_router
 from app.api.v1.mr_discount_report import router as mr_discount_report_router
 from app.api.v1.profit_loss_report import router as profit_loss_report_router
@@ -576,6 +577,7 @@ def create_app() -> FastAPI:
     app.include_router(transaction_report_router, prefix="/api/v1")
     app.include_router(doctors_report_router, prefix="/api/v1")
     app.include_router(doctor_ledger_router, prefix="/api/v1")
+    app.include_router(mr_ledger_router, prefix="/api/v1")
     app.include_router(profit_loss_report_router, prefix="/api/v1")
     app.include_router(inventory_reports_router, prefix="/api/v1")
     app.include_router(outstanding_payments_router, prefix="/api/v1")

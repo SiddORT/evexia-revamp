@@ -43,6 +43,7 @@ MODULES = {
     "transaction_report": "Transaction Report",
     "doctors_report": "Doctors Report",
     "doctor_ledger": "Doctor Ledger Report",
+    "mr_ledger": "MR Ledger Report",
     "profit_loss_report": "Profit & Loss Report",
     "inventory_allergen_purchases": "Allergen Purchases Report",
     "inventory_in_house": "In-House Inventory Report",
@@ -112,6 +113,7 @@ SERVER["sales_target_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["transaction_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctors_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["doctor_ledger"] = {"export": {"XLSX", "PDF"}}
+SERVER["mr_ledger"] = {"export": {"XLSX", "PDF"}}
 SERVER["profit_loss_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 INVENTORY_REPORTS = tuple(source for source in MODULES if source.startswith("inventory_"))
 SERVER.update({source: {"export": {"CSV", "XLSX", "PDF"}} for source in INVENTORY_REPORTS})
@@ -151,7 +153,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
         raise HTTPException(401, "Authentication required") from None
     if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
                   "transaction_report", "doctors_report", "sales_target_report", "profit_loss_report",
-                  "outstanding_payments", "mr_discount_report", "doctor_ledger", "gst_report", "kit_report", "mr_mini_dashboard",
+                  "outstanding_payments", "mr_discount_report", "doctor_ledger", "mr_ledger", "gst_report", "kit_report", "mr_mini_dashboard",
                   *INVENTORY_REPORTS):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):

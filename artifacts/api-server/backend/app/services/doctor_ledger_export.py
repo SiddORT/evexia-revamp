@@ -57,8 +57,8 @@ def _document(data):
     return title, fields, headers, rows, weights
 
 
-def xlsx_bytes(data):
-    title, fields, headers, rows, weights = _document(data)
+def xlsx_bytes(data, document=_document):
+    title, fields, headers, rows, weights = document(data)
     book = Workbook()
     try:
         first = book.active
@@ -75,8 +75,8 @@ def xlsx_bytes(data):
         book.close()
 
 
-def pdf_bytes(data):
-    title, fields, headers, rows, weights = _document(data)
+def pdf_bytes(data, document=_document):
+    title, fields, headers, rows, weights = document(data)
     fonts = Path(reportlab.__file__).parent / "fonts"
     if FONT not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont(FONT, str(fonts / "Vera.ttf")))
@@ -97,7 +97,7 @@ def pdf_bytes(data):
         return Paragraph(escape(value).replace("\n", "<br/>"), style)
 
     output = io.BytesIO()
-    document = SimpleDocTemplate(output, pagesize=landscape(A4), leftMargin=30, rightMargin=30,
+    pdf = SimpleDocTemplate(output, pagesize=landscape(A4), leftMargin=30, rightMargin=30,
                                  topMargin=30, bottomMargin=30, title=title, author="")
     story = [paragraph(title, ParagraphStyle("heading", parent=bold, fontSize=14, leading=18))]
     story += [paragraph(f"{label}: {value}", bold) for label, value in fields]
@@ -109,7 +109,7 @@ def pdf_bytes(data):
         ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#BBBBBB"))]))
     story += [Spacer(1, 8), table]
     try:
-        document.build(story)
+        pdf.build(story)
     except LayoutError:
         _fail("A saved value is too large for a PDF page. Use Excel.")
     return output.getvalue()
