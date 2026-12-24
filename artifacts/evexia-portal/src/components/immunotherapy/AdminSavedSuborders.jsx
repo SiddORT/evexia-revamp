@@ -8,6 +8,7 @@ import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 import { projectOrder } from './immunotherapyOrderDisplay.js';
 import useOrderMaterialStock from './useOrderMaterialStock.js';
 import AvailableStock from './AvailableStock.jsx';
+import { ShortageBadge } from './StockShortage.jsx';
 
 const qty = (value) => {
   if (value === null) return <span className="imm-na">Not recorded</span>;
@@ -42,7 +43,7 @@ function Rate({ rate }) {
   return <span className={rate.kind === 'missing' ? 'imm-na' : 'imm-muted'}>{rate.label}</span>;
 }
 
-export function SavedSubordersView({ order, gst, stock }) {
+export function SavedSubordersView({ order, gst, stock, shortages }) {
   const view = useMemo(() => projectOrder(order, gst), [order, gst]);
   const taxCell = (minor, fallback = 'Awaiting pricing') => gst.state !== 'ready' ? <span className="imm-na">{unknown(gst)}</span>
     : minor === null ? <span className="imm-na">{fallback}</span> : <span className="imm-num">{money(minor)}</span>;
@@ -70,8 +71,8 @@ export function SavedSubordersView({ order, gst, stock }) {
       {stock?.state === 'error' && <p className="kits-boundary" role="status">Current stock could not be loaded. Retry with Refresh stock.</p>}
       {stock?.dilutions?.length > 0 && <div className="imm-dilution-stock" aria-label="Dilution quantities">
         <h3>Dilution</h3>
-        {stock.dilutions.map((material) => <div key={material.id || 'unrecorded'}>
-          <strong>{material.name}</strong>
+        {stock.dilutions.map((material) => <div key={material.id || 'unrecorded'} className={shortages?.[material.id] ? 'imm-short-row' : undefined}>
+          <strong>{material.name}<ShortageBadge shortMl={shortages?.[material.id]} /></strong>
           <span>Required: {qty(material.required)}</span>
           <span>Available: <AvailableStock stock={stock} materialId={material.id} /></span>
         </div>)}
@@ -89,8 +90,8 @@ export function SavedSubordersView({ order, gst, stock }) {
         {g.rows.length ? <div className="imm-table-wrap" role="region" tabIndex={0}
           aria-label={`Allergens in ${g.label}`}><table className="imm-table">
           <thead><tr><th scope="col">Allergen</th><th scope="col" className="r">Result (mm)</th><th scope="col" className="r">Rate</th><th scope="col" className="r">Extract</th><th scope="col" className="r">Dilution</th><th scope="col" className="r">Available</th></tr></thead>
-          <tbody>{g.rows.map((row) => <tr key={`${row.item.allergenId}-${row.originalIndex}`}>
-            <td data-label="Allergen"><strong>{row.item.allergen?.name || 'Not recorded'}</strong>
+          <tbody>{g.rows.map((row) => <tr key={`${row.item.allergenId}-${row.originalIndex}`} className={shortages?.[row.item.allergenId] ? 'imm-short-row' : undefined}>
+            <td data-label="Allergen"><strong>{row.item.allergen?.name || 'Not recorded'}</strong><ShortageBadge shortMl={shortages?.[row.item.allergenId]} />
               {(formatAllergenConcentration(row.item.allergen?.concentration) || (g.rows.length && row.item.suborderId && row.item.suborderId !== g.id)) && <span className="imm-muted imm-sub-line">
                 {[formatAllergenConcentration(row.item.allergen?.concentration), row.item.suborderId && row.item.suborderId !== g.id ? row.item.suborderId : null].filter(Boolean).join(' · ')}</span>}</td>
             <td data-label="Result (mm)" className="r imm-num">{row.item.result ?? <span className="imm-na">Not recorded</span>}</td>
@@ -116,8 +117,8 @@ export function SavedSubordersView({ order, gst, stock }) {
   </>;
 }
 
-export default function AdminSavedSuborders({ order }) {
+export default function AdminSavedSuborders({ order, shortages }) {
   const gst = useCurrentGST(order);
   const stock = useOrderMaterialStock(order);
-  return <SavedSubordersView order={order} gst={gst} stock={stock} />;
+  return <SavedSubordersView order={order} gst={gst} stock={stock} shortages={shortages} />;
 }

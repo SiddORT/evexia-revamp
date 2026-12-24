@@ -14,7 +14,7 @@ import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDial
 import { ReturnedBottleMatchList, finishedSelectionsEqual, hasAvailableFinishedMatches } from '../immunotherapy/ReturnedBottleChoices.jsx';
 import { finishedMatchInput, fromOrder, prepareOrderSave, submitOrderSave } from '../../services/serverImmunotherapy.js';
 
-export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showReviewStatus = true, reviewHistoryDetails = false, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
+export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showReviewStatus = true, onShortages, reviewHistoryDetails = false, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -30,6 +30,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const [financial, setFinancial] = useState(null);
   const [financialRevision, setFinancialRevision] = useState(0);
   const [batchReview, setBatchReview] = useState(null), [batchRevision, setBatchRevision] = useState(0);
+  const [batchFailed, setBatchFailed] = useState(false);
   const [savedBatchesOpen, setSavedBatchesOpen] = useState(false);
   const savedBatchesTrigger = useRef(null);
   const approveTrigger = useRef(null);
@@ -60,6 +61,9 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const currentFinancial = !(compact || headerActions || adminLupin) ? financial
     : financial?.orderId === order.id && financial?.version === order.version
       && financial.reviewValues === '' ? financial : null;
+  const shortageReview = adminImmunotherapy && permitted && eligible;
+  const shortages = shortageReview && currentBatches?.state === 'insufficient' ? currentBatches.shortages : null;
+  useEffect(() => { onShortages?.(shortages ? Object.fromEntries(shortages.map((s) => [s.materialId, s.quantityMl])) : null); }, [shortages, onShortages]);
   const owner = useRef(getSession().user?.id).current;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -90,7 +94,8 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
       onClick={() => setSavedBatchesOpen(true)}>Review batches</button>}
     {batchAction}
     {permitted && <>
-      <button type="button" className="admin-button" ref={approveTrigger} disabled={busy || checkingMatches || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (!adminLupin && reviewRequired && !currentFinancial))} onClick={() => startApprove()}>{checkingMatches ? 'Checking matches…' : busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+      <button type="button" className="admin-button" ref={approveTrigger} disabled={busy || checkingMatches || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (!adminLupin && reviewRequired && !currentFinancial))} aria-describedby={shortages ? `order-shortage-${order.id}` : undefined} onClick={() => startApprove()}>{checkingMatches ? 'Checking matches…' : busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+      {shortages && <span className="order-approval__shortage-reason">Approve is disabled: {shortages.map((s) => s.name).join(', ')} out of stock.</span>}
       <button type="button" className="admin-button admin-button--danger" disabled={busy || checkingMatches || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
     </>}
   </div>;
@@ -431,9 +436,14 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         : eligibility.approvalUnavailable}</p>}
       {dirty && <p role="status">{compact ? 'Save changes before approval. Rejection applies only to the saved order; your edits stay here.' : 'Save changes first, then approve the resulting saved version. Rejection can target the saved submission while keeping your unsaved draft here.'}</p>}
     </>}
+    {shortages && <div className="order-approval__shortage" role="alert" id={`order-shortage-${order.id}`}>
+      <strong>Out of stock: approval is disabled until stock is added.</strong>
+      <ul>{shortages.map((s) => <li key={s.materialId}>{s.name}: short {s.quantityMl} ml</li>)}</ul>
+    </div>}
+    {shortageReview && batchFailed && <p className="order-approval__shortage" role="alert">Stock check could not be completed. Stock is not confirmed, so approval is disabled. Retry from Review batches.</p>}
     {permitted && batchesRequired && eligible ? <BatchAllocationReview key={`${order.id}:${order.version}:${accountKey}`}
       order={order} request={request} accountKey={accountKey} refreshKey={batchRevision}
-      onEvidence={setBatchReview} disabled={busy || uncertain || blocked} renderActions={renderActions} />
+      onEvidence={setBatchReview} onFailure={setBatchFailed} disabled={busy || uncertain || blocked} renderActions={renderActions} />
       : renderActions()}
     {portal === 'mr' && order.status === 'Rejected' && !freeKit && <>
       {!order.correctionSaved && <p>Open Edit order and save your corrections before resubmitting.</p>}

@@ -1,0 +1,7 @@
+.imm-short-marker { margin-top: 4px; font-size: 11px; color: var(--admin-danger); }
+.imm-short-marker summary { display: inline-block; cursor: pointer; padding: 3px 8px; border: 1px solid var(--admin-danger); border-radius: 50px; background: var(--admin-highlight-soft); font-weight: 700; white-space: nowrap; }
+.imm-short-marker summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.imm-short-marker ul { margin: 4px 0 0; padding-left: 16px; max-width: 220px; overflow-wrap: anywhere; }
+.imm-short-unknown { color: var(--admin-danger); }
+.imm-short-badge { display: block; margin-top: 3px; color: var(--admin-danger); font-size: 11px; font-weight: 700; }
+.imm .imm-short-row, .imm-saved-order .imm-short-row { background: var(--admin-highlight-soft); box-shadow: inset 3px 0 0 var(--admin-danger); }

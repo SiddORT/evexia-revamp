@@ -8,6 +8,35 @@
  */
 // Narrow additive contract maintained by hand for the source-only audit change.
 // No generator or validation command was executed.
+export type ImmBatchCheckState =
+  (typeof ImmBatchCheckState)[keyof typeof ImmBatchCheckState];
+
+export const ImmBatchCheckState = {
+  ready: "ready",
+  insufficient: "insufficient",
+  not_applicable: "not_applicable",
+  unavailable: "unavailable",
+} as const;
+
+export interface ImmBatchCheck {
+  orderId: string;
+  shortages?: ImmBatchShortage[];
+  state: ImmBatchCheckState;
+  version: number;
+}
+
+export interface ImmBatchCheckPage {
+  checks: ImmBatchCheck[];
+}
+
+export type CheckImmunotherapyBatchShortagesParams = {
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  ids: string[];
+};
+
 export interface RecordUpdate {
   state: 'none' | 'changed' | 'unknown';
   by: string | null;

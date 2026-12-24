@@ -23,6 +23,7 @@ import ImmBoxLabelsDialog from '../../components/immunotherapy/ImmBoxLabelsDialo
 import { useAuditColumns, withAuditColumns } from '../../components/orders/orderAuditColumns.jsx';
 import { STATUSES, request, money, shippingRecipient, orderTotalMinor, orderBatchLabel, mrEditable, orderLocked } from '../../services/serverImmunotherapy.js';
 import { createImmunotherapyTransferAdapter } from '../../services/immunotherapyTransfers.js';
+import { ShortageMarker, useOrderShortages } from '../../components/immunotherapy/StockShortage.jsx';
 import '../../immunotherapy.css';
 
 export const StatusPill = ({ status }) => <span className={`imm-status imm-status--${status.replace(' ', '-')}`}>{status}</span>;
@@ -52,6 +53,7 @@ export default function ImmunotherapyOrders() {
   const printTrigger = useRef(null);
   const openingPrint = useRef(false);
   const rows = result.items;
+  const shortages = useOrderShortages(rows, portal !== 'mr' && Boolean(can.edit));
   const filters = { search, status: status === 'All' ? '' : status, from_date: from, to_date: to };
   const resetPage = () => { setPage(1); setCursors([null]); setSelected(new Set()); setKnown({}); };
   const irn = useOrderIRN('immunotherapy', request, (saved) => {
@@ -119,7 +121,7 @@ export default function ImmunotherapyOrders() {
       { key: 'value', label: 'Value', render: (o) => <span className="imm-num">{money(orderTotalMinor(o))}</span> },
     ] : []),
     { key: 'ship', label: 'Ship to', render: (o) => <>{shippingRecipient(o, snap.patients)?.name || '-'}<span className="imm-cell-sub">{o.shipping === 'doctor' ? 'Doctor' : 'Patient'}</span></> },
-    { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}</> },
+    { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}<ShortageMarker check={shortages[o.id]} /></> },
     { key: 'actions', label: 'Action', render: (o) => {
       const cancel = can.cancel && cancellation.describeAction(o);
       const render = (documents) => <RowActions recordLabel={o.number} className="order-row-actions" actions={[

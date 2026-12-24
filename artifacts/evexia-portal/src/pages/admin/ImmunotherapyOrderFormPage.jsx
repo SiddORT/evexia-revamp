@@ -33,6 +33,7 @@ import { businessTextErrors } from '../../services/masterValidation.js';
 import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/PersistentOrderDraft.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import { DownloadOrderFile, OrderFileList, OrderFileRow } from '../../components/orders/OrderFiles.jsx';
+import { ShortageBadge } from '../../components/immunotherapy/StockShortage.jsx';
 import '../../excel-import.css';
 import '../../immunotherapy.css';
 import '../../components/immunotherapy/adminSavedEditor.css';
@@ -85,6 +86,7 @@ function Editor({ order, mode, draft }) {
   const persistent = usePersistentOrderDraft('immunotherapy', draft);
   const [decisionRecord, setDecisionRecord] = useState(order);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [shortages, setShortages] = useState(null);
   const { date } = useAdminDateFormatters();
   const can = useOrderActions('immunotherapy');
   const BASE = useOrderBase('immunotherapy');
@@ -558,6 +560,7 @@ function Editor({ order, mode, draft }) {
       savedConsumptionPresentation={compactAdminEdit ? 'dialog' : 'inline'}
       dirty={dirty || hasAllergenEntry || uploads.length > 0} blocked={Boolean(pending) || uncertain || Boolean(reg)}
       onLockChange={setReviewBusy}
+      onShortages={setShortages}
       onOrderUpdated={(saved) => {
         setDecisionRecord(saved);
         saveBase.current = saved;
@@ -668,7 +671,7 @@ function Editor({ order, mode, draft }) {
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
-          : canonical ? <SuborderCards isNew={isNew} compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={mrPortal}
+          : canonical ? <SuborderCards isNew={isNew} compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} shortages={shortages} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={mrPortal}
             allergenOptions={allergenOptions} allergens={allergens} allergenList={ALLERGENS} dosage={v.dosage}
             entries={allergenEntries} setEntries={setAllergenEntries} onUpdate={() => save()} />
           : <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
@@ -689,8 +692,9 @@ function Editor({ order, mode, draft }) {
                 {!g.items.length && <p className="imm-hint">No allergens added.</p>}
                 {g.items.map((it, ii) => { const a = ALLERGENS.find((x) => x.id === it.allergenId); const ek = `result-${g.id}-${it.allergenId}`;
                   const concentration = formatAllergenConcentration(it.allergen?.concentration || a?.concentration || '');
-                  return <div className={`imm-item${adminReview ? ' imm-item--historical-rate' : ''}`} key={it.allergenId}>
+                  return <div className={`imm-item${adminReview ? ' imm-item--historical-rate' : ''}${shortages?.[it.allergenId] ? ' imm-short-row' : ''}`} key={it.allergenId}>
                     <div className="imm-item__name">{it.allergen?.name || a?.name || 'Saved allergen'}
+                      <ShortageBadge shortMl={shortages?.[it.allergenId]} />
                       {concentration && <span className="imm-cell-sub">Concentration: {concentration}</span>}
                       {!mrPortal && it.suborderId && <span className="imm-suborder" data-testid={`text-imm-suborder-${gi}-${ii}`}>Suborder {it.suborderId}</span>}</div>
                     <div className="imm-field"><label htmlFor={`imm-r-${gi}-${ii}`}>Skin Test Result (mm)</label><input id={`imm-r-${gi}-${ii}`} inputMode="decimal" required value={it.result} disabled={dis} aria-invalid={Boolean(errors[ek])} aria-describedby={errors[ek] ? `${ek}-err` : undefined} onChange={(e) => updGroup(g.id, (x) => ({ ...x, items: x.items.map((y) => y.allergenId === it.allergenId ? { ...y, result: e.target.value } : y) }))} /><Err id={`${ek}-err`} text={errors[ek]} /></div>

@@ -7,6 +7,7 @@ import { MR_GROUPING_POLICY, mrCompositionError } from '../../services/immunothe
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 import AvailableStock from './AvailableStock.jsx';
+import { ShortageBadge } from './StockShortage.jsx';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MR_ENTRY_KEY = '__mr_edit__';
@@ -27,7 +28,7 @@ function AllergenTableScroll({ enabled, suborderId, children }) {
 }
 
 // Canonical suborder cards: header SUB id + MRP, expandable rows. No bottle UI.
-export default function SuborderCards({ groups, savedGroups = [], standards = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false, isNew = false, stock }) {
+export default function SuborderCards({ groups, savedGroups = [], standards = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false, isNew = false, stock, shortages }) {
   const showQuantities = Boolean(admin);
   const showStockCol = showQuantities && (!isNew || Boolean(stock));
   const [open, setOpen] = useState(() => new Set(groups.slice(0, 1).map((g) => g.id)));
@@ -151,9 +152,10 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
             {g.items.map((it, ii) => { const k = `${g.id}-${it.allergenId}`; const rk = `result-${k}`;
               const a = allergenList.find((a) => a.id === it.allergenId);
               const concentration = formatAllergenConcentration(it.allergen?.concentration || a?.concentration || '');
-              return <div className="imm-sub__row" role="row" key={it.allergenId}>
+              return <div className={`imm-sub__row${shortages?.[it.allergenId] ? ' imm-short-row' : ''}`} role="row" key={it.allergenId}>
                 <span role="cell" data-label="Sr. No.">{ii + 1 + (hideSuborders ? groups.slice(0, gi).reduce((count, group) => count + group.items.length, 0) : 0)}</span>
                 <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
+                  <ShortageBadge shortMl={shortages?.[it.allergenId]} />
                   {concentration && <span className="imm-cell-sub">{isNew ? concentration : `Concentration: ${concentration}`}</span>}
                   {admin && !compactAdminEdit && !isNew && <ClinicalAssignment item={it} />}</span>
                 <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={hideSuborders ? `Skin test result in mm for ${it.allergen?.name || 'allergen'}` : `Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${label}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>

@@ -351,6 +351,17 @@ class ImmBatchShortage(Strict):
     message: str
 
 
+class ImmBatchCheck(Strict):
+    orderId: uuid.UUID
+    version: int
+    state: Literal["ready", "insufficient", "not_applicable", "unavailable"]
+    shortages: list[ImmBatchShortage] = Field(default_factory=list)
+
+
+class ImmBatchCheckPage(Strict):
+    checks: list[ImmBatchCheck]
+
+
 class ImmBatchReview(Strict):
     finishedUses: list[dict] = Field(default_factory=list)
     policy: Literal["it_longer_life_six_calendar_months_v1"]

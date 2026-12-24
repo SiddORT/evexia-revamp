@@ -1,4 +1,38 @@
 
+export const checkImmunotherapyBatchShortagesQueryIdsMax = 100;
+
+export const CheckImmunotherapyBatchShortagesQueryParams = zod.object({
+  ids: zod
+    .array(zod.coerce.string().uuid())
+    .min(1)
+    .max(checkImmunotherapyBatchShortagesQueryIdsMax),
+});
+
+export const CheckImmunotherapyBatchShortagesResponse = zod.object({
+  checks: zod.array(
+    zod.object({
+      orderId: zod.string().uuid(),
+      shortages: zod
+        .array(
+          zod.object({
+            materialId: zod.string().uuid(),
+            message: zod.string(),
+            name: zod.string(),
+            quantityMl: zod.string(),
+          }),
+        )
+        .optional(),
+      state: zod.enum([
+        "ready",
+        "insufficient",
+        "not_applicable",
+        "unavailable",
+      ]),
+      version: zod.number().int(),
+    }),
+  ),
+});
+
 export const commitAllergenImportResponseSkippedMin = 0;
 
 

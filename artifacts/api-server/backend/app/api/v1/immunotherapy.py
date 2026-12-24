@@ -27,7 +27,7 @@ from app.services import patients as patient_service
 
 from app.schemas.order_approval import OrderApproval, OrderRejection
 from app.schemas.immunotherapy_approval import ImmBatchApproval
-from app.schemas.immunotherapy import ImmBatchReview
+from app.schemas.immunotherapy import ImmBatchReview, ImmBatchCheckPage
 from app.schemas.order_irn import OrderIRNInput, ImmIRNCorrectionInput
 from app.schemas.immunotherapy import ImmIRNCorrectionRecord
 from app.services.order_irn import record as record_order_irn
@@ -38,7 +38,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
     dependencies=[Depends(operation_router("immunotherapy", {
         "listing": None, "detail": None, "references": None, "next_dosage": None, "finished_matches": None, "export": "export",
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
-        "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit", "correct_irn": "edit",
+        "approve": "edit", "batch_review": "edit", "batch_shortages": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit", "correct_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
         "box_label_status": "print", "box_label_retry": "print", "box_label_pdf": "print", "box_label_prepare": "print",
         "bottle_label_status": "print", "bottle_label_retry": "print", "bottle_label_pdf": "print", "bottle_label_prepare": "print",
@@ -196,6 +196,13 @@ def export(search: str = Query("", max_length=200), status: Status | None = None
            from_date: date | None = None, to_date: date | None = None,
            actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.listing(db, actor, search=search, status=status or "", from_date=from_date, to_date=to_date, complete=True)
+
+
+@router.get("/stock-shortages", response_model=ImmBatchCheckPage, operation_id="checkImmunotherapyBatchShortages")
+def batch_shortages(ids: list[uuid.UUID] = Query(min_length=1, max_length=100),
+                    actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_consumption import shortage_checks
+    return shortage_checks(db, actor, ids)
 
 
 @router.get("/references/{kind}", response_model=ImmReferencePage, operation_id="immunotherapyReferences")

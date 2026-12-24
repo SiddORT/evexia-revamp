@@ -42,6 +42,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
     ? [{ id: 'mr-allergens', items: groups.flatMap((group) => group.items || []) }]
     : groups;
   const [viewing, setViewing] = useState(null);
+  const [shortages, setShortages] = useState(null);
   const viewerOpener = useRef(null);
   return <AdminLayout title="Immunotherapy" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
     <div className="admin-page-head">
@@ -52,7 +53,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
       </div>
     </div>
     {mrPortal && !mrEditable(order) && <p className="kits-boundary">This order has been reviewed or closed and is read-only for MR.</p>}
-    <OrderApproval kind="immunotherapy" order={order} request={request} onApproved={setOrder} onOrderUpdated={setOrder}
+    <OrderApproval kind="immunotherapy" order={order} request={request} onApproved={setOrder} onOrderUpdated={setOrder} onShortages={setShortages}
       pendingReviewLabel={mrPortal ? undefined : 'Confirmed - awaiting Admin approval to move in process'} />
     {mrPortal ? <>
     <div className="kits-layout">
@@ -118,7 +119,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
             ['Review outcome', order.reviewDecision || (order.status === 'Confirmed' ? 'Awaiting Admin review' : 'Not recorded')],
           ]} />
         </section>
-        <AdminSavedSuborders order={order} />
+        <AdminSavedSuborders order={order} shortages={shortages} />
         <div className="admin-panel kits-panel"><SavedFinancialBreakdown order={order} evidence={order.financialBreakdown} /></div>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>
           <Facts rows={[['Remarks', order.remarks || 'None']]} />

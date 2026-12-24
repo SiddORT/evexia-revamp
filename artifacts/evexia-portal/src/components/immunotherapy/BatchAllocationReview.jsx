@@ -79,11 +79,12 @@ export async function fetchBatchReview(request, orderId, version, signal) {
   return value;
 }
 
-export default function BatchAllocationReview({ order, request, disabled, onEvidence, refreshKey, accountKey, renderActions }) {
+export default function BatchAllocationReview({ order, request, disabled, onEvidence, onFailure, refreshKey, accountKey, renderActions }) {
   const [result, setResult] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
+  useEffect(() => { onFailure?.(Boolean(error)); return () => onFailure?.(false); }, [error, onFailure]);
   const { date } = useAdminDateFormatters();
   useEffect(() => {
     const controller = new AbortController();

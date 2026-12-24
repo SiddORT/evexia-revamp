@@ -704,6 +704,118 @@ import type {
   ReviewImmunotherapyBatchesParams,
 } from "./api.schemas";
 
+import type { CheckImmunotherapyBatchShortagesParams, ImmBatchCheckPage } from "./api.schemas";
+
+export const getCheckImmunotherapyBatchShortagesUrl = (
+  params: CheckImmunotherapyBatchShortagesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["ids"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/immunotherapy-orders/stock-shortages?${stringifiedParams}`
+    : `/api/v1/admin/immunotherapy-orders/stock-shortages`;
+};
+
+export const checkImmunotherapyBatchShortages = async (
+  params: CheckImmunotherapyBatchShortagesParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ImmBatchCheckPage> => {
+  return customFetch<ImmBatchCheckPage>(
+    getCheckImmunotherapyBatchShortagesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getCheckImmunotherapyBatchShortagesQueryKey = (
+  params?: CheckImmunotherapyBatchShortagesParams,
+) => {
+  return [
+    `/api/v1/admin/immunotherapy-orders/stock-shortages`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getCheckImmunotherapyBatchShortagesQueryOptions = <
+  TData = Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params: CheckImmunotherapyBatchShortagesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getCheckImmunotherapyBatchShortagesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>
+  > = ({ signal }) =>
+    checkImmunotherapyBatchShortages(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type CheckImmunotherapyBatchShortagesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>
+>;
+
+export type CheckImmunotherapyBatchShortagesQueryError =
+  ErrorType<ErrorEnvelope>;
+
+export function useCheckImmunotherapyBatchShortages<
+  TData = Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params: CheckImmunotherapyBatchShortagesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkImmunotherapyBatchShortages>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getCheckImmunotherapyBatchShortagesQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getReviewImmunotherapyBatchesUrl = (
   recordId: string,
   params: ReviewImmunotherapyBatchesParams,

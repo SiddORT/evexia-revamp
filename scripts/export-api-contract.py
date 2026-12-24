@@ -213,7 +213,8 @@ def main() -> None:
                     or (args.scope == "order-consumption" and path == "/v1/admin/inventory/consumption")
                     or (args.scope == "it-batches" and path in (
                          "/v1/admin/immunotherapy-orders/{record_id}/batch-review",
-                         "/v1/admin/immunotherapy-orders/{record_id}/approve"))
+                         "/v1/admin/immunotherapy-orders/{record_id}/approve",
+                         "/v1/admin/immunotherapy-orders/stock-shortages"))
                     or (args.scope == "reporting-accounts" and path in (
                          "/v1/admin/reporting/users", "/v1/admin/reporting/sessions",
                          "/v1/admin/reporting/events", "/v1/admin/reporting/sessions/export",

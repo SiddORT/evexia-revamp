@@ -2412,7 +2412,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'lupin-orders'
     ? /^(?:|\/(?:export|policy|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/attachments\/[0-9a-f-]{36}\/cancel|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'immunotherapy-orders'
-    ? /^(?:|\/(?:export|policy|finished-matches|patient-registration|patient-languages|import\/(?:review|commit))|\/patients\/[0-9a-f-]{36}\/next-dosage|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
+    ? /^(?:|\/(?:export|policy|stock-shortages|finished-matches|patient-registration|patient-languages|import\/(?:review|commit))|\/patients\/[0-9a-f-]{36}\/next-dosage|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'kits-orders'
     ? /^(?:|\/(?:gst-evidence|export|policy|patient-registration|patient-languages|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|business-parking|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'products'
@@ -2433,6 +2433,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
   const immBatchRead = resource === 'immunotherapy-orders'
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/batch-review$/i.test(path);
+  const immShortageRead = resource === 'immunotherapy-orders' && path === '/stock-shortages';
   const freeKitSettingsOperation = resource === 'kits-orders' && path === '/free-kit-settings';
   // Exact MR-self summary only; never admit payloads, transfers or write methods.
   const mrFinancialSummaryRead = resource === 'spt-orders' && path === '/mr-financial-summary';
@@ -2446,6 +2447,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       || (immBatchRead && (body !== undefined || file !== undefined || download || method !== undefined
         || state.user?.identity_kind === 'mr' || !Number.isSafeInteger(params.expected_version) || params.expected_version < 1
         || Object.keys(params).some((key) => key !== 'expected_version')))
+      || (immShortageRead && (body !== undefined || file !== undefined || download || method !== undefined
+        || state.user?.identity_kind === 'mr'))
       || (freeKitSettingsOperation && (file !== undefined || download || method !== undefined))
       || (mrFinancialSummaryRead && (body !== undefined || file !== undefined
         || (download !== undefined && download !== false) || (method !== undefined && method !== 'GET')))

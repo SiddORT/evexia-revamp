@@ -1,6 +1,7 @@
 """Order-specific read-only plans and atomic, reviewed approval consumption."""
 import calendar
 import hashlib
+import time
 import uuid
 from collections import defaultdict
 from datetime import date
@@ -15,6 +16,7 @@ from app.services.immunotherapy_material_pricing import POLICIES, validate_saved
 from app.services import inventory
 from app.services.purchase_received_crypto import PRError
 from app.services.expiry_policy import today, state
+from app.services.directory_inventory import DirectoryCryptoError
 
 POLICY = "it_longer_life_six_calendar_months_v1"
 
@@ -165,6 +167,49 @@ def review(db, actor, identity, expected_version):
             raise ImmError(error.message, error.status, error.code) from None
     from app.schemas.immunotherapy import ImmBatchReview
     return service.transaction(db, actor, work, action="edit", response_model=ImmBatchReview)
+
+
+def shortage_checks(db, actor, identities):
+    """List hint only: the same plan as batch review, never posts or reserves.
+
+    Orders not awaiting approval are omitted. A check that cannot complete is
+    reported as unavailable, never as in stock.
+    """
+    from app.services import immunotherapy as service
+    from app.services.order_approval import eligibility
+
+    def work(current, keys):
+        if current.role == "mr":
+            raise ImmError("Admin approval access is required.", 403, "access_denied")
+        started = time.monotonic()
+        checks, awaiting = [], []
+        for row in db.scalars(select(service.Order).where(
+                service.Order.id.in_(identities), *service.scope(db, service.Order)).order_by(service.Order.id)):
+            check = dict(orderId=str(row.id), version=row.version, state="unavailable", shortages=[])
+            try:
+                if not eligibility("immunotherapy", service.project(keys, row))["canReject"]:
+                    continue
+                awaiting.append((check, row, service.unseal(keys, "orders", row.id, row.snapshot_ciphertext)))
+            except (ImmError, PRError, DirectoryCryptoError):
+                pass
+            checks.append(check)
+        if awaiting:
+            try:
+                inventory.lock(db)
+            except PRError:
+                return dict(checks=checks)
+        for check, row, snapshot in awaiting:
+            # The global inventory lock is held, so keep the whole page bounded.
+            if time.monotonic() - started > 5:
+                break
+            try:
+                view, _ = plan(db, row, snapshot)
+            except (ImmError, PRError, DirectoryCryptoError):
+                continue
+            check.update(state=view["state"], shortages=view["shortages"])
+        return dict(checks=checks)
+    from app.schemas.immunotherapy import ImmBatchCheckPage
+    return service.transaction(db, actor, work, action="edit", response_model=ImmBatchCheckPage)
 
 
 def consume(db, actor, row, snapshot, reviewed_token):

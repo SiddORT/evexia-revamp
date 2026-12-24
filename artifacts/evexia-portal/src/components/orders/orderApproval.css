@@ -79,3 +79,6 @@
 .order-approval--immunotherapy > .order-review-status details { margin-top: 4px; }
 .order-approval--immunotherapy > .order-review-status ol { margin-block: 8px 0; padding-inline-start: 20px; }
 .order-approval--immunotherapy > .order-approval__toolbar { padding-top: 12px; border-top: 1px solid var(--admin-border); }
+.order-approval--immunotherapy > .order-approval__shortage { margin: 0; padding: 10px 12px; border: 1px solid var(--admin-danger); border-radius: 8px; background: var(--admin-highlight-soft); color: var(--admin-danger); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.order-approval__shortage ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.order-approval__shortage-reason { align-self: center; min-width: 0; color: var(--admin-danger); font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }
