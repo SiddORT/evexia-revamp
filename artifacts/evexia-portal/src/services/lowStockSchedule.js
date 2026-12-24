@@ -20,7 +20,7 @@ export function validConfiguration(value) {
     && (value.frequency === 'monthly' ? Number.isInteger(value.month_day) && value.month_day >= 1 && value.month_day <= 31 : value.month_day === null);
 }
 export function nextRunLabel(value, now = new Date()) {
-  if (!validConfiguration(value)) return 'Complete the schedule to calculate the next run.';
+  if (!validConfiguration(value)) return 'Finish the schedule to see the next run.';
   const indiaDay = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10);
   let day = new Date(`${[indiaDay, value.start_date].sort().at(-1)}T00:00:00Z`);
   for (let i = 0; i < 370; i += 1) {
@@ -31,8 +31,18 @@ export function nextRunLabel(value, now = new Date()) {
     if (eligible && instant > now) return formatRun(instant);
     day = new Date(day.getTime() + 86400000);
   }
-  return 'No representable next run.';
+  return 'No next run available.';
 }
 export const formatRun = (instant) => `${new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
-}).format(new Date(instant))} Asia/Kolkata`;
+}).format(new Date(instant)).replace(/\b[ap]m\b/, (half) => half.toUpperCase())} IST`;
+export const formatDay = (day) => new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+}).format(new Date(`${day}T00:00:00Z`));
+export function scheduleLabel({ frequency, local_time, weekday, month_day }) {
+  const [hour, minute] = local_time.split(':');
+  const time = `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'AM' : 'PM'} IST`;
+  if (frequency === 'weekly') return `Weekly · ${WEEKDAYS[weekday]}, ${time}`;
+  if (frequency === 'monthly') return `Monthly · day ${month_day}, ${time}`;
+  return `Daily · ${time}`;
+}

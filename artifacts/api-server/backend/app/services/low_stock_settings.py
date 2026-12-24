@@ -57,11 +57,10 @@ def view(db, saved):
         candidate = next_run(saved, datetime.combine(monday + timedelta(days=7), time.min, ZONE) - timedelta(microseconds=1))
     return dict(**saved, next_run_at=candidate,
         runtime_status="eligible" if eligible else "blocked",
-        runtime_message=("Schema prerequisites match. Delivery additionally requires a running matching worker, "
-                         "readable stock and recipients, and the selected Communication SMTP. Inbox delivery is not verified.")
+        runtime_message=("Sending also needs a running matching worker, readable stock and recipients, "
+                         "and the selected Communication SMTP.")
                         if eligible else
-                        "Scheduled delivery is blocked: coordinated schema activation and matching service startup "
-                        "require separate approval. Saving does not activate or send email.")
+                        "Activation needs separate approval. Saving does not activate or send any email.")
 
 
 def operation(db, actor, body=None, request_id=None):
