@@ -4,8 +4,9 @@ import './messageTemplates.css';
 import { emailVariables } from '../../services/emailTemplates.js';
 
 const tok = (t) => `{{${t}}}`;
-export default function MessageTemplatePreview({ channel, content, eventKey = null, idPrefix = 'mtp' }) {
+export default function MessageTemplatePreview({ channel, content, eventKey = null, idPrefix = 'mtp', reader = false }) {
   const [mode, setMode] = useState('tokens');
+  const [view, setView] = useState('email');
   const [values, setValues] = useState({ ...SAMPLE_VALUES,
     portal_name: eventKey === 'doctor_invitation' ? 'Doctor portal (fictional)' : eventKey === 'mr_invitation' ? 'MR portal (fictional)' : 'Admin workspace (fictional)',
     login_id: eventKey === 'doctor_invitation' ? 'doctor@example.invalid' : eventKey === 'mr_invitation' ? 'mr.fictional' : 'staff.fictional',
@@ -32,28 +33,59 @@ export default function MessageTemplatePreview({ channel, content, eventKey = nu
     [email, c.html, mode, values, eventKey]);
   const smsText = !email ? sub(c.body) : '';
   const blocked = email && /<(script|iframe|object|embed|link|form)\b|\son\w+\s*=|<img[^>]+src\s*=\s*["']?(https?:)?\/\//i.test(c.html || '');
-  return <section className="mt-prev" aria-label="Preview" data-testid={`${idPrefix}-preview`}>
-    <div className="mt-prev__bar">
-      <div className="admin-tabs" role="group" aria-label="Preview mode">
-        <button type="button" aria-pressed={mode === 'tokens'} className={mode === 'tokens' ? 'is-on' : ''} onClick={() => setMode('tokens')} data-testid={`${idPrefix}-mode-tokens`}>Tokens</button>
-        <button type="button" aria-pressed={mode === 'sample'} className={mode === 'sample' ? 'is-on' : ''} onClick={() => setMode('sample')} data-testid={`${idPrefix}-mode-sample`}>Sample data</button>
-      </div>
-    </div>
-    {mode === 'sample' && <fieldset className="mt-prev__vals"><legend>Sample values (fictional)</legend>
-      {(email ? variables : SUPPORTED_TOKENS).map((t) => <label key={t} className="mt-field"><span>{tok(t)}</span>
-        <input value={values[t] ?? ''} maxLength={200} onChange={(e) => setValues((v) => ({ ...v, [t]: e.target.value }))} data-testid={`${idPrefix}-sample-${t}`} /></label>)}
-    </fieldset>}
-    <div aria-live="polite" className="mt-prev__warns">
+  const warnings = <>
       {report.unknown.size > 0 && <p className="mt-warn" data-testid={`${idPrefix}-warn-unknown`}>Unknown tokens: {[...report.unknown].map(tok).join(', ')}. They are not replaced.</p>}
       {email && [...report.tokens].some((t) => !variables.includes(t)) && <p className="mt-warn">Unavailable for email delivery: {[...report.tokens].filter((t) => !variables.includes(t)).map(tok).join(', ')}. Remove these variables before saving.</p>}
       {report.malformed > 0 && <p className="mt-warn" data-testid={`${idPrefix}-warn-malformed`}>Malformed token syntax found ({report.malformed}). Use the form {tok('name')}.</p>}
       {blocked && <p className="mt-warn" data-testid={`${idPrefix}-warn-blocked`}>Safety: scripts, frames, forms, event handlers and external resources are blocked. Only the bundled offline EVEXIA logo is allowed; links are inert.</p>}
+  </>;
+  const modeSwitch = (
+      <div className={reader ? 'mt-reader__data' : 'admin-tabs'} role="group" aria-label="Preview mode">
+        <button type="button" aria-pressed={mode === 'tokens'} className={mode === 'tokens' ? 'is-on' : ''} onClick={() => setMode('tokens')} data-testid={`${idPrefix}-mode-tokens`}>Tokens</button>
+        <button type="button" aria-pressed={mode === 'sample'} className={mode === 'sample' ? 'is-on' : ''} onClick={() => setMode('sample')} data-testid={`${idPrefix}-mode-sample`}>Sample data</button>
+      </div>
+  );
+  const sampleValues = mode === 'sample' && <fieldset className="mt-prev__vals"><legend>Sample values (fictional)</legend>
+      {(email ? variables : SUPPORTED_TOKENS).map((t) => <label key={t} className="mt-field"><span>{tok(t)}</span>
+        <input value={values[t] ?? ''} maxLength={200} onChange={(e) => setValues((v) => ({ ...v, [t]: e.target.value }))} data-testid={`${idPrefix}-sample-${t}`} /></label>)}
+    </fieldset>;
+  const frame = c.html ? <iframe title="Rendered HTML email preview" sandbox="" referrerPolicy="no-referrer" srcDoc={srcDoc} className="mt-prev__frame" data-testid={`${idPrefix}-frame`} /> : <p><em>No HTML</em></p>;
+  if (reader) {
+    const source = view === 'html';
+    return <section className="mt-reader" aria-label="Preview" data-testid={`${idPrefix}-preview`}>
+      <div className="mt-reader__bar">
+        <div className="mt-reader__views" role="group" aria-label="View">
+          {[['email', 'Email'], ['text', 'Plain text'], ['html', 'HTML']].map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} data-testid={`${idPrefix}-view-${id}`}>{label}</button>)}
+        </div>
+        {!source && modeSwitch}
+      </div>
+      {!source && sampleValues}
+      <div aria-live="polite" className="mt-prev__warns">
+        {warnings}
+        {report.tokens.size > 0 && <p className="mt-reader__tokens">Tokens used: {[...report.tokens].map((t) => <code key={t}>{tok(t)}</code>)}</p>}
+      </div>
+      <div className="mt-reader__surface">
+        {!source && <p className="mt-reader__subject"><span>Subject</span><strong data-testid={`${idPrefix}-subject`}>{sub(c.subject) || <em>Empty</em>}</strong></p>}
+        {view === 'email' && <div className="mt-reader__stage">{frame}</div>}
+        {view === 'text' && <pre className="mt-reader__text" tabIndex={0} aria-label="Plain text" data-testid={`${idPrefix}-text`}>{sub(c.text) || '(empty)'}</pre>}
+        {source && <textarea className="mt-reader__source" aria-label="HTML source (read-only)" readOnly spellCheck={false} value={c.html || ''} data-testid="text-template-source" />}
+      </div>
+      <p className="mt-reader__disclaimer">Approximate preview: inboxes may differ. External resources are blocked, links are inert and nothing is sent.</p>
+    </section>;
+  }
+  return <section className="mt-prev" aria-label="Preview" data-testid={`${idPrefix}-preview`}>
+    <div className="mt-prev__bar">
+      {modeSwitch}
+    </div>
+    {sampleValues}
+    <div aria-live="polite" className="mt-prev__warns">
+      {warnings}
       {report.tokens.size > 0 && <p className="mt-note">Tokens used: {[...report.tokens].map(tok).join(', ')}</p>}
     </div>
     {email ? <>
       <div className="mt-prev__box"><h4>Subject</h4><p data-testid={`${idPrefix}-subject`}>{sub(c.subject) || <em>Empty</em>}</p></div>
       <div className="mt-prev__box"><h4>Rendered HTML</h4>
-        {c.html ? <iframe title="Rendered HTML email preview" sandbox="" referrerPolicy="no-referrer" srcDoc={srcDoc} className="mt-prev__frame" data-testid={`${idPrefix}-frame`} /> : <p><em>No HTML</em></p>}</div>
+        {frame}</div>
       <div className="mt-prev__box"><h4>Plain text</h4><pre data-testid={`${idPrefix}-text`}>{sub(c.text) || '(empty)'}</pre></div>
     </> : <div className="mt-prev__box"><h4>SMS</h4>
       <pre className="mt-prev__sms" data-testid={`${idPrefix}-sms`}>{smsText || '(empty)'}</pre>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import './messageTemplates.css';
 
-export default function MessageTemplateDrawer({ title, subtitle, onRequestClose, children }) {
+export default function MessageTemplateDrawer({ title, subtitle, actions, reader = false, onRequestClose, children }) {
   const ref = useRef(null);
   const closeRef = useRef(onRequestClose); closeRef.current = onRequestClose;
   useEffect(() => {
@@ -29,10 +29,10 @@ export default function MessageTemplateDrawer({ title, subtitle, onRequestClose,
       e.preventDefault(); focusEdge(e.shiftKey);
     }
   };
-  return <dialog ref={ref} className="mt-drawer" aria-labelledby="mt-drawer-h" onKeyDown={containTab} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={backdrop} data-testid="drawer-template">
+  return <dialog ref={ref} className={reader ? 'mt-drawer mt-drawer--reader' : 'mt-drawer'} aria-labelledby="mt-drawer-h" onKeyDown={containTab} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={backdrop} data-testid="drawer-template">
     <span tabIndex={0} data-focus-boundary className="mt-sr" onFocus={() => focusEdge(true)} aria-label="End of email dialog" />
     <header className="mt-drawer__head"><div><h2 id="mt-drawer-h">{title}</h2>{subtitle && <p className="mt-note">{subtitle}</p>}</div>
-      <button type="button" autoFocus className="admin-button admin-button--secondary mt-drawer__x" onClick={() => closeRef.current()} aria-label="Close drawer" data-testid="button-template-close"><X size={18} aria-hidden="true" /></button></header>
+      <div className="mt-drawer__actions">{actions}<button type="button" autoFocus className="admin-button admin-button--secondary mt-drawer__x" onClick={() => closeRef.current()} aria-label="Close drawer" data-testid="button-template-close"><X size={18} aria-hidden="true" /></button></div></header>
     <div className="mt mt-drawer__body">{children}</div>
     <span tabIndex={0} data-focus-boundary className="mt-sr" onFocus={() => focusEdge()} aria-label="Start of email dialog" />
   </dialog>;

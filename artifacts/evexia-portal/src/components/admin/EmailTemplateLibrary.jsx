@@ -14,7 +14,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
   const [editor, setEditor] = useState(null), [view, setView] = useState(null);
   const [busy, setBusy] = useState(false), [status, setStatus] = useState('');
   const [test, setTest] = useState(null);
-  const [q, setQ] = useState(''), [source, setSource] = useState('all'), [pane, setPane] = useState('preview');
+  const [q, setQ] = useState(''), [source, setSource] = useState('all');
   const alive = useRef(true), request = useRef(0), selection = useRef(0), locked = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; request.current += 1; selection.current += 1; }; }, []);
   const load = async () => {
@@ -39,7 +39,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
       if (!alive.current || n !== selection.current) return;
       onDirtyChange(false);
       if (editing) { setView(null); setEditor({ key: crypto.randomUUID(), draft: fresh }); }
-      else { setEditor(null); setView(fresh); setPane('preview'); }
+      else { setEditor(null); setView(fresh); }
     } catch (e) { if (alive.current && n === selection.current) setError(e.message); }
     finally { if (alive.current && n === selection.current) { locked.current = false; setBusy(false); onBusyChange(false); } }
   };
@@ -72,17 +72,14 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
           <button type="button" disabled={!mayTest || busy || loading || !!editor || !!test} onClick={() => setTest(t)}>Send test email</button>
         </div></li>)}</ul></>}
     {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.draft.id ? 'Edit' : 'New'} email template` : view.name}
-      subtitle={editor ? 'Changes are saved to the shared database. No email is sent by this editor.' : `Saved version ${view.version} · Event: ${EMAIL_EVENT_LABELS[view.eventKey] || 'Unassigned — not triggered'}`}>
+      subtitle={editor ? 'Changes are saved to the shared database. No email is sent by this editor.' : `Saved version ${view.version} · Event: ${EMAIL_EVENT_LABELS[view.eventKey] || 'Unassigned — not triggered'}`}
+      reader={!editor} actions={editor ? null : <><button type="button" className="admin-button" disabled={!can.edit || busy} onClick={() => select(view, true)} data-testid="button-drawer-edit-template">Edit</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={busy || !!test} onClick={() => setTest(view)}>Send test email</button></>}>
       {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} Your open draft or preview is unchanged.</div>}
       {editor ? <MessageTemplateEditor key={editor.key} draft={editor.draft} externalBusy={busy} events={snap?.record.events || []} onClose={close} onSaved={saved}
         onDirtyChange={onDirtyChange} onBusyChange={(b) => { locked.current = b; onBusyChange(b); }}
         onReopenLatest={(id) => select({ id }, true, true)} />
-        : <><div className="mt-row"><button type="button" className="admin-button" disabled={!can.edit || busy} onClick={() => select(view, true)} data-testid="button-drawer-edit-template">Edit</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={busy || !!test} onClick={() => setTest(view)}>Send test email</button></div>
-          <div className="mt-seg" role="group" aria-label="View"><button type="button" aria-pressed={pane === 'code'} onClick={() => setPane('code')}>Code</button><button type="button" aria-pressed={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button></div>
-          <div className="mt-split" data-pane={pane}><div className="mt-pane mt-pane--code mt-field"><label htmlFor="mt-ro-html">HTML source (read-only)</label>
-            <textarea id="mt-ro-html" className="mt-ro" readOnly value={view.content.html} data-testid="text-template-source" /></div>
-            <div className="mt-pane mt-pane--view"><MessageTemplatePreview channel="email" content={view.content} eventKey={view.eventKey} idPrefix="mtv" /></div></div></>}
+        : <MessageTemplatePreview key={view.id} reader channel="email" content={view.content} eventKey={view.eventKey} idPrefix="mtv" />}
     </MessageTemplateDrawer>}
     {test && <EmailTemplateTestDialog template={test} onClose={() => setTest(null)}
       onBusyChange={(value) => { locked.current = value; setBusy(value); onBusyChange(value); }} />}

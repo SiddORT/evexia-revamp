@@ -96,7 +96,7 @@ async function fixture(name, api) {
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
-  return [tree, ...nodes(tree.props?.children)];
+  return [tree, ...nodes(tree.props?.actions), ...nodes(tree.props?.children)];
 }
 const text = (tree) => Array.isArray(tree) ? tree.map(text).join('')
   : tree && typeof tree === 'object' ? text(tree.props?.children) : String(tree ?? '');
