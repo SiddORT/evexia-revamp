@@ -199,6 +199,8 @@ def test_booster_list_stop_reengagement_conversion_and_team_scope(client, monkey
     conversion_rows = {row["mrId"]: row for row in admin_report.json()["items"]}
     converted_manager = conversion_rows[str(manager_profile.id)]
     converted_direct = conversion_rows[str(direct_profile.id)]
+    assert converted_manager["mrCode"] == manager["employeeCode"]
+    assert converted_direct["mrCode"] == direct["employeeCode"]
     assert converted_manager["due"] == 1 and converted_manager["convertedDueMonth"] == 1
     assert converted_manager["convertedLater"] == 0 and converted_manager["stopped"] == 1
     assert converted_direct["due"] == 1 and converted_direct["convertedLater"] == 1

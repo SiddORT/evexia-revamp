@@ -626,7 +626,7 @@ def _conversion_rows(db, keys, scoped_mrs, start_month, end_month, search=""):
         due_count = item["due"]
         converted = item["convertedDueMonth"] + item["convertedLater"]
         results.append(dict(
-            **item, mrName=labels.get(owner, "Unavailable"),
+            **item, mrName=labels.get(owner, "Unavailable"), mrCode=codes.get(owner, ""),
             dueMonthPercent=round(item["convertedDueMonth"] * 100 / due_count, 1) if due_count else 0,
             overallPercent=round(converted * 100 / due_count, 1) if due_count else 0,
         ))
