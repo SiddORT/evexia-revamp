@@ -48,7 +48,7 @@ export default function AllergyTemplateSelector({ appointmentId, live, disabled,
     </label>
     {state.loading ? <p role="status" className="sch-meta">Loading saved templates…</p>
       : state.error ? <p className="sch-error" role="alert">{state.error} Continue with template-less entry{selected ? ' or the retained template' : ''}, or retry.</p>
-        : !state.total ? <p className="sch-note">No saved templates. Continue with template-less entry.</p>
+        : !state.total ? <p className="sch-note">No templates available. Continue with template-less entry.</p>
           : pages && <p className="sch-meta">Showing {Math.min(offset + 1, state.total)}–{Math.min(offset + 25, state.total)} of {state.total}.</p>}
     <div className="sch-actions atr-template-actions">
       {state.error && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled || state.loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-templates">Retry templates</button>}

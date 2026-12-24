@@ -119,12 +119,12 @@ export default function AllergenEditor({ id }) {
       const d = fromAllergen(a, names);
       setDraft(d); setBaseline(canonical(d)); setOutcome(null); setReview({ loading: false, data: null, error: '' });
       state.current = { ...state.current, dirty: false, outcome: null };
-      setNotice(a.photo ? `Saved revision ${a.revision}.` : `Saved revision ${a.revision}. Attach a photograph to make this entry usable in templates.`);
+      setNotice(a.photo ? `Saved revision ${a.revision}.` : `Saved revision ${a.revision}. Attach a photograph.`);
       if (!id) navigate(`${LIB}/${a.id}`);
     } catch (e) {
       if (!alive.current) return;
-      if (e?.status === 409) setOutcome({ kind: 'conflict', message: 'This entry changed since you opened it, so your save was not applied. Your form is kept. Load the latest revision to review before deciding.' });
-      else if (e?.ambiguous || !e?.status || e.status >= 500) setOutcome({ kind: 'unknown', message: `${e?.message || 'The save outcome is unknown.'} Your form is kept and locked. Load the latest revision to see whether it applied. Retrying sends the same body with the same revision check, so if the first attempt applied, the retry is rejected as changed rather than saving twice.` });
+      if (e?.status === 409) setOutcome({ kind: 'conflict', message: 'Entry changed since you opened it. Not saved; your edits are kept.' });
+      else if (e?.ambiguous || !e?.status || e.status >= 500) setOutcome({ kind: 'unknown', message: `${e?.message || 'The save outcome is unknown.'} Your edits are kept. Check the latest revision or retry; a retry cannot save twice.` });
       else { captured.current = null; setOutcome({ kind: 'error', message: e.message || 'Save failed.' }); }
     } finally { busy.current = false; if (alive.current) setSaving(false); }
   }
@@ -190,11 +190,11 @@ export default function AllergenEditor({ id }) {
       // Photo upload never changes names: keep any unsaved name edits, rebase the baseline to the server copy.
       setDraft((d) => ({ ...d, revision: a.revision, status: a.status, photo: a.photo, photos: a.photos }));
       setBaseline(canonical(fromAllergen(a, {})));
-      setNotice(`Photograph verified and attached as revision ${a.revision}.`);
+      setNotice(`Photograph attached (revision ${a.revision}).`);
     } catch (e) {
       if (!alive.current) return;
-      setPhotoError(e?.status === 409 ? 'This entry changed since you opened it. The photograph was not attached. Load the latest revision to review first.'
-        : e?.ambiguous ? `${e.message} Load the latest revision to check whether it was attached.` : (e.message || 'Upload failed. The previous photograph is unchanged.'));
+      setPhotoError(e?.status === 409 ? 'Entry changed. Photograph not attached; load the latest revision first.'
+        : e?.ambiguous ? `${e.message} Check the latest revision.` : (e.message || 'Upload failed. The previous photograph is unchanged.'));
       if (e?.status === 409 || e?.ambiguous) setOutcome((o) => o || { kind: 'conflict', message: 'The attachment outcome needs review. Your form is kept.' });
     } finally { uploadingRef.current = false; if (alive.current) setUploading(false); }
   }
@@ -220,7 +220,6 @@ export default function AllergenEditor({ id }) {
         <div className="stg-head">
           <div>
             <h1>{draft.revision ? 'Edit Library Entry' : 'Add Library Entry'}</h1>
-            <p>Review printed names in each language and attach one verified photograph. Only explicitly saved revisions enter the library.</p>
             <span className="stg-meta" data-testid="text-allergen-revision">{draft.revision ? `Revision ${draft.revision}` : 'Not saved yet'}{dirty ? ' · Unsaved changes' : ''}</span>
           </div>
           <div className="stg-actions">
@@ -232,7 +231,7 @@ export default function AllergenEditor({ id }) {
         {notice && <div className="admin-feedback" role="status" data-testid="status-allergen-notice">{notice}</div>}
         {draft.status === 'inactive' && <div className="stg-banner stg-banner--warn" role="status">
           <strong>Inactive library entry</strong>
-          <span>Editing names or attaching a photograph keeps this entry inactive. Activate it from the library to allow new template selections. Saved templates and PDFs are unchanged.</span>
+          <span>Activate it from the library to use it in new templates.</span>
         </div>}
         {labels.error && (
           <div className="stg-banner stg-banner--error" role="alert" data-testid="status-language-labels-error">
@@ -242,7 +241,7 @@ export default function AllergenEditor({ id }) {
         )}
         {draft.revision > 0 && (!draft.photo || !draft.rows.some((r) => r.text.trim())) && (
           <div className="stg-banner stg-banner--warn" role="status" data-testid="status-allergen-incomplete">
-            <strong>Incomplete entry</strong><span>{[!draft.rows.some((r) => r.text.trim()) && 'No printed names', !draft.photo && 'no verified photograph'].filter(Boolean).join('; ')}. Templates cannot use this entry until it is complete.</span>
+            <strong>Incomplete entry</strong><span>{[!draft.rows.some((r) => r.text.trim()) && 'No printed names', !draft.photo && 'No photograph'].filter(Boolean).join('; ')}</span>
           </div>
         )}
         {outcome && (
@@ -276,50 +275,31 @@ export default function AllergenEditor({ id }) {
           </div>
         )}
 
-        <div className="stg-entry-overview">
         <section className="stg-section">
-          <header><h2>Entry details</h2><span className="stg-meta">Internal search label</span></header>
-          <div className="stg-section__body">
-            <label className="stg-field">Library name
-              <input value={draft.name} maxLength={LIMITS.name} disabled={frozen} aria-invalid={!!shown('name') || undefined} aria-describedby={shown('name') ? 'stg-a-name-error' : undefined}
-                onChange={(e) => patch((d) => ({ ...d, name: e.target.value }))} data-testid="input-allergen-name" />
-              {shown('name') && <span id="stg-a-name-error" className="stg-err">{shown('name')}</span>}
-              <span className="stg-meta">For library search only. Not printed and never sent for translation.</span>
-            </label>
-          </div>
-        </section>
-
-        <section className="stg-section">
-          <header><h2>Photograph</h2><span className="stg-meta">{draft.photos.length ? `${draft.photos.length} verified upload${draft.photos.length === 1 ? '' : 's'} on record` : 'None yet'}</span></header>
-          <div className="stg-section__body stg-entry-photo">
-            <PhotoFrame photo={photo} alt={`${draft.name || 'Entry'} photograph`} testId="img-allergen-photo" empty={draft.revision ? 'No photograph attached' : 'Save the entry first'} />
-            <div className="stg-entry-photo__controls">
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" tabIndex={-1} aria-hidden="true" hidden
-              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
-            <div className="stg-actions">
+          <div className="stg-section__body stg-entry-overview">
+            <div className="stg-entry-fields">
+              <label className="stg-field">Library name
+                <input value={draft.name} maxLength={LIMITS.name} disabled={frozen} aria-invalid={!!shown('name') || undefined} aria-describedby={shown('name') ? 'stg-a-name-error' : undefined}
+                  onChange={(e) => patch((d) => ({ ...d, name: e.target.value }))} data-testid="input-allergen-name" />
+                {shown('name') && <span id="stg-a-name-error" className="stg-err">{shown('name')}</span>}
+              </label>
+              <ZonePicker index="entry" value={draft.zones} label="Zones" max={MAX_ZONES} disabled={frozen} invalid={!!shown('zones')}
+                onChange={(zones) => patch((d) => ({ ...d, zones: zones.slice(0, MAX_ZONES) }))} />
+              {shown('zones') && <span className="stg-err" role="alert">{shown('zones')}</span>}
+            </div>
+            <div className="stg-entry-photo">
+              <PhotoFrame photo={photo} alt={`${draft.name || 'Entry'} photograph`} testId="img-allergen-photo" empty={draft.revision ? 'No photograph' : 'Save first'} />
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" tabIndex={-1} aria-hidden="true" hidden
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
               <button type="button" className="admin-button admin-button--secondary" disabled={!draft.revision || frozen || outcome?.kind === 'conflict'} onClick={() => fileRef.current?.click()}
-                aria-invalid={!!photoError || undefined} data-testid="button-upload-allergen-photo">{uploading ? 'Uploading…' : draft.photo ? 'Replace photograph' : 'Attach photograph'}</button>
+                aria-invalid={!!photoError || undefined} data-testid="button-upload-allergen-photo">{uploading ? 'Uploading…' : draft.photo ? 'Replace photo' : 'Attach photo'}</button>
+              {photoError && <span className="stg-err" role="alert">{photoError}</span>}
             </div>
-            <span className="stg-meta">{draft.revision ? 'Attaching creates a new revision immediately. Templates keep their saved photograph until a row is refreshed.' : 'Photographs attach to a saved entry; save the names first.'}</span>
-            {uploading && <span className="stg-meta" role="status">Previous photograph kept until the new one is verified.</span>}
-            {photoError && <span className="stg-err" role="alert">{photoError}</span>}
-            </div>
-          </div>
-        </section>
-        </div>
-
-        <section className="stg-section">
-          <header><h2>Zones</h2><span className="stg-meta">{draft.zones.length} of up to {MAX_ZONES} · optional · saved with the revision</span></header>
-          <div className="stg-section__body">
-            <ZonePicker index="entry" value={draft.zones} label="Assigned zones" max={MAX_ZONES} disabled={frozen} invalid={!!shown('zones')}
-              onChange={(zones) => patch((d) => ({ ...d, zones: zones.slice(0, MAX_ZONES) }))} />
-            {shown('zones') && <span className="stg-err" role="alert">{shown('zones')}</span>}
-            <span className="stg-meta">Choose from Zone Master. Retired zones already saved on this entry stay until you remove them; only active zones can be added.</span>
           </div>
         </section>
 
         <section className="stg-section">
-          <header><h2>Printed names</h2><span className="stg-meta">{draft.rows.length} of up to {MAX_LANGUAGES} languages · review before saving</span></header>
+          <header><h2>Printed names</h2></header>
           <div className="stg-section__body">
             <NameSuggestions draft={draft} blocked={blocked} onAccept={(languageId, text) => {
               if (busy.current || uploadingRef.current || captured.current || state.current.outcome?.kind === 'conflict') return;
@@ -328,7 +308,7 @@ export default function AllergenEditor({ id }) {
             <div className="stg-name-grid">
             {draft.rows.map((r) => (
               <div key={r.id} className="stg-lang-row" data-testid={`row-allergen-lang-${r.id}`}>
-                <label className="stg-field">{r.name || (labels.loading ? 'Loading language…' : 'Language label unavailable')}{r.name.normalize('NFKC').trim().toLowerCase() === 'english' ? ' · Printed translation source' : ' · Printed name'}
+                <label className="stg-field">{r.name || (labels.loading ? 'Loading language…' : 'Language label unavailable')}
                   <textarea maxLength={LIMITS.text} disabled={frozen} value={r.text} aria-invalid={!!shown(r.id) || undefined} aria-describedby={shown(r.id) ? `stg-a-err-${r.id}` : undefined}
                     onChange={(e) => patch((d) => ({ ...d, rows: d.rows.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)) }))} data-testid={`input-allergen-text-${r.id}`} />
                   {shown(r.id) && <span id={`stg-a-err-${r.id}`} className="stg-err">{shown(r.id)}</span>}

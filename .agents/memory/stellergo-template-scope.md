@@ -138,8 +138,8 @@ implicitly authorize migrations or background processing. Keep Retry within
 the mounted editor so recovery need not discard an unsaved draft.
 
 Reusable library entries may belong to multiple Zone Master zones. Empty
-assignments mean unassigned, not all-zone membership. Zones are organization
-metadata only, not template selection rules or access grants. Text-only
+assignments mean unassigned, not all-zone membership. Library entry zones are
+organization metadata only, not access grants. Text-only
 CSV/XLSX transfers are create-only, reviewed and explicitly confirmed; they
 must never overwrite saved entries or transfer photographs/locations.
 
@@ -150,3 +150,16 @@ picker changes, historical rewrites and shared activation.
 **How to apply:** Retain retired saved references without permitting new retired
 assignments. Keep missing-photo completeness honest and preserve durable
 confirmation evidence across later edits.
+
+The user later replaced the "zones are metadata only" rule for **template
+visibility only**: each template is All zones, selected zones or Hidden, matched
+to the appointment Doctor's saved zone on confirmed appointments. Templates with
+no saved choice stay All zones. A template retained in a saved result stays
+readable after its visibility changes.
+
+**Why:** The user asked to control which zone's MRs and Doctors see a template.
+
+**How to apply:** Keep visibility outside the immutable template versions (no
+new version or PDF), never infer a zone for a Doctor without one, and do not
+extend access through library-entry zones. Picker Select all is limited to the
+current zone and search.

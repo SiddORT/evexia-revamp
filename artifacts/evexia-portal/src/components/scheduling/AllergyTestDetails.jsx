@@ -142,6 +142,7 @@ function ParticipantDetails({ role, id, view }) {
   useEffect(() => { if (live && !data) void load(); }, [live, data, load]);
   useEffect(() => {
     if (!live || !data || data.results_available === false) return undefined;
+    if (data.appointment.status !== 'confirmed') { setReadyTemplates([]); setSelectedTemplateKey(''); return undefined; }
     const ac = new AbortController();
     (async () => {
       try {
@@ -171,7 +172,7 @@ function ParticipantDetails({ role, id, view }) {
       }
     })();
     return () => ac.abort();
-  }, [live, data?.appointment?.id, data?.results_available, id]);
+  }, [live, data?.appointment?.id, data?.appointment?.status, data?.results_available, id]);
   useEffect(() => () => { ctrl.current?.abort(); templateController.current?.abort(); gen.current++; if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
   // Actor changed: drop the object URL and any held data immediately.
   useEffect(() => {

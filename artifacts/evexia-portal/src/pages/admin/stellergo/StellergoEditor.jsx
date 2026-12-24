@@ -8,12 +8,15 @@ import { allergenEligible, getAllergen, getTemplate, itemLabel, listLanguageChoi
 import AllergenPicker from './AllergenPicker.jsx';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import PhotoCell from './PhotoCell.jsx';
+import { VisibilityDialog, VisibilityFields, visibilityComplete, visibilityLabel } from './Visibility.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import { BASE, LIMITS, SavedSummary, codepoints, stamp } from './shared.jsx';
 import { businessTextErrors } from '../../../services/masterValidation.js';
 
-const blankDraft = () => ({ id: crypto.randomUUID(), version: 0, name: '', heading: '', languages: [null, null, null], items: [] });
-const fromSaved = (t) => ({ id: t.id, version: t.version, name: t.name, heading: t.heading,
+const blankDraft = () => ({ id: crypto.randomUUID(), version: 0, name: '', heading: '', languages: [null, null, null], items: [], visibility: { mode: '', zones: [] } });
+const ROWS = 10;
+const NO_VISIBILITY = 'Choose who can see this template.';
+const fromSaved = (t) => ({ visibility: t.visibility, id: t.id, version: t.version, name: t.name, heading: t.heading,
   created_at: t.created_at, updated_at: t.updated_at,
   created_by_name: t.created_by_name, updated_by_name: t.updated_by_name,
   languages: t.languages.map((l) => ({ id: l.id, name: l.name })),
@@ -22,7 +25,9 @@ const fromSaved = (t) => ({ id: t.id, version: t.version, name: t.name, heading:
 const fromLibrary = (a) => ({ id: a.id, revision: a.revision, name: a.name, texts: { ...a.texts }, photo_id: a.photo?.id || null, source: 'library' });
 // Dirty comparison uses only what would be saved: selected entries and their revisions.
 const canonical = (d) => JSON.stringify({ n: d.name, h: d.heading, l: d.languages.map((l) => l?.id || null),
-  i: d.items.map((i) => [i.id, i.revision]) });
+  i: d.items.map((i) => [i.id, i.revision]),
+  // Saved templates change visibility separately, never through a version save.
+  v: d.version || !d.visibility.mode ? null : [d.visibility.mode, d.visibility.zones.map((z) => z.id).sort()] });
 
 function cellErrors(draft) {
   const e = businessTextErrors(draft, ['name', 'heading']);
@@ -30,6 +35,7 @@ function cellErrors(draft) {
   else if (codepoints(draft.name) > LIMITS.name) e.name = `Use at most ${LIMITS.name} characters.`;
   if (!draft.heading.trim()) e.heading = 'Enter the printed heading.';
   else if (codepoints(draft.heading) > LIMITS.heading) e.heading = `Use at most ${LIMITS.heading} characters.`;
+  if (!draft.version && !visibilityComplete(draft.visibility)) e.visibility = NO_VISIBILITY;
   draft.languages.forEach((l, i) => { if (!l?.id) e[`lang:${i}`] = 'Choose a language.'; });
   draft.items.forEach((row) => {
     draft.languages.forEach((l) => {
@@ -63,6 +69,8 @@ export default function StellergoEditor({ id }) {
   const [leave, setLeave] = useState(null);
   const [notice, setNotice] = useState('');
   const [catalogue, setCatalogue] = useState(null);
+  const [rowPage, setRowPage] = useState(0);
+  const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [dragLang, setDragLang] = useState({ from: null, over: null });
   const [dragRow, setDragRow] = useState({ from: null, over: null });
   const dragLangFrom = useRef(null);
@@ -130,6 +138,7 @@ export default function StellergoEditor({ id }) {
     draft.items.forEach((row, n) => draft.languages.forEach((l) => {
       if (l?.id && codepoints(row.texts[l.id]) > LIMITS.text) over.push(`Row ${n + 1}: ${l.name} library text exceeds ${LIMITS.text} characters.`);
     }));
+    if (!draft.version && !visibilityComplete(draft.visibility)) over.push(NO_VISIBILITY);
     return [...templateErrors(draft), ...over];
   }, [draft]);
   const { timestamp } = useAdminDateFormatters();
@@ -151,12 +160,17 @@ export default function StellergoEditor({ id }) {
     items.splice(to, 0, moved);
     return { ...d, items };
   });
+  const showRow = (index) => setRowPage(Math.floor(index / ROWS));
+  // Typed positions reach any page; the view follows the moved row.
+  const moveTo = (from, input) => {
+    const to = Math.min(Math.max(Math.trunc(Number(input.value)) || from + 1, 1), draftRef.current.items.length) - 1;
+    input.value = String(from + 1);
+    if (to === from || frozenRef.current) return;
+    reorderItem(from, to);
+    showRow(to);
+  };
   const clearLangDrag = () => { dragLangFrom.current = null; setDragLang({ from: null, over: null }); };
   const clearRowDrag = () => { dragRowFrom.current = null; setDragRow({ from: null, over: null }); };
-  const addAllergen = (a) => {
-    if (!allergenEligible(a)) { setNotice('This entry is inactive or incomplete. Review the library; nothing was added.'); return; }
-    patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
-  };
   function addAllergens(entries) {
     if (!alive.current || frozenRef.current || busy.current) {
       return { error: 'The editor is locked. Nothing was added.' };
@@ -175,6 +189,7 @@ export default function StellergoEditor({ id }) {
       return { error: `The template allows 200 items. ${additions.length} selected entries need space, but only ${200 - current.items.length} spaces remain. Nothing was added; reduce your selection.` };
     }
     setDraft({ ...current, items: [...current.items, ...additions.map(fromLibrary)] });
+    if (additions.length) showRow(current.items.length);
     setNotice(`${additions.length} library ${additions.length === 1 ? 'entry added' : 'entries added'} to the unsaved draft. Save the template explicitly to keep these changes.`);
     return { added: additions.length };
   }
@@ -219,12 +234,16 @@ export default function StellergoEditor({ id }) {
       if (!alive.current) return;
       setSaving(false);
       if (e?.status === 409) {
+        const failedRow = /^Row (\d+)/.exec(e.message || '');
+        if (failedRow) showRow(Number(failedRow[1]) - 1);
         setOutcome({ kind: 'conflict', message: `${e.message ? `${e.message} ` : ''}This save was not applied and your draft is kept. Either a newer template version exists or a selected library entry changed. Open the saved snapshot to compare, or refresh the affected rows below and review them before saving again.` });
       } else if (e?.ambiguous || !e?.status || e.status >= 500) {
         setOutcome({ kind: 'unknown', message: `${e?.message || 'The save outcome is unknown.'} Your draft is kept and locked. Retry the original save; it reuses the same request and cannot create a duplicate version.` });
       } else {
         // Definite rejection: nothing was saved, so the next save gets a fresh request.
         captured.current = null;
+        const invalidRow = /^Row (\d+)/.exec(e.message || '');
+        if (invalidRow) showRow(Number(invalidRow[1]) - 1);
         setOutcome({ kind: 'error', message: e.message || 'Save failed.' });
       }
     }
@@ -235,6 +254,8 @@ export default function StellergoEditor({ id }) {
     setShowErrors(true);
     if (summary.length || Object.keys(errs).length) {
       setNotice('Complete every highlighted field before saving.');
+      const invalid = draft.items.findIndex((row) => Object.keys(errs).some((key) => key.startsWith(`${row.id}:`)));
+      if (invalid >= 0) showRow(invalid);
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
@@ -273,6 +294,7 @@ export default function StellergoEditor({ id }) {
     captured.current = null;
     setDraft((d) => ({
       ...d,
+      visibility: t.visibility,
       version: t.version,
       created_at: t.created_at,
       updated_at: t.updated_at,
@@ -299,6 +321,9 @@ export default function StellergoEditor({ id }) {
     </div></AdminLayout>;
   }
 
+  const pages = Math.max(1, Math.ceil(draft.items.length / ROWS));
+  const page = Math.min(rowPage, pages - 1);
+  const first = page * ROWS;
   const takenIds = draft.languages.map((l) => l?.id).filter(Boolean);
   const blocked = frozen || anyPending || outcome?.kind === 'unknown' || outcome?.kind === 'conflict';
   return (
@@ -374,6 +399,22 @@ export default function StellergoEditor({ id }) {
         </section>
 
         <section className="stg-section">
+          <header><h2>Visibility</h2></header>
+          <div className="stg-section__body">
+            {draft.version ? (
+              <div className="stg-actions">
+                <span data-testid="text-visibility">{visibilityLabel(draft.visibility)}</span>
+                <button type="button" className="admin-button admin-button--secondary" disabled={frozen} onClick={() => setVisibilityOpen(true)} data-testid="button-change-visibility">Change visibility</button>
+              </div>
+            ) : (
+              <VisibilityFields id="new-visibility" value={draft.visibility} disabled={frozen} invalid={!!shown('visibility')}
+                onChange={(visibility) => patch((d) => ({ ...d, visibility }))} />
+            )}
+            {shown('visibility') && <span className="stg-err" role="alert">{shown('visibility')}</span>}
+          </div>
+        </section>
+
+        <section className="stg-section">
           <header><h2>Languages</h2><span className="stg-meta">Exactly three, in column order. Drag to reorder. Text is never translated automatically.</span></header>
           <div className="stg-section__body">
             <div className="stg-slots" onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragLang((s) => (s.over === null ? s : { ...s, over: null })); }}>
@@ -444,7 +485,8 @@ export default function StellergoEditor({ id }) {
                 <th scope="col">Photo</th><th scope="col">Library revision</th><th scope="col"><span className="sr-only">Row controls</span></th>
               </tr></thead>
               <tbody onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragRow((s) => (s.over === null ? s : { ...s, over: null })); }}>
-                {draft.items.map((row, index) => {
+                {draft.items.slice(first, first + ROWS).map((row, pageIndex) => {
+                  const index = first + pageIndex;
                   const isNew = !savedIds.has(row.id);
                   const label = itemLabel(row, draft.languages);
                   const canDragRow = !frozen && draft.items.length > 1;
@@ -492,7 +534,13 @@ export default function StellergoEditor({ id }) {
                           >
                             <GripVertical size={15} aria-hidden="true" />
                           </span>
-                          <span>{index + 1}</span>
+                          <input key={`${row.id}-${index}`} className="stg-position" type="number" min={1} max={draft.items.length} defaultValue={index + 1}
+                            disabled={frozen} aria-label={`Position of row ${index + 1}; type a new position and press Enter`} data-testid={`input-position-${row.id}`}
+                            onBlur={(e) => moveTo(index, e.target)} onKeyDown={(e) => {
+                              if (e.key !== 'Enter') return;
+                              e.preventDefault(); moveTo(index, e.target);
+                              requestAnimationFrame(() => document.querySelector(`[data-testid="input-position-${row.id}"]`)?.focus());
+                            }} />
                         </span>
                       </td>
                       {draft.languages.map((l, i) => (
@@ -528,23 +576,29 @@ export default function StellergoEditor({ id }) {
                   );
                 })}
                 {!draft.items.length && <tr><td colSpan={7}><div className="admin-empty" style={{ padding: 20 }}>
-                  <strong>No test items yet</strong><p>Add allergens from the library. Each entry needs at least one authored name in the library and a verified photograph. Names may be missing from any or all three chosen columns; those cells save and print blank.</p>
+                  <strong>No test items yet</strong><p>Add allergens from the library.</p>
                 </div></td></tr>}
               </tbody>
             </table>
           </div>
           <div className="stg-pager">
-            <span className="stg-meta">Text and photographs are edited once in the library. Saved rows stay in place and can be reordered; only rows added in this session can be removed.</span>
+            <span className="stg-meta" data-testid="text-rows-range">{draft.items.length ? `${first + 1}–${Math.min(first + ROWS, draft.items.length)} of ${draft.items.length}` : ''}</span>
             <span className="stg-actions">
-              <Link href={`${BASE}/allergens`} className="admin-button admin-button--secondary" data-testid="link-open-library"><BookOpen size={15} aria-hidden="true" /> Library</Link>
+              <button type="button" className="admin-button admin-button--secondary" disabled={page === 0} onClick={() => setRowPage(page - 1)} data-testid="button-rows-prev">Previous</button>
+              <button type="button" className="admin-button admin-button--secondary" disabled={page >= pages - 1} onClick={() => setRowPage(page + 1)} data-testid="button-rows-next">Next</button>
             </span>
           </div>
           <div className="stg-section__body">
-            <AllergenPicker selectedIds={draft.items.map((r) => r.id)} languages={draft.languages} onAdd={addAllergen} onAddSelected={addAllergens} disabled={frozen} full={draft.items.length >= 200} />
+            <div className="stg-actions">
+              <AllergenPicker selectedIds={draft.items.map((r) => r.id)} languages={draft.languages} onAddSelected={addAllergens} disabled={frozen} full={draft.items.length >= 200} />
+              <Link href={`${BASE}/allergens`} className="admin-button admin-button--secondary" data-testid="link-open-library"><BookOpen size={15} aria-hidden="true" /> Library</Link>
+            </div>
           </div>
         </section>
         {draft.version > 0 && stamp(draft, timestamp) && <span className="stg-meta">{stamp(draft, timestamp)}</span>}
       </div>
+      {visibilityOpen && <VisibilityDialog template={draft} onClose={() => setVisibilityOpen(false)}
+        onSaved={(visibility) => { setDraft((d) => ({ ...d, visibility })); setVisibilityOpen(false); setNotice('Visibility saved.'); }} />}
       {leave && <ConfirmationDialog title="Discard unsaved template changes?" description="Your unsaved edits to this template will be lost. Saved versions are not affected." actionLabel="Discard and leave" destructive
         returnFocusRef={saveRef} onClose={() => setLeave(null)} onConfirm={() => { const t = leave; setLeave(null); state.current = { ...state.current, dirty: false, outcome: null }; setBaseline(canonical(draft)); setOutcome(null); continueNavigation(t, navigate); }} />}
     </AdminLayout>

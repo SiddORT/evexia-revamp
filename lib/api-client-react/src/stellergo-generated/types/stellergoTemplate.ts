@@ -8,10 +8,12 @@
 import type { StellergoLanguage } from './stellergoLanguage';
 import type { StellergoPdfState } from './stellergoPdfState';
 import type { StellergoSnapshotItem } from './stellergoSnapshotItem';
+import type { StellergoVisibility } from './stellergoVisibility';
 
 export interface StellergoTemplate {
   created_at: string;
   created_by: string;
+  created_by_name?: string | null;
   heading: string;
   id: string;
   items: StellergoSnapshotItem[];
@@ -21,5 +23,7 @@ export interface StellergoTemplate {
   source_digest: string;
   updated_at: string;
   updated_by: string;
+  updated_by_name?: string | null;
   version: number;
+  visibility: StellergoVisibility;
 }

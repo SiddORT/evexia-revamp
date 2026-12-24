@@ -26,19 +26,9 @@ export const saveStellergoTemplateBodyLanguageIdsMin = 3;
 export const saveStellergoTemplateBodyLanguageIdsMax = 3;
 export const saveStellergoTemplateBodyNameMax = 160;
 export const saveStellergoTemplateBodyNameRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const saveStellergoTemplateBodyVisibilityOneZoneIdsMax = 100;
 export const saveStellergoTemplateResponseItemsItemTextsMaxOne = 240;
 export const saveStellergoTemplateResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const stellergoLanguagesQueryQueryDefault = ``;
-export const stellergoLanguagesQueryQueryMax = 200;
-export const stellergoLanguagesQueryLimitDefault = 25;
-export const stellergoLanguagesQueryLimitMax = 100;
-export const stellergoLanguagesQueryOffsetDefault = 0;
-export const stellergoLanguagesQueryOffsetMin = 0;
-export const stellergoLanguagesQueryOffsetMax = 1000000;
-export const getStellergoTemplateQueryVersionOneMax = 2147483647;
-export const getStellergoTemplateResponseItemsItemTextsMaxOne = 240;
-export const getStellergoTemplateResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const getStellergoPhotoQueryVersionOneMax = 2147483647;
 export const listStellergoAllergensQueryQueryDefault = ``;
 export const listStellergoAllergensQueryQueryMax = 200;
 export const listStellergoAllergensQueryLimitDefault = 25;
@@ -56,40 +46,6 @@ export const saveStellergoAllergenBodyTextsMaxOne = 240;
 export const saveStellergoAllergenBodyTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
 export const saveStellergoAllergenBodyZoneIdsOneMax = 100;
 export const saveStellergoAllergenResponseStatusDefault = `active`;
-export const getStellergoAllergenResponseStatusDefault = `active`;
-export const uploadStellergoAllergenPhotoQueryExpectedRevisionMax = 2147483647;
-export const uploadStellergoAllergenPhotoQueryFilenameMax = 200;
-export const uploadStellergoAllergenPhotoResponseStatusDefault = `active`;
-export const getStellergoPdfPathVersionMax = 2147483647;
-export const persistStellergoPdfPathVersionMax = 2147483647;
-export const persistStellergoPdfQuerySourceDigestRegExp = new RegExp('^[0-9a-f]{64}$');
-export const persistStellergoPdfQueryRendererRegExp = new RegExp('^stellergo-a4-v1$');
-export const persistStellergoPdfResponseItemsItemTextsMaxOne = 240;
-export const persistStellergoPdfResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const failStellergoPdfPathVersionMax = 2147483647;
-export const failStellergoPdfBodyReasonRegExp = new RegExp('^render_failed$');
-export const failStellergoPdfBodySourceDigestRegExp = new RegExp('^[0-9a-f]{64}$');
-export const failStellergoPdfResponseItemsItemTextsMaxOne = 240;
-export const failStellergoPdfResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const stellergoLanguageLabelsQueryIdsMin = 36;
-export const stellergoLanguageLabelsQueryIdsMax = 3699;
-export const suggestStellergoNamesBodyEnglishMax = 240;
-export const suggestStellergoNamesBodyEnglishRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const suggestStellergoNamesBodyTargetLanguageIdsMax = 10;
-export const suggestStellergoNamesResponseSuggestionsItemTextMax = 240;
-export const suggestStellergoNamesResponseSuggestionsItemTextRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
-export const suggestStellergoNamesResponseSuggestionsMax = 10;
-export const stellergoLibraryLanguagesQueryQueryDefault = ``;
-export const stellergoLibraryLanguagesQueryQueryMax = 200;
-export const stellergoLibraryLanguagesQueryLimitDefault = 25;
-export const stellergoLibraryLanguagesQueryLimitMax = 100;
-export const stellergoLibraryLanguagesQueryOffsetDefault = 0;
-export const stellergoLibraryLanguagesQueryOffsetMin = 0;
-export const stellergoLibraryLanguagesQueryOffsetMax = 1000000;
-export const setStellergoAllergenStatusBodyExpectedRevisionMax = 2147483646;
-export const setStellergoAllergenStatusResponseStatusDefault = `active`;
-export const stellergoSeedStepBodyFingerprintRegExp = new RegExp('^[0-9a-f]{64}$');
-export const stellergoSeedStepBodyNumberMax = 200;
 export const exportStellergoLibraryQueryQueryDefault = ``;
 export const exportStellergoLibraryQueryQueryMax = 200;
 export const exportStellergoLibraryQueryStatusDefault = `all`;
@@ -113,6 +69,15 @@ export const reviewStellergoLibraryImportResponseRowsMax = 1000;
 export const reviewStellergoLibraryImportResponseValidMin = 0;
 export const reviewStellergoLibraryImportResponseValidMax = 1000;
 export const stellergoLibrarySampleQueryFormatDefault = `csv`;
+export const stellergoLibraryLanguagesQueryQueryDefault = ``;
+export const stellergoLibraryLanguagesQueryQueryMax = 200;
+export const stellergoLibraryLanguagesQueryLimitDefault = 25;
+export const stellergoLibraryLanguagesQueryLimitMax = 100;
+export const stellergoLibraryLanguagesQueryOffsetDefault = 0;
+export const stellergoLibraryLanguagesQueryOffsetMin = 0;
+export const stellergoLibraryLanguagesQueryOffsetMax = 1000000;
+export const stellergoSeedStepBodyFingerprintRegExp = new RegExp('^[0-9a-f]{64}$');
+export const stellergoSeedStepBodyNumberMax = 200;
 export const stellergoLibraryZonesQueryQueryDefault = ``;
 export const stellergoLibraryZonesQueryQueryMax = 200;
 export const stellergoLibraryZonesQueryLimitDefault = 25;
@@ -120,6 +85,27 @@ export const stellergoLibraryZonesQueryLimitMax = 100;
 export const stellergoLibraryZonesQueryOffsetDefault = 0;
 export const stellergoLibraryZonesQueryOffsetMin = 0;
 export const stellergoLibraryZonesQueryOffsetMax = 1000000;
+export const getStellergoAllergenResponseStatusDefault = `active`;
+export const uploadStellergoAllergenPhotoQueryExpectedRevisionMax = 2147483647;
+export const uploadStellergoAllergenPhotoQueryFilenameMax = 200;
+export const uploadStellergoAllergenPhotoResponseStatusDefault = `active`;
+export const setStellergoAllergenStatusBodyExpectedRevisionMax = 2147483646;
+export const setStellergoAllergenStatusResponseStatusDefault = `active`;
+export const stellergoLanguagesQueryQueryDefault = ``;
+export const stellergoLanguagesQueryQueryMax = 200;
+export const stellergoLanguagesQueryLimitDefault = 25;
+export const stellergoLanguagesQueryLimitMax = 100;
+export const stellergoLanguagesQueryOffsetDefault = 0;
+export const stellergoLanguagesQueryOffsetMin = 0;
+export const stellergoLanguagesQueryOffsetMax = 1000000;
+export const stellergoLanguageLabelsQueryIdsMin = 36;
+export const stellergoLanguageLabelsQueryIdsMax = 3699;
+export const suggestStellergoNamesBodyEnglishMax = 240;
+export const suggestStellergoNamesBodyEnglishRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const suggestStellergoNamesBodyTargetLanguageIdsMax = 10;
+export const suggestStellergoNamesResponseSuggestionsItemTextMax = 240;
+export const suggestStellergoNamesResponseSuggestionsItemTextRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const suggestStellergoNamesResponseSuggestionsMax = 10;
 export const stellergoZoneChoicesQueryQueryDefault = ``;
 export const stellergoZoneChoicesQueryQueryMax = 200;
 export const stellergoZoneChoicesQueryLimitDefault = 25;
@@ -127,6 +113,22 @@ export const stellergoZoneChoicesQueryLimitMax = 100;
 export const stellergoZoneChoicesQueryOffsetDefault = 0;
 export const stellergoZoneChoicesQueryOffsetMin = 0;
 export const stellergoZoneChoicesQueryOffsetMax = 1000000;
+export const getStellergoTemplateQueryVersionOneMax = 2147483647;
+export const getStellergoTemplateResponseItemsItemTextsMaxOne = 240;
+export const getStellergoTemplateResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const getStellergoPhotoQueryVersionOneMax = 2147483647;
+export const getStellergoPdfPathVersionMax = 2147483647;
+export const persistStellergoPdfPathVersionMax = 2147483647;
+export const persistStellergoPdfQuerySourceDigestRegExp = new RegExp('^[0-9a-f]{64}$');
+export const persistStellergoPdfQueryRendererRegExp = new RegExp('^stellergo-a4-v1$');
+export const persistStellergoPdfResponseItemsItemTextsMaxOne = 240;
+export const persistStellergoPdfResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const failStellergoPdfPathVersionMax = 2147483647;
+export const failStellergoPdfBodyReasonRegExp = new RegExp('^render_failed$');
+export const failStellergoPdfBodySourceDigestRegExp = new RegExp('^[0-9a-f]{64}$');
+export const failStellergoPdfResponseItemsItemTextsMaxOne = 240;
+export const failStellergoPdfResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const setStellergoTemplateVisibilityBodyZoneIdsMax = 100;
 
 
 /**
@@ -156,6 +158,7 @@ export const ListStellergoTemplatesResponse = zod.object({
   "items": zod.array(zod.object({
   "created_at": zod.string(),
   "created_by": zod.string().uuid(),
+  "created_by_name": zod.union([zod.string(),zod.null()]).optional(),
   "heading": zod.string(),
   "id": zod.string().uuid(),
   "items": zod.array(zod.object({
@@ -191,7 +194,17 @@ export const ListStellergoTemplatesResponse = zod.object({
   "source_digest": zod.string(),
   "updated_at": zod.string(),
   "updated_by": zod.string().uuid(),
-  "version": zod.number().int()
+  "updated_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "version": zod.number().int(),
+  "visibility": zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
 })),
   "limit": zod.number().int(),
   "offset": zod.number().int(),
@@ -202,6 +215,8 @@ export const ListStellergoTemplatesResponse = zod.object({
 /**
  * @summary Save
  */
+
+
 
 
 
@@ -240,7 +255,11 @@ export const SaveStellergoTemplateBody = zod.object({
 })])).min(1).max(saveStellergoTemplateBodyItemsMax),
   "language_ids": zod.array(zod.string().uuid()).min(saveStellergoTemplateBodyLanguageIdsMin).max(saveStellergoTemplateBodyLanguageIdsMax),
   "name": zod.string().min(1).max(saveStellergoTemplateBodyNameMax).regex(saveStellergoTemplateBodyNameRegExp),
-  "request_id": zod.string().uuid()
+  "request_id": zod.string().uuid(),
+  "visibility": zod.union([zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).max(saveStellergoTemplateBodyVisibilityOneZoneIdsMax).optional()
+}),zod.null()]).optional()
 })
 
 
@@ -252,6 +271,7 @@ export const SaveStellergoTemplateBody = zod.object({
 export const SaveStellergoTemplateResponse = zod.object({
   "created_at": zod.string(),
   "created_by": zod.string().uuid(),
+  "created_by_name": zod.union([zod.string(),zod.null()]).optional(),
   "heading": zod.string(),
   "id": zod.string().uuid(),
   "items": zod.array(zod.object({
@@ -287,123 +307,18 @@ export const SaveStellergoTemplateResponse = zod.object({
   "source_digest": zod.string(),
   "updated_at": zod.string(),
   "updated_by": zod.string().uuid(),
-  "version": zod.number().int()
-})
-
-
-/**
- * @summary Languages
- */
-
-
-
-
-
-
-
-
-
-
-
-
-export const StellergoLanguagesQueryParams = zod.object({
-  "query": zod.string().max(stellergoLanguagesQueryQueryMax).default(stellergoLanguagesQueryQueryDefault),
-  "limit": zod.number().int().min(1).max(stellergoLanguagesQueryLimitMax).default(stellergoLanguagesQueryLimitDefault),
-  "offset": zod.number().int().min(stellergoLanguagesQueryOffsetMin).max(stellergoLanguagesQueryOffsetMax).default(stellergoLanguagesQueryOffsetDefault)
-})
-
-export const StellergoLanguagesResponse = zod.object({
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "translation_code": zod.union([zod.string(),zod.null()]).optional()
-})),
-  "limit": zod.number().int(),
-  "offset": zod.number().int(),
-  "total": zod.number().int()
-})
-
-
-/**
- * @summary Detail
- */
-export const GetStellergoTemplateParams = zod.object({
-  "template_id": zod.string().uuid()
-})
-
-
-
-
-
-export const GetStellergoTemplateQueryParams = zod.object({
-  "version": zod.union([zod.number().int().min(1).max(getStellergoTemplateQueryVersionOneMax),zod.null()]).optional()
-})
-
-
-
-
-
-
-
-export const GetStellergoTemplateResponse = zod.object({
-  "created_at": zod.string(),
-  "created_by": zod.string().uuid(),
-  "heading": zod.string(),
-  "id": zod.string().uuid(),
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "photo": zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),
-  "photo_id": zod.string().uuid(),
-  "revision": zod.number().int(),
-  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().max(getStellergoTemplateResponseItemsItemTextsMaxOne).regex(getStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
-})),
-  "languages": zod.array(zod.object({
+  "updated_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "version": zod.number().int(),
+  "visibility": zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
   "id": zod.string().uuid(),
   "name": zod.string()
-})),
-  "name": zod.string(),
-  "pdf": zod.object({
-  "checksum": zod.union([zod.string(),zod.null()]).optional(),
-  "failure": zod.union([zod.string(),zod.null()]).optional(),
-  "key": zod.union([zod.string(),zod.null()]).optional(),
-  "renderer": zod.union([zod.string(),zod.null()]).optional(),
-  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
-  "size": zod.union([zod.number().int(),zod.null()]).optional(),
-  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
-  "status": zod.enum(['pending', 'failed', 'ready'])
-}),
-  "source_digest": zod.string(),
-  "updated_at": zod.string(),
-  "updated_by": zod.string().uuid(),
-  "version": zod.number().int()
+})).optional()
 })
-
-
-/**
- * @summary Photo
- */
-export const GetStellergoPhotoParams = zod.object({
-  "template_id": zod.string().uuid(),
-  "asset_id": zod.string().uuid()
 })
-
-
-
-
-
-export const GetStellergoPhotoQueryParams = zod.object({
-  "version": zod.union([zod.number().int().min(1).max(getStellergoPhotoQueryVersionOneMax),zod.null()]).optional()
-})
-
-export const GetStellergoPhotoResponse = zod.unknown()
 
 
 /**
@@ -528,471 +443,6 @@ export const SaveStellergoAllergenResponse = zod.object({
   "id": zod.string().uuid(),
   "name": zod.string()
 })).optional()
-})
-
-
-/**
- * @summary Allergen
- */
-export const GetStellergoAllergenParams = zod.object({
-  "allergen_id": zod.string().uuid()
-})
-
-
-
-export const GetStellergoAllergenResponse = zod.object({
-  "created_at": zod.string(),
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "photo": zod.union([zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),zod.null()]),
-  "photos": zod.array(zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-})),
-  "revision": zod.number().int(),
-  "status": zod.enum(['active', 'inactive']).default(getStellergoAllergenResponseStatusDefault),
-  "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string(),
-  "zone_ids": zod.array(zod.string().uuid()).optional(),
-  "zones": zod.array(zod.object({
-  "eligible": zod.boolean(),
-  "id": zod.string().uuid(),
-  "name": zod.string()
-})).optional()
-})
-
-
-/**
- * @summary Upload
- */
-export const UploadStellergoAllergenPhotoParams = zod.object({
-  "allergen_id": zod.string().uuid()
-})
-
-
-
-
-
-
-
-export const UploadStellergoAllergenPhotoQueryParams = zod.object({
-  "expected_revision": zod.number().int().min(1).max(uploadStellergoAllergenPhotoQueryExpectedRevisionMax),
-  "filename": zod.string().min(1).max(uploadStellergoAllergenPhotoQueryFilenameMax)
-})
-
-
-
-export const UploadStellergoAllergenPhotoResponse = zod.object({
-  "created_at": zod.string(),
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "photo": zod.union([zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),zod.null()]),
-  "photos": zod.array(zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-})),
-  "revision": zod.number().int(),
-  "status": zod.enum(['active', 'inactive']).default(uploadStellergoAllergenPhotoResponseStatusDefault),
-  "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string(),
-  "zone_ids": zod.array(zod.string().uuid()).optional(),
-  "zones": zod.array(zod.object({
-  "eligible": zod.boolean(),
-  "id": zod.string().uuid(),
-  "name": zod.string()
-})).optional()
-})
-
-
-/**
- * @summary Allergen Photo
- */
-export const GetStellergoAllergenPhotoParams = zod.object({
-  "allergen_id": zod.string().uuid(),
-  "asset_id": zod.string().uuid()
-})
-
-export const GetStellergoAllergenPhotoResponse = zod.unknown()
-
-
-/**
- * @summary Pdf
- */
-
-
-
-
-export const GetStellergoPdfParams = zod.object({
-  "template_id": zod.string().uuid(),
-  "version": zod.number().int().min(1).max(getStellergoPdfPathVersionMax)
-})
-
-export const GetStellergoPdfResponse = zod.unknown()
-
-
-/**
- * @summary Persist Pdf
- */
-
-
-
-
-export const PersistStellergoPdfParams = zod.object({
-  "template_id": zod.string().uuid(),
-  "version": zod.number().int().min(1).max(persistStellergoPdfPathVersionMax)
-})
-
-
-
-
-
-export const PersistStellergoPdfQueryParams = zod.object({
-  "source_digest": zod.string().regex(persistStellergoPdfQuerySourceDigestRegExp),
-  "renderer": zod.string().regex(persistStellergoPdfQueryRendererRegExp)
-})
-
-
-
-
-
-
-
-export const PersistStellergoPdfResponse = zod.object({
-  "created_at": zod.string(),
-  "created_by": zod.string().uuid(),
-  "heading": zod.string(),
-  "id": zod.string().uuid(),
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "photo": zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),
-  "photo_id": zod.string().uuid(),
-  "revision": zod.number().int(),
-  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().max(persistStellergoPdfResponseItemsItemTextsMaxOne).regex(persistStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
-})),
-  "languages": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "name": zod.string()
-})),
-  "name": zod.string(),
-  "pdf": zod.object({
-  "checksum": zod.union([zod.string(),zod.null()]).optional(),
-  "failure": zod.union([zod.string(),zod.null()]).optional(),
-  "key": zod.union([zod.string(),zod.null()]).optional(),
-  "renderer": zod.union([zod.string(),zod.null()]).optional(),
-  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
-  "size": zod.union([zod.number().int(),zod.null()]).optional(),
-  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
-  "status": zod.enum(['pending', 'failed', 'ready'])
-}),
-  "source_digest": zod.string(),
-  "updated_at": zod.string(),
-  "updated_by": zod.string().uuid(),
-  "version": zod.number().int()
-})
-
-
-/**
- * @summary Pdf Failure
- */
-
-
-
-
-export const FailStellergoPdfParams = zod.object({
-  "template_id": zod.string().uuid(),
-  "version": zod.number().int().min(1).max(failStellergoPdfPathVersionMax)
-})
-
-
-
-
-
-export const FailStellergoPdfBody = zod.object({
-  "reason": zod.string().regex(failStellergoPdfBodyReasonRegExp),
-  "source_digest": zod.string().regex(failStellergoPdfBodySourceDigestRegExp)
-})
-
-
-
-
-
-
-
-export const FailStellergoPdfResponse = zod.object({
-  "created_at": zod.string(),
-  "created_by": zod.string().uuid(),
-  "heading": zod.string(),
-  "id": zod.string().uuid(),
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "photo": zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),
-  "photo_id": zod.string().uuid(),
-  "revision": zod.number().int(),
-  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().max(failStellergoPdfResponseItemsItemTextsMaxOne).regex(failStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
-})),
-  "languages": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "name": zod.string()
-})),
-  "name": zod.string(),
-  "pdf": zod.object({
-  "checksum": zod.union([zod.string(),zod.null()]).optional(),
-  "failure": zod.union([zod.string(),zod.null()]).optional(),
-  "key": zod.union([zod.string(),zod.null()]).optional(),
-  "renderer": zod.union([zod.string(),zod.null()]).optional(),
-  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
-  "size": zod.union([zod.number().int(),zod.null()]).optional(),
-  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
-  "status": zod.enum(['pending', 'failed', 'ready'])
-}),
-  "source_digest": zod.string(),
-  "updated_at": zod.string(),
-  "updated_by": zod.string().uuid(),
-  "version": zod.number().int()
-})
-
-
-/**
- * @summary Language Labels
- */
-
-
-
-
-
-export const StellergoLanguageLabelsQueryParams = zod.object({
-  "ids": zod.string().min(stellergoLanguageLabelsQueryIdsMin).max(stellergoLanguageLabelsQueryIdsMax)
-})
-
-export const StellergoLanguageLabelsResponse = zod.object({
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "translation_code": zod.union([zod.string(),zod.null()]).optional()
-})),
-  "limit": zod.number().int(),
-  "offset": zod.number().int(),
-  "total": zod.number().int()
-})
-
-
-/**
- * @summary Name Suggestions
- */
-
-
-
-
-
-
-
-
-export const SuggestStellergoNamesBody = zod.object({
-  "english": zod.string().min(1).max(suggestStellergoNamesBodyEnglishMax).regex(suggestStellergoNamesBodyEnglishRegExp),
-  "source_language_id": zod.string().uuid(),
-  "target_language_ids": zod.array(zod.string().uuid()).min(1).max(suggestStellergoNamesBodyTargetLanguageIdsMax)
-})
-
-
-
-
-
-
-
-
-
-export const SuggestStellergoNamesResponse = zod.object({
-  "suggestions": zod.array(zod.object({
-  "language_id": zod.string().uuid(),
-  "text": zod.string().min(1).max(suggestStellergoNamesResponseSuggestionsItemTextMax).regex(suggestStellergoNamesResponseSuggestionsItemTextRegExp)
-})).min(1).max(suggestStellergoNamesResponseSuggestionsMax)
-})
-
-
-/**
- * @summary Library Languages
- */
-
-
-
-
-
-
-
-
-
-
-
-
-export const StellergoLibraryLanguagesQueryParams = zod.object({
-  "query": zod.string().max(stellergoLibraryLanguagesQueryQueryMax).default(stellergoLibraryLanguagesQueryQueryDefault),
-  "limit": zod.number().int().min(1).max(stellergoLibraryLanguagesQueryLimitMax).default(stellergoLibraryLanguagesQueryLimitDefault),
-  "offset": zod.number().int().min(stellergoLibraryLanguagesQueryOffsetMin).max(stellergoLibraryLanguagesQueryOffsetMax).default(stellergoLibraryLanguagesQueryOffsetDefault)
-})
-
-export const StellergoLibraryLanguagesResponse = zod.object({
-  "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "translation_code": zod.union([zod.string(),zod.null()]).optional()
-})),
-  "limit": zod.number().int(),
-  "offset": zod.number().int(),
-  "total": zod.number().int()
-})
-
-
-/**
- * @summary Allergen Status
- */
-export const SetStellergoAllergenStatusParams = zod.object({
-  "allergen_id": zod.string().uuid()
-})
-
-
-
-
-
-export const SetStellergoAllergenStatusBody = zod.object({
-  "expected_revision": zod.number().int().min(1).max(setStellergoAllergenStatusBodyExpectedRevisionMax),
-  "status": zod.enum(['active', 'inactive'])
-})
-
-
-
-export const SetStellergoAllergenStatusResponse = zod.object({
-  "created_at": zod.string(),
-  "id": zod.string().uuid(),
-  "name": zod.string(),
-  "photo": zod.union([zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-}),zod.null()]),
-  "photos": zod.array(zod.object({
-  "checksum": zod.string(),
-  "content_type": zod.string(),
-  "id": zod.string().uuid(),
-  "key": zod.string(),
-  "size": zod.number().int(),
-  "state": zod.literal("verified")
-})),
-  "revision": zod.number().int(),
-  "status": zod.enum(['active', 'inactive']).default(setStellergoAllergenStatusResponseStatusDefault),
-  "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string(),
-  "zone_ids": zod.array(zod.string().uuid()).optional(),
-  "zones": zod.array(zod.object({
-  "eligible": zod.boolean(),
-  "id": zod.string().uuid(),
-  "name": zod.string()
-})).optional()
-})
-
-
-/**
- * @summary Seed Status
- */
-export const StellergoSeedStatusResponse = zod.object({
-  "blockers": zod.array(zod.string()),
-  "can_seed": zod.boolean(),
-  "counts": zod.object({
-  "conflicting": zod.number().int(),
-  "imported": zod.number().int(),
-  "incomplete": zod.number().int(),
-  "pending": zod.number().int(),
-  "skipped": zod.number().int()
-}),
-  "fingerprint": zod.string(),
-  "next_row": zod.union([zod.number().int(),zod.null()]),
-  "rows": zod.array(zod.object({
-  "incomplete": zod.boolean(),
-  "number": zod.number().int(),
-  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
-  "reason": zod.string()
-})),
-  "source_photos": zod.literal(198),
-  "source_rows": zod.literal(200),
-  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
-})
-
-
-/**
- * @summary Seed Step
- */
-
-
-
-
-
-export const StellergoSeedStepBody = zod.object({
-  "confirm": zod.literal(true),
-  "fingerprint": zod.string().regex(stellergoSeedStepBodyFingerprintRegExp),
-  "number": zod.number().int().min(1).max(stellergoSeedStepBodyNumberMax)
-})
-
-export const StellergoSeedStepResponse = zod.object({
-  "blockers": zod.array(zod.string()),
-  "can_seed": zod.boolean(),
-  "counts": zod.object({
-  "conflicting": zod.number().int(),
-  "imported": zod.number().int(),
-  "incomplete": zod.number().int(),
-  "pending": zod.number().int(),
-  "skipped": zod.number().int()
-}),
-  "fingerprint": zod.string(),
-  "next_row": zod.union([zod.number().int(),zod.null()]),
-  "rows": zod.array(zod.object({
-  "incomplete": zod.boolean(),
-  "number": zod.number().int(),
-  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
-  "reason": zod.string()
-})),
-  "source_photos": zod.literal(198),
-  "source_rows": zod.literal(200),
-  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
 })
 
 
@@ -1128,6 +578,104 @@ export const StellergoLibrarySampleResponse = zod.unknown()
 
 
 /**
+ * @summary Library Languages
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const StellergoLibraryLanguagesQueryParams = zod.object({
+  "query": zod.string().max(stellergoLibraryLanguagesQueryQueryMax).default(stellergoLibraryLanguagesQueryQueryDefault),
+  "limit": zod.number().int().min(1).max(stellergoLibraryLanguagesQueryLimitMax).default(stellergoLibraryLanguagesQueryLimitDefault),
+  "offset": zod.number().int().min(stellergoLibraryLanguagesQueryOffsetMin).max(stellergoLibraryLanguagesQueryOffsetMax).default(stellergoLibraryLanguagesQueryOffsetDefault)
+})
+
+export const StellergoLibraryLanguagesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Seed Status
+ */
+export const StellergoSeedStatusResponse = zod.object({
+  "blockers": zod.array(zod.string()),
+  "can_seed": zod.boolean(),
+  "counts": zod.object({
+  "conflicting": zod.number().int(),
+  "imported": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "pending": zod.number().int(),
+  "skipped": zod.number().int()
+}),
+  "fingerprint": zod.string(),
+  "next_row": zod.union([zod.number().int(),zod.null()]),
+  "rows": zod.array(zod.object({
+  "incomplete": zod.boolean(),
+  "number": zod.number().int(),
+  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
+  "reason": zod.string()
+})),
+  "source_photos": zod.literal(198),
+  "source_rows": zod.literal(200),
+  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
+})
+
+
+/**
+ * @summary Seed Step
+ */
+
+
+
+
+
+export const StellergoSeedStepBody = zod.object({
+  "confirm": zod.literal(true),
+  "fingerprint": zod.string().regex(stellergoSeedStepBodyFingerprintRegExp),
+  "number": zod.number().int().min(1).max(stellergoSeedStepBodyNumberMax)
+})
+
+export const StellergoSeedStepResponse = zod.object({
+  "blockers": zod.array(zod.string()),
+  "can_seed": zod.boolean(),
+  "counts": zod.object({
+  "conflicting": zod.number().int(),
+  "imported": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "pending": zod.number().int(),
+  "skipped": zod.number().int()
+}),
+  "fingerprint": zod.string(),
+  "next_row": zod.union([zod.number().int(),zod.null()]),
+  "rows": zod.array(zod.object({
+  "incomplete": zod.boolean(),
+  "number": zod.number().int(),
+  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
+  "reason": zod.string()
+})),
+  "source_photos": zod.literal(198),
+  "source_rows": zod.literal(200),
+  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
+})
+
+
+/**
  * @summary Library Zones
  */
 
@@ -1161,6 +709,253 @@ export const StellergoLibraryZonesResponse = zod.object({
 
 
 /**
+ * @summary Allergen
+ */
+export const GetStellergoAllergenParams = zod.object({
+  "allergen_id": zod.string().uuid()
+})
+
+
+
+export const GetStellergoAllergenResponse = zod.object({
+  "created_at": zod.string(),
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "photo": zod.union([zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),zod.null()]),
+  "photos": zod.array(zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+})),
+  "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(getStellergoAllergenResponseStatusDefault),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary Upload
+ */
+export const UploadStellergoAllergenPhotoParams = zod.object({
+  "allergen_id": zod.string().uuid()
+})
+
+
+
+
+
+
+
+export const UploadStellergoAllergenPhotoQueryParams = zod.object({
+  "expected_revision": zod.number().int().min(1).max(uploadStellergoAllergenPhotoQueryExpectedRevisionMax),
+  "filename": zod.string().min(1).max(uploadStellergoAllergenPhotoQueryFilenameMax)
+})
+
+
+
+export const UploadStellergoAllergenPhotoResponse = zod.object({
+  "created_at": zod.string(),
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "photo": zod.union([zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),zod.null()]),
+  "photos": zod.array(zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+})),
+  "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(uploadStellergoAllergenPhotoResponseStatusDefault),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary Allergen Photo
+ */
+export const GetStellergoAllergenPhotoParams = zod.object({
+  "allergen_id": zod.string().uuid(),
+  "asset_id": zod.string().uuid()
+})
+
+export const GetStellergoAllergenPhotoResponse = zod.unknown()
+
+
+/**
+ * @summary Allergen Status
+ */
+export const SetStellergoAllergenStatusParams = zod.object({
+  "allergen_id": zod.string().uuid()
+})
+
+
+
+
+
+export const SetStellergoAllergenStatusBody = zod.object({
+  "expected_revision": zod.number().int().min(1).max(setStellergoAllergenStatusBodyExpectedRevisionMax),
+  "status": zod.enum(['active', 'inactive'])
+})
+
+
+
+export const SetStellergoAllergenStatusResponse = zod.object({
+  "created_at": zod.string(),
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "photo": zod.union([zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),zod.null()]),
+  "photos": zod.array(zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+})),
+  "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(setStellergoAllergenStatusResponseStatusDefault),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary Languages
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const StellergoLanguagesQueryParams = zod.object({
+  "query": zod.string().max(stellergoLanguagesQueryQueryMax).default(stellergoLanguagesQueryQueryDefault),
+  "limit": zod.number().int().min(1).max(stellergoLanguagesQueryLimitMax).default(stellergoLanguagesQueryLimitDefault),
+  "offset": zod.number().int().min(stellergoLanguagesQueryOffsetMin).max(stellergoLanguagesQueryOffsetMax).default(stellergoLanguagesQueryOffsetDefault)
+})
+
+export const StellergoLanguagesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Language Labels
+ */
+
+
+
+
+
+export const StellergoLanguageLabelsQueryParams = zod.object({
+  "ids": zod.string().min(stellergoLanguageLabelsQueryIdsMin).max(stellergoLanguageLabelsQueryIdsMax)
+})
+
+export const StellergoLanguageLabelsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Name Suggestions
+ */
+
+
+
+
+
+
+
+
+export const SuggestStellergoNamesBody = zod.object({
+  "english": zod.string().min(1).max(suggestStellergoNamesBodyEnglishMax).regex(suggestStellergoNamesBodyEnglishRegExp),
+  "source_language_id": zod.string().uuid(),
+  "target_language_ids": zod.array(zod.string().uuid()).min(1).max(suggestStellergoNamesBodyTargetLanguageIdsMax)
+})
+
+
+
+
+
+
+
+
+
+export const SuggestStellergoNamesResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "language_id": zod.string().uuid(),
+  "text": zod.string().min(1).max(suggestStellergoNamesResponseSuggestionsItemTextMax).regex(suggestStellergoNamesResponseSuggestionsItemTextRegExp)
+})).min(1).max(suggestStellergoNamesResponseSuggestionsMax)
+})
+
+
+/**
  * @summary Zone Choices
  */
 
@@ -1190,4 +985,299 @@ export const StellergoZoneChoicesResponse = zod.object({
   "limit": zod.number().int(),
   "offset": zod.number().int(),
   "total": zod.number().int()
+})
+
+
+/**
+ * @summary Detail
+ */
+export const GetStellergoTemplateParams = zod.object({
+  "template_id": zod.string().uuid()
+})
+
+
+
+
+
+export const GetStellergoTemplateQueryParams = zod.object({
+  "version": zod.union([zod.number().int().min(1).max(getStellergoTemplateQueryVersionOneMax),zod.null()]).optional()
+})
+
+
+
+
+
+
+
+export const GetStellergoTemplateResponse = zod.object({
+  "created_at": zod.string(),
+  "created_by": zod.string().uuid(),
+  "created_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "heading": zod.string(),
+  "id": zod.string().uuid(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "photo": zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),
+  "photo_id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
+  "texts": zod.record(zod.string().uuid(), zod.string().max(getStellergoTemplateResponseItemsItemTextsMaxOne).regex(getStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+})),
+  "languages": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "name": zod.string(),
+  "pdf": zod.object({
+  "checksum": zod.union([zod.string(),zod.null()]).optional(),
+  "failure": zod.union([zod.string(),zod.null()]).optional(),
+  "key": zod.union([zod.string(),zod.null()]).optional(),
+  "renderer": zod.union([zod.string(),zod.null()]).optional(),
+  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
+  "size": zod.union([zod.number().int(),zod.null()]).optional(),
+  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
+  "status": zod.enum(['pending', 'failed', 'ready'])
+}),
+  "source_digest": zod.string(),
+  "updated_at": zod.string(),
+  "updated_by": zod.string().uuid(),
+  "updated_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "version": zod.number().int(),
+  "visibility": zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+})
+
+
+/**
+ * @summary Photo
+ */
+export const GetStellergoPhotoParams = zod.object({
+  "template_id": zod.string().uuid(),
+  "asset_id": zod.string().uuid()
+})
+
+
+
+
+
+export const GetStellergoPhotoQueryParams = zod.object({
+  "version": zod.union([zod.number().int().min(1).max(getStellergoPhotoQueryVersionOneMax),zod.null()]).optional()
+})
+
+export const GetStellergoPhotoResponse = zod.unknown()
+
+
+/**
+ * @summary Pdf
+ */
+
+
+
+
+export const GetStellergoPdfParams = zod.object({
+  "template_id": zod.string().uuid(),
+  "version": zod.number().int().min(1).max(getStellergoPdfPathVersionMax)
+})
+
+export const GetStellergoPdfResponse = zod.unknown()
+
+
+/**
+ * @summary Persist Pdf
+ */
+
+
+
+
+export const PersistStellergoPdfParams = zod.object({
+  "template_id": zod.string().uuid(),
+  "version": zod.number().int().min(1).max(persistStellergoPdfPathVersionMax)
+})
+
+
+
+
+
+export const PersistStellergoPdfQueryParams = zod.object({
+  "source_digest": zod.string().regex(persistStellergoPdfQuerySourceDigestRegExp),
+  "renderer": zod.string().regex(persistStellergoPdfQueryRendererRegExp)
+})
+
+
+
+
+
+
+
+export const PersistStellergoPdfResponse = zod.object({
+  "created_at": zod.string(),
+  "created_by": zod.string().uuid(),
+  "created_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "heading": zod.string(),
+  "id": zod.string().uuid(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "photo": zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),
+  "photo_id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
+  "texts": zod.record(zod.string().uuid(), zod.string().max(persistStellergoPdfResponseItemsItemTextsMaxOne).regex(persistStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+})),
+  "languages": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "name": zod.string(),
+  "pdf": zod.object({
+  "checksum": zod.union([zod.string(),zod.null()]).optional(),
+  "failure": zod.union([zod.string(),zod.null()]).optional(),
+  "key": zod.union([zod.string(),zod.null()]).optional(),
+  "renderer": zod.union([zod.string(),zod.null()]).optional(),
+  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
+  "size": zod.union([zod.number().int(),zod.null()]).optional(),
+  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
+  "status": zod.enum(['pending', 'failed', 'ready'])
+}),
+  "source_digest": zod.string(),
+  "updated_at": zod.string(),
+  "updated_by": zod.string().uuid(),
+  "updated_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "version": zod.number().int(),
+  "visibility": zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+})
+
+
+/**
+ * @summary Pdf Failure
+ */
+
+
+
+
+export const FailStellergoPdfParams = zod.object({
+  "template_id": zod.string().uuid(),
+  "version": zod.number().int().min(1).max(failStellergoPdfPathVersionMax)
+})
+
+
+
+
+
+export const FailStellergoPdfBody = zod.object({
+  "reason": zod.string().regex(failStellergoPdfBodyReasonRegExp),
+  "source_digest": zod.string().regex(failStellergoPdfBodySourceDigestRegExp)
+})
+
+
+
+
+
+
+
+export const FailStellergoPdfResponse = zod.object({
+  "created_at": zod.string(),
+  "created_by": zod.string().uuid(),
+  "created_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "heading": zod.string(),
+  "id": zod.string().uuid(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "photo": zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),
+  "photo_id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
+  "texts": zod.record(zod.string().uuid(), zod.string().max(failStellergoPdfResponseItemsItemTextsMaxOne).regex(failStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+})),
+  "languages": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "name": zod.string(),
+  "pdf": zod.object({
+  "checksum": zod.union([zod.string(),zod.null()]).optional(),
+  "failure": zod.union([zod.string(),zod.null()]).optional(),
+  "key": zod.union([zod.string(),zod.null()]).optional(),
+  "renderer": zod.union([zod.string(),zod.null()]).optional(),
+  "saved_at": zod.union([zod.string(),zod.null()]).optional(),
+  "size": zod.union([zod.number().int(),zod.null()]).optional(),
+  "source_digest": zod.union([zod.string(),zod.null()]).optional(),
+  "status": zod.enum(['pending', 'failed', 'ready'])
+}),
+  "source_digest": zod.string(),
+  "updated_at": zod.string(),
+  "updated_by": zod.string().uuid(),
+  "updated_by_name": zod.union([zod.string(),zod.null()]).optional(),
+  "version": zod.number().int(),
+  "visibility": zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
+})
+})
+
+
+/**
+ * @summary Visibility
+ */
+export const SetStellergoTemplateVisibilityParams = zod.object({
+  "template_id": zod.string().uuid()
+})
+
+
+
+
+
+export const SetStellergoTemplateVisibilityBody = zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).max(setStellergoTemplateVisibilityBodyZoneIdsMax).optional()
+})
+
+export const SetStellergoTemplateVisibilityResponse = zod.object({
+  "mode": zod.enum(['all', 'zones', 'hidden']),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })

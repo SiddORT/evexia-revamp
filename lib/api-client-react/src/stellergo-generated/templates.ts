@@ -34,6 +34,8 @@ import type {
   StellergoTemplate,
   StellergoTransferResult,
   StellergoTransferReview,
+  StellergoVisibility,
+  StellergoVisibilityInput,
   StellergoZoneChoicesParams,
   StellergoZonePage,
   UploadStellergoAllergenPhotoParams
@@ -109,105 +111,6 @@ return customFetch<StellergoTemplate>(getSaveStellergoTemplateUrl(),
 
 
 
-export const getStellergoLanguagesUrl = (params?: StellergoLanguagesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/languages?${stringifiedParams}` : `/api/v1/admin/stellergo/languages`
-}
-
-/**
- * @summary Languages
- */
-export const stellergoLanguages = async (params?: StellergoLanguagesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
-
-  return customFetch<StellergoLanguagePage>(getStellergoLanguagesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getGetStellergoTemplateUrl = (templateId: string,
-    params?: GetStellergoTemplateParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}`
-}
-
-/**
- * @summary Detail
- */
-export const getStellergoTemplate = async (templateId: string,
-    params?: GetStellergoTemplateParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
-
-  return customFetch<StellergoTemplate>(getGetStellergoTemplateUrl(templateId,params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getGetStellergoPhotoUrl = (templateId: string,
-    assetId: string,
-    params?: GetStellergoPhotoParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}/photos/${assetId}?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}/photos/${assetId}`
-}
-
-/**
- * @summary Photo
- */
-export const getStellergoPhoto = async (templateId: string,
-    assetId: string,
-    params?: GetStellergoPhotoParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
-
-  return customFetch<Blob>(getGetStellergoPhotoUrl(templateId,assetId,params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
 export const getListStellergoAllergensUrl = (params?: ListStellergoAllergensParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -272,422 +175,6 @@ return customFetch<StellergoAllergen>(getSaveStellergoAllergenUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(stellergoAllergenSave)
-  }
-);}
-
-
-
-export const getGetStellergoAllergenUrl = (allergenId: string,) => {
-
-
-
-
-  return `/api/v1/admin/stellergo/allergens/${allergenId}`
-}
-
-/**
- * @summary Allergen
- */
-export const getStellergoAllergen = async (allergenId: string, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
-
-  return customFetch<StellergoAllergen>(getGetStellergoAllergenUrl(allergenId),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getUploadStellergoAllergenPhotoUrl = (allergenId: string,
-    params: UploadStellergoAllergenPhotoParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/${allergenId}/photos?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/${allergenId}/photos`
-}
-
-/**
- * @summary Upload
- */
-export const uploadStellergoAllergenPhoto = async (allergenId: string,
-    uploadStellergoAllergenPhotoBody: Blob,
-    params: UploadStellergoAllergenPhotoParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoAllergen>(getUploadStellergoAllergenPhotoUrl(allergenId,params),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'image/jpeg', ...getHeaders(options?.headers) },
-    body: uploadStellergoAllergenPhotoBody
-  }
-);}
-
-
-
-export const getGetStellergoAllergenPhotoUrl = (allergenId: string,
-    assetId: string,) => {
-
-
-
-
-  return `/api/v1/admin/stellergo/allergens/${allergenId}/photos/${assetId}`
-}
-
-/**
- * @summary Allergen Photo
- */
-export const getStellergoAllergenPhoto = async (allergenId: string,
-    assetId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
-
-  return customFetch<void>(getGetStellergoAllergenPhotoUrl(allergenId,assetId),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getGetStellergoPdfUrl = (templateId: string,
-    version: number,) => {
-
-
-
-
-  return `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf`
-}
-
-/**
- * @summary Pdf
- */
-export const getStellergoPdf = async (templateId: string,
-    version: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
-
-  return customFetch<Blob>(getGetStellergoPdfUrl(templateId,version),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getPersistStellergoPdfUrl = (templateId: string,
-    version: number,
-    params: PersistStellergoPdfParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf`
-}
-
-/**
- * @summary Persist Pdf
- */
-export const persistStellergoPdf = async (templateId: string,
-    version: number,
-    persistStellergoPdfBody: Blob,
-    params: PersistStellergoPdfParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoTemplate>(getPersistStellergoPdfUrl(templateId,version,params),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/pdf', ...getHeaders(options?.headers) },
-    body: persistStellergoPdfBody
-  }
-);}
-
-
-
-export const getFailStellergoPdfUrl = (templateId: string,
-    version: number,) => {
-
-
-
-
-  return `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf/failure`
-}
-
-/**
- * @summary Pdf Failure
- */
-export const failStellergoPdf = async (templateId: string,
-    version: number,
-    stellergoPdfFailure: StellergoPdfFailure, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoTemplate>(getFailStellergoPdfUrl(templateId,version),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(stellergoPdfFailure)
-  }
-);}
-
-
-
-export const getStellergoLanguageLabelsUrl = (params: StellergoLanguageLabelsParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/languages/labels?${stringifiedParams}` : `/api/v1/admin/stellergo/languages/labels`
-}
-
-/**
- * @summary Language Labels
- */
-export const stellergoLanguageLabels = async (params: StellergoLanguageLabelsParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
-
-  return customFetch<StellergoLanguagePage>(getStellergoLanguageLabelsUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getSuggestStellergoNamesUrl = () => {
-
-
-
-
-  return `/api/v1/admin/stellergo/name-suggestions`
-}
-
-/**
- * @summary Name Suggestions
- */
-export const suggestStellergoNames = async (stellergoNameSuggestionRequest: StellergoNameSuggestionRequest, options?: Parameters<typeof customFetch>[1]): Promise<StellergoNameSuggestions> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoNameSuggestions>(getSuggestStellergoNamesUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(stellergoNameSuggestionRequest)
-  }
-);}
-
-
-
-export const getStellergoLibraryLanguagesUrl = (params?: StellergoLibraryLanguagesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/languages?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/languages`
-}
-
-/**
- * @summary Library Languages
- */
-export const stellergoLibraryLanguages = async (params?: StellergoLibraryLanguagesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
-
-  return customFetch<StellergoLanguagePage>(getStellergoLibraryLanguagesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getSetStellergoAllergenStatusUrl = (allergenId: string,) => {
-
-
-
-
-  return `/api/v1/admin/stellergo/allergens/${allergenId}/status`
-}
-
-/**
- * @summary Allergen Status
- */
-export const setStellergoAllergenStatus = async (allergenId: string,
-    stellergoAllergenStatus: StellergoAllergenStatus, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoAllergen>(getSetStellergoAllergenStatusUrl(allergenId),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(stellergoAllergenStatus)
-  }
-);}
-
-
-
-export const getStellergoSeedStatusUrl = () => {
-
-
-
-
-  return `/api/v1/admin/stellergo/allergens/seed`
-}
-
-/**
- * @summary Seed Status
- */
-export const stellergoSeedStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
-
-  return customFetch<StellergoSeedStatus>(getStellergoSeedStatusUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-export const getStellergoSeedStepUrl = () => {
-
-
-
-
-  return `/api/v1/admin/stellergo/allergens/seed/step`
-}
-
-/**
- * @summary Seed Step
- */
-export const stellergoSeedStep = async (stellergoSeedStepBody: StellergoSeedStep, options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<StellergoSeedStatus>(getStellergoSeedStepUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(stellergoSeedStepBody)
   }
 );}
 
@@ -847,6 +334,99 @@ export const stellergoLibrarySample = async (params?: StellergoLibrarySamplePara
 
 
 
+export const getStellergoLibraryLanguagesUrl = (params?: StellergoLibraryLanguagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/languages?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/languages`
+}
+
+/**
+ * @summary Library Languages
+ */
+export const stellergoLibraryLanguages = async (params?: StellergoLibraryLanguagesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
+
+  return customFetch<StellergoLanguagePage>(getStellergoLibraryLanguagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoSeedStatusUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/seed`
+}
+
+/**
+ * @summary Seed Status
+ */
+export const stellergoSeedStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
+
+  return customFetch<StellergoSeedStatus>(getStellergoSeedStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoSeedStepUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/seed/step`
+}
+
+/**
+ * @summary Seed Step
+ */
+export const stellergoSeedStep = async (stellergoSeedStepBody: StellergoSeedStep, options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoSeedStatus>(getStellergoSeedStepUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoSeedStepBody)
+  }
+);}
+
+
+
 export const getStellergoLibraryZonesUrl = (params?: StellergoLibraryZonesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -878,6 +458,243 @@ export const stellergoLibraryZones = async (params?: StellergoLibraryZonesParams
 
 
 
+export const getGetStellergoAllergenUrl = (allergenId: string,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/${allergenId}`
+}
+
+/**
+ * @summary Allergen
+ */
+export const getStellergoAllergen = async (allergenId: string, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
+
+  return customFetch<StellergoAllergen>(getGetStellergoAllergenUrl(allergenId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUploadStellergoAllergenPhotoUrl = (allergenId: string,
+    params: UploadStellergoAllergenPhotoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/${allergenId}/photos?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/${allergenId}/photos`
+}
+
+/**
+ * @summary Upload
+ */
+export const uploadStellergoAllergenPhoto = async (allergenId: string,
+    uploadStellergoAllergenPhotoBody: Blob,
+    params: UploadStellergoAllergenPhotoParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoAllergen>(getUploadStellergoAllergenPhotoUrl(allergenId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg', ...getHeaders(options?.headers) },
+    body: uploadStellergoAllergenPhotoBody
+  }
+);}
+
+
+
+export const getGetStellergoAllergenPhotoUrl = (allergenId: string,
+    assetId: string,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/${allergenId}/photos/${assetId}`
+}
+
+/**
+ * @summary Allergen Photo
+ */
+export const getStellergoAllergenPhoto = async (allergenId: string,
+    assetId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getGetStellergoAllergenPhotoUrl(allergenId,assetId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetStellergoAllergenStatusUrl = (allergenId: string,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/${allergenId}/status`
+}
+
+/**
+ * @summary Allergen Status
+ */
+export const setStellergoAllergenStatus = async (allergenId: string,
+    stellergoAllergenStatus: StellergoAllergenStatus, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoAllergen>(getSetStellergoAllergenStatusUrl(allergenId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoAllergenStatus)
+  }
+);}
+
+
+
+export const getStellergoLanguagesUrl = (params?: StellergoLanguagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/languages?${stringifiedParams}` : `/api/v1/admin/stellergo/languages`
+}
+
+/**
+ * @summary Languages
+ */
+export const stellergoLanguages = async (params?: StellergoLanguagesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
+
+  return customFetch<StellergoLanguagePage>(getStellergoLanguagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoLanguageLabelsUrl = (params: StellergoLanguageLabelsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/languages/labels?${stringifiedParams}` : `/api/v1/admin/stellergo/languages/labels`
+}
+
+/**
+ * @summary Language Labels
+ */
+export const stellergoLanguageLabels = async (params: StellergoLanguageLabelsParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
+
+  return customFetch<StellergoLanguagePage>(getStellergoLanguageLabelsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSuggestStellergoNamesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/name-suggestions`
+}
+
+/**
+ * @summary Name Suggestions
+ */
+export const suggestStellergoNames = async (stellergoNameSuggestionRequest: StellergoNameSuggestionRequest, options?: Parameters<typeof customFetch>[1]): Promise<StellergoNameSuggestions> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoNameSuggestions>(getSuggestStellergoNamesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoNameSuggestionRequest)
+  }
+);}
+
+
+
 export const getStellergoZoneChoicesUrl = (params?: StellergoZoneChoicesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -904,5 +721,229 @@ export const stellergoZoneChoices = async (params?: StellergoZoneChoicesParams, 
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getGetStellergoTemplateUrl = (templateId: string,
+    params?: GetStellergoTemplateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}`
+}
+
+/**
+ * @summary Detail
+ */
+export const getStellergoTemplate = async (templateId: string,
+    params?: GetStellergoTemplateParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
+
+  return customFetch<StellergoTemplate>(getGetStellergoTemplateUrl(templateId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetStellergoPhotoUrl = (templateId: string,
+    assetId: string,
+    params?: GetStellergoPhotoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}/photos/${assetId}?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}/photos/${assetId}`
+}
+
+/**
+ * @summary Photo
+ */
+export const getStellergoPhoto = async (templateId: string,
+    assetId: string,
+    params?: GetStellergoPhotoParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetStellergoPhotoUrl(templateId,assetId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetStellergoPdfUrl = (templateId: string,
+    version: number,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf`
+}
+
+/**
+ * @summary Pdf
+ */
+export const getStellergoPdf = async (templateId: string,
+    version: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetStellergoPdfUrl(templateId,version),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPersistStellergoPdfUrl = (templateId: string,
+    version: number,
+    params: PersistStellergoPdfParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf?${stringifiedParams}` : `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf`
+}
+
+/**
+ * @summary Persist Pdf
+ */
+export const persistStellergoPdf = async (templateId: string,
+    version: number,
+    persistStellergoPdfBody: Blob,
+    params: PersistStellergoPdfParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoTemplate>(getPersistStellergoPdfUrl(templateId,version,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf', ...getHeaders(options?.headers) },
+    body: persistStellergoPdfBody
+  }
+);}
+
+
+
+export const getFailStellergoPdfUrl = (templateId: string,
+    version: number,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/${templateId}/versions/${version}/pdf/failure`
+}
+
+/**
+ * @summary Pdf Failure
+ */
+export const failStellergoPdf = async (templateId: string,
+    version: number,
+    stellergoPdfFailure: StellergoPdfFailure, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTemplate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoTemplate>(getFailStellergoPdfUrl(templateId,version),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoPdfFailure)
+  }
+);}
+
+
+
+export const getSetStellergoTemplateVisibilityUrl = (templateId: string,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/${templateId}/visibility`
+}
+
+/**
+ * @summary Visibility
+ */
+export const setStellergoTemplateVisibility = async (templateId: string,
+    stellergoVisibilityInput: StellergoVisibilityInput, options?: Parameters<typeof customFetch>[1]): Promise<StellergoVisibility> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoVisibility>(getSetStellergoTemplateVisibilityUrl(templateId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoVisibilityInput)
   }
 );}

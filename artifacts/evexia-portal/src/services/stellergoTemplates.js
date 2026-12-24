@@ -16,7 +16,9 @@ const snapshotTextOK = (value) => typeof value === 'string' && [...value].length
   && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value);
 const itemOK = (i, languages) => uuid(i.id) && revisionOK(i.revision) && uuid(i.photo_id) && photoMetaOK(i.photo) && i.photo.id === i.photo_id
   && languages.every((l) => snapshotTextOK(i.texts?.[l.id]));
-const templateOK = (v) => v && uuid(v.id) && Number.isSafeInteger(v.version) && v.version > 0
+const visibilityOK = (v) => v && ['all', 'zones', 'hidden'].includes(v.mode)
+  && Array.isArray(v.zone_ids) && v.zone_ids.every(uuid) && Array.isArray(v.zones) && v.zones.every((z) => zoneOK(z));
+const templateOK = (v) => v && visibilityOK(v.visibility) && uuid(v.id) && Number.isSafeInteger(v.version) && v.version > 0
   && typeof v.name === 'string' && typeof v.heading === 'string' && v.languages?.length === 3
   && new Set(v.languages.map((l) => l.id)).size === 3
   && v.languages.every((l) => uuid(l.id) && typeof l.name === 'string')
@@ -145,13 +147,13 @@ export async function listAllergens({ query = '', limit = 25, offset = 0, langua
   return data;
 }
 /** Read the entire matching set sequentially; never return a partial collection. */
-export async function collectAllergens(query, signal, onProgress) {
+export async function collectAllergens({ query = '', zoneId } = {}, signal, onProgress) {
   const limit = 100;
   const entries = new Map();
   let total;
   for (let offset = 0; ; offset += limit) {
     signal.throwIfAborted();
-    const page = await listAllergens({ query: query.trim(), limit, offset, status: 'active' }, signal);
+    const page = await listAllergens({ query: query.trim(), zoneId, limit, offset, status: 'active' }, signal);
     signal.throwIfAborted();
     if (total === undefined) total = page.total;
     if (total < 0 || total > 1000000 || page.total !== total
@@ -311,8 +313,15 @@ export function templateErrors(draft) {
   });
   return errors;
 }
+const visibilityBody = (v) => ({ mode: v.mode, zone_ids: v.mode === 'zones' ? v.zones.map((z) => z.id) : [] });
+export async function setTemplateVisibility(id, visibility) {
+  const data = await stellergoRequest(`/${id}/visibility`, { body: visibilityBody(visibility) });
+  if (!visibilityOK(data) || data.mode !== visibility.mode) throw new SessionError('Visibility could not be confirmed. Save it again.');
+  return data;
+}
 export function templatePayload(draft) {
-  return { request_id: crypto.randomUUID(), id: draft.id, expected_version: draft.version || 0, name: draft.name, heading: draft.heading,
+  return {
+    ...(draft.version ? {} : { visibility: visibilityBody(draft.visibility) }), request_id: crypto.randomUUID(), id: draft.id, expected_version: draft.version || 0, name: draft.name, heading: draft.heading,
     language_ids: draft.languages.map((l) => l.id),
     items: draft.items.map((i) => ({ id: i.id, revision: i.revision })) };
 }

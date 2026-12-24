@@ -22,7 +22,7 @@ export default function NameSuggestions({ draft, blocked, onAccept }) {
     getLanguageDetails(ids ? ids.split(',') : [], c.signal).then((items) => {
       if (!c.signal.aborted) setLanguages({ ids, items, error: '', loading: false });
     }).catch(() => {
-      if (!c.signal.aborted) setLanguages({ ids, items: [], error: 'Translation language identities could not be loaded. Manual entry is still available.', loading: false });
+      if (!c.signal.aborted) setLanguages({ ids, items: [], error: 'Translation languages could not be loaded.', loading: false });
     });
     return () => c.abort();
   }, [ids, retry]);
@@ -76,10 +76,6 @@ export default function NameSuggestions({ draft, blocked, onAccept }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={blocked || !ready || !!languages.error || visible?.loading}
         onClick={generate} data-testid="button-suggest-allergen-names">{visible?.loading ? 'Suggesting…' : 'Suggest names'}</button>
     </div>
-    <p className="stg-meta">Uses the printed English field, not the library search name. Optional meaning-based translations, not transliteration or verified allergen identification.
-      Only text you explicitly accept enters this draft. Save revision remains separate. Typing, changing languages or saving clears pending suggestions and review.</p>
-    {source && <span className="stg-meta">Translation source: {source.name} printed name.</span>}
-    {!source && ready && !languages.error && <span className="stg-meta">Add English below to use translation assistance.</span>}
     {languages.loading && <span role="status" className="stg-meta">Loading translation language identities…</span>}
     {languages.error && <div role="alert" className="stg-err">{languages.error} <button type="button" className="admin-button admin-button--secondary" disabled={blocked} onClick={() => setRetry((n) => n + 1)}>Retry</button></div>}
     {!!unsupported.length && <span className="stg-meta">Manual entry only: {unsupported.map((l) => l.name).join(', ')}.</span>}
@@ -103,7 +99,6 @@ export default function NameSuggestions({ draft, blocked, onAccept }) {
           </div>
         </div>;
       })}
-      <span className="stg-meta">Accept each name individually, then use Save revision when your draft is ready.</span>
     </div>}
   </div>;
 }

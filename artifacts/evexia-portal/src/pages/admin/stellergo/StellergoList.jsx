@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { BookOpen, Download, Eye, FileText, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { VisibilityDialog, visibilityLabel } from './Visibility.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import { getTemplatePdf, listTemplates } from '../../../services/stellergoTemplates.js';
@@ -14,6 +15,7 @@ export default function StellergoList() {
   const [nonce, setNonce] = useState(0);
   const [state, setState] = useState({ loading: true, error: '', items: [], total: 0 });
   const [downloads, setDownloads] = useState({});
+  const [editing, setEditing] = useState(null);
   const controllers = useRef(new Set());
   const { timestamp } = useAdminDateFormatters();
 
@@ -73,9 +75,9 @@ export default function StellergoList() {
             <>
               <div className="admin-table-scroll" tabIndex={0} aria-label="Saved templates">
                 <table className="admin-table stg-templates-table" aria-busy={loading || undefined}>
-                  <thead><tr><th scope="col" data-col="serial">#</th><th scope="col" data-col="template">Template</th><th scope="col" data-col="languages">Languages</th><th scope="col" data-col="items">Items</th><th scope="col" data-col="version">Version</th><th scope="col" data-col="actions"><span className="sr-only">Actions</span></th></tr></thead>
+                  <thead><tr><th scope="col" data-col="serial">#</th><th scope="col" data-col="template">Template</th><th scope="col" data-col="languages">Languages</th><th scope="col" data-col="items">Items</th><th scope="col" data-col="version">Version</th><th scope="col" data-col="visibility">Visibility</th><th scope="col" data-col="actions"><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
-                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 6 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
+                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 7 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
                       : items.map((t, n) => (
                         <tr key={t.id} data-testid={`row-template-${t.id}`}>
                           <td className="admin-table__serial" data-col="serial">{offset + n + 1}</td>
@@ -83,6 +85,8 @@ export default function StellergoList() {
                           <td data-col="languages"><div className="stg-langs">{t.languages.map((l, i) => <span key={l.id} className="stg-chip">{i + 1}. {l.name}</span>)}</div></td>
                           <td data-col="items">{t.items.length}</td>
                           <td data-col="version"><span className="stg-chip stg-chip--ver">v{t.version}</span></td>
+                          <td data-col="visibility"><button type="button" className="admin-button admin-button--secondary stg-visibility-button" aria-label={`Change visibility of ${t.name}: ${visibilityLabel(t.visibility)}`}
+                            title="Change visibility" onClick={() => setEditing(t)} data-testid={`button-visibility-${t.id}`}>{visibilityLabel(t.visibility)}</button></td>
                           <td data-col="actions">
                             <div className="stg-row-actions">
                               <Link href={`${BASE}/${t.id}`} className="admin-button admin-button--secondary" data-testid={`link-preview-${t.id}`}><Eye size={14} aria-hidden="true" /> Preview</Link>
@@ -113,6 +117,10 @@ export default function StellergoList() {
           )}
         </section>
       </div>
+      {editing && <VisibilityDialog template={editing} onClose={() => setEditing(null)} onSaved={(visibility) => {
+        setState((s) => ({ ...s, items: s.items.map((t) => (t.id === editing.id ? { ...t, visibility } : t)) }));
+        setEditing(null);
+      }} />}
     </AdminLayout>
   );
 }

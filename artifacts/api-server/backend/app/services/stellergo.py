@@ -10,7 +10,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from app.core.security import utcnow
 from app.db.language_models import Language
-from app.db.stellergo_models import StellergoTemplateRow, StellergoAllergen
+from app.db.stellergo_models import StellergoTemplateRow, StellergoAllergen, StellergoTemplateVisibility
+from app.db.zone_models import Zone
 from app.schemas.stellergo import StellergoSelection
 from app.services.auth import revalidate_identity
 from app.services.capability_policy import is_super_admin
@@ -63,6 +64,11 @@ def ready(db):
                            'stellergo_revisions','stellergo_assets','stellergo_save_receipts')
     """)) != 2:
         raise RuntimeError("Stellergo two-table transition required")
+
+
+def ready_visibility(db):
+    """Successor probe, kept separate so predecessor contracts stay stable."""
+    db.execute(text("SELECT template_id,mode,zone_ids,updated_by,updated_at FROM stellergo_template_visibility LIMIT 0"))
 
 
 def legacy_ready(db):
@@ -140,10 +146,44 @@ def listing(db, actor, limit, offset):
     return dict(items=[view(db, r) for r in rows], total=total, limit=limit, offset=offset)
 
 
+def visibility_view(db, template_id):
+    row = db.get(StellergoTemplateVisibility, template_id)
+    if not row:
+        return dict(mode="all", zone_ids=[], zones=[])
+    zones = db.scalars(select(Zone).where(Zone.id.in_([uuid.UUID(v) for v in row.zone_ids]))
+                       .order_by(Zone.name, Zone.id)) if row.zone_ids else []
+    return dict(mode=row.mode, zone_ids=row.zone_ids, zones=[
+        dict(id=z.id, name=z.name, eligible=z.status == "active" and z.deleted_at is None) for z in zones])
+
+
+def _store_visibility(db, actor_id, template_id, body):
+    """Caller holds the logical-template lock."""
+    from app.services.stellergo_library import validate_zones
+    row = db.get(StellergoTemplateVisibility, template_id)
+    # Retired zones already saved may be retained; only active ones are added.
+    zone_ids = validate_zones(db, body.zone_ids, row.zone_ids if row else ())
+    if not row:
+        row = StellergoTemplateVisibility(template_id=template_id)
+        db.add(row)
+    row.mode, row.zone_ids, row.updated_by, row.updated_at = body.mode, zone_ids, actor_id, utcnow()
+    db.flush()
+
+
+def set_visibility(db, actor, template_id, body):
+    current = authorize(db, actor)
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo:{template_id}"})
+    version_row(db, template_id)
+    _store_visibility(db, current.user.id, template_id, body)
+    result = visibility_view(db, template_id)
+    db.commit()
+    return result
+
+
 def view(db, row):
     snap = row.snapshot
     return dict(
         snap,
+        visibility=visibility_view(db, row.id),
         source_digest=row.source_digest,
         pdf=row.pdf,
         created_by_name=_actor_name(db, snap.get("created_by")),
@@ -179,7 +219,11 @@ def save(db, actor, body):
     # Lock request identity globally as well as logical-template creation.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo-request:{body.request_id}"})
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo:{body.id}"})
-    request_digest = digest(body.model_dump(mode="json"))
+    payload = body.model_dump(mode="json")
+    if payload["visibility"] is None:
+        # Preserve the canonical body of saves made before visibility existed.
+        del payload["visibility"]
+    request_digest = digest(payload)
     saved = db.scalar(select(StellergoTemplateRow).where(
         StellergoTemplateRow.request_ids.any(body.request_id)))
     if saved:
@@ -193,6 +237,10 @@ def save(db, actor, body):
         StellergoTemplateRow.version.desc()).limit(1).with_for_update())
     if (row.version if row else 0) != body.expected_version:
         fail("A newer saved version exists. Your draft is preserved. Open the saved template separately and reconcile before saving.", 409)
+    if not row and body.visibility is None:
+        fail("Choose who can see this template.")
+    if row and body.visibility is not None:
+        fail("Change the visibility of a saved template with its visibility control.")
     previous = {v["id"]: v["name"] for v in row.snapshot["languages"]} if row else {}
     selected = []
     # Lock in a stable order against concurrent catalogue edits/status changes.
@@ -240,6 +288,8 @@ def save(db, actor, body):
         receipts=[dict(id=str(body.request_id), actor_id=str(current.user.id), digest=request_digest,
                        snapshot=snapshot)], pdf=dict(status="pending"))
     db.add(row)
+    if body.visibility is not None:
+        _store_visibility(db, current.user.id, body.id, body.visibility)
     db.commit()
     return view(db, row)
 

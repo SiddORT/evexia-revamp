@@ -183,7 +183,7 @@ def save(db, actor, appointment_id, body):
     if version >= 200:
         schedules.fail("This appointment reached its 200-revision limit. Contact an administrator; existing evidence is retained.")
     from app.services.allergy_templates import evidence
-    template_evidence = evidence(db, body.template, payload["rows"])
+    template_evidence = evidence(db, row, body.template, payload["rows"])
     if template_evidence is not None:
         payload["template_evidence"] = template_evidence
     def provenance_for(item):

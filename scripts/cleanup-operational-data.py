@@ -83,6 +83,7 @@ PRESERVE_TABLES: frozenset[str] = frozenset({
     # Stellergo library assets
     "stellergo_allergens",
     "stellergo_templates",
+    "stellergo_template_visibility",
 })
 
 # Tables cleared except for rows belonging to the protected Super Admin account.

@@ -1,8 +1,9 @@
 """Narrow read-only saved-template projection for original appointment participants."""
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, or_
 from sqlalchemy.exc import SQLAlchemyError
 from pydantic import ValidationError
-from app.db.stellergo_models import StellergoTemplateRow
+from app.db.doctor_models import DoctorDirectory
+from app.db.stellergo_models import StellergoTemplateRow, StellergoTemplateVisibility
 from app.schemas.allergy_results import AllergyEntryTemplate
 from app.services import allergy_results as results, allergy_schedules as schedules
 
@@ -28,16 +29,57 @@ def storage_error(db):
     schedules.fail("Saved template storage is unavailable. Your draft is kept. Retry or continue without a template.", 503)
 
 
+def visible_to(db, appointment):
+    """Criterion for the appointment Doctor's saved Zone (outer-join visibility first).
+
+    No Zone is inferred for a Doctor without one: only All zones templates match.
+    """
+    visibility = StellergoTemplateVisibility
+    zone_id = db.scalar(select(DoctorDirectory.zoneId).where(DoctorDirectory.id == appointment.doctor_id))
+    allowed = [visibility.template_id.is_(None), visibility.mode == "all"]
+    if zone_id:
+        allowed.append(and_(visibility.mode == "zones", visibility.zone_ids.has_key(str(zone_id))))
+    return or_(*allowed)
+
+
+def saved_in_result(db, appointment, template_id, version):
+    """A template retained by the current saved result outlives visibility changes."""
+    last = db.scalar(select(results.Revision).where(results.Revision.appointment_id == appointment.id)
+                     .order_by(results.Revision.revision.desc()).limit(1))
+    saved = results.crypto().open(last).get("template_evidence") if last else None
+    return bool(saved) and saved["id"] == str(template_id) and saved["version"] == version
+
+
+def require_available(db, appointment, template_id, version):
+    """Saved in this result, or visible on a confirmed appointment."""
+    if saved_in_result(db, appointment, template_id, version):
+        return
+    visibility = StellergoTemplateVisibility
+    if appointment.status == "confirmed" and db.scalar(
+            select(StellergoTemplateRow.id).outerjoin(
+                visibility, visibility.template_id == StellergoTemplateRow.id
+            ).where(StellergoTemplateRow.id == template_id, StellergoTemplateRow.version == version,
+                    visible_to(db, appointment))) is not None:
+        return
+    schedules.fail("This template is not available for this appointment. "
+                   "Choose another or use template-less entry.", 404)
+
+
 def choices(db, actor, appointment_id, limit, offset):
-    results.authorized(db, actor, appointment_id)
+    _, appointment = results.authorized(db, actor, appointment_id)
+    if appointment.status != "confirmed":
+        return dict(items=[], total=0, limit=limit, offset=offset)
     try:
         latest = select(StellergoTemplateRow.id, func.max(StellergoTemplateRow.version).label("version")).group_by(
             StellergoTemplateRow.id).subquery()
-        total = db.scalar(select(func.count()).select_from(latest))
+        visibility = StellergoTemplateVisibility
+        visible = select(latest.c.id, latest.c.version).outerjoin(
+            visibility, visibility.template_id == latest.c.id).where(visible_to(db, appointment)).subquery()
+        total = db.scalar(select(func.count()).select_from(visible))
         rows = db.execute(select(StellergoTemplateRow.id, StellergoTemplateRow.version,
                                  StellergoTemplateRow.snapshot["name"].astext.label("name"),
                                  StellergoTemplateRow.pdf["status"].astext.label("pdf_status")).join(
-            latest, and_(StellergoTemplateRow.id == latest.c.id, StellergoTemplateRow.version == latest.c.version)
+            visible, and_(StellergoTemplateRow.id == visible.c.id, StellergoTemplateRow.version == visible.c.version)
         ).order_by(StellergoTemplateRow.id).limit(limit).offset(offset))
         return dict(items=[dict(id=r.id, version=r.version, name=r.name, pdf_ready=r.pdf_status == "ready") for r in rows],
                     total=total, limit=limit, offset=offset)
@@ -46,16 +88,18 @@ def choices(db, actor, appointment_id, limit, offset):
 
 
 def detail(db, actor, appointment_id, template_id, version):
-    results.authorized(db, actor, appointment_id)
+    _, appointment = results.authorized(db, actor, appointment_id)
     try:
+        require_available(db, appointment, template_id, version)
         return projection(db, template_id, version)
     except SQLAlchemyError:
         storage_error(db)
 
 
 def pdf(db, actor, appointment_id, template_id, version, settings):
-    results.authorized(db, actor, appointment_id)
+    _, appointment = results.authorized(db, actor, appointment_id)
     try:
+        require_available(db, appointment, template_id, version)
         row = db.get(StellergoTemplateRow, (template_id, version))
     except SQLAlchemyError:
         storage_error(db)
@@ -67,13 +111,14 @@ def pdf(db, actor, appointment_id, template_id, version, settings):
     return read_private(row.pdf, settings, "PDF")
 
 
-def evidence(db, selection, rows):
+def evidence(db, appointment, selection, rows):
     """Validate complete ordered associations; names remain reviewed clinical text."""
     if selection is None:
         if any(r.get("template_item_id") for r in rows):
             schedules.fail("Template row associations require a saved template version.", 422)
         return None
     try:
+        require_available(db, appointment, selection.id, selection.version)
         source = projection(db, selection.id, selection.version)
     except SQLAlchemyError:
         storage_error(db)

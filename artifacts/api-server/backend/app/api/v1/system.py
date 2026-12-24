@@ -144,6 +144,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0161_stellergo_visibility"]:
+            from app.services.stellergo import ready_visibility
+            ready_visibility(db)
+            revisions = ["0160_doctor_custom_symptoms"]
         if revisions == ["0160_doctor_custom_symptoms"]:
             from app.services.episodes import ready_custom_symptoms
             ready_custom_symptoms(db)

@@ -55,7 +55,7 @@ export default function ZonePicker({ index, value, onChange, label = 'Zones', di
             </li>
           ))}
         </ul>
-      ) : <span className="stg-meta">No zones assigned (optional).</span>)}
+      ) : <span className="stg-meta">No zones</span>)}
       <button ref={triggerRef} type="button" className={filter ? 'stg-language-filter__trigger' : 'admin-button admin-button--secondary'}
         disabled={disabled} aria-expanded={open} aria-controls={open ? listId : undefined} aria-invalid={invalid || undefined}
         aria-labelledby={filter ? `stg-zone-label-${index} stg-zone-value-${index}` : undefined}

@@ -12,6 +12,7 @@ from app.schemas.stellergo import StellergoNameSuggestionRequest, StellergoNameS
 from app.schemas.stellergo import StellergoAllergenStatus
 from app.schemas.stellergo import StellergoSeedStep, StellergoSeedStatus
 from app.schemas.stellergo import StellergoZonePage, StellergoTransferReview, StellergoTransferResult
+from app.schemas.stellergo import StellergoVisibility, StellergoVisibilityInput
 from app.services.auth import Identity
 from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
@@ -258,6 +259,13 @@ def allergen_photo(allergen_id: uuid.UUID, asset_id: uuid.UUID, actor: Identity 
 def detail(template_id: uuid.UUID, version: int | None = Query(None, ge=1, le=2147483647),
            actor: Identity = Depends(protected), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: service.detail(db, actor, template_id, version), action="detail")
+
+
+@router.post("/{template_id}/visibility", response_model=StellergoVisibility,
+             operation_id="setStellergoTemplateVisibility")
+def visibility(template_id: uuid.UUID, body: StellergoVisibilityInput,
+               actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: service.set_visibility(db, actor, template_id, body), action="save")
 
 
 @router.get("/{template_id}/photos/{asset_id}", response_class=Response, operation_id="getStellergoPhoto",

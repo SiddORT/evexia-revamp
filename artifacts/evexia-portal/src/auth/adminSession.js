@@ -940,7 +940,7 @@ export async function boosterRequest(path, { params = {}, method = 'GET', body, 
 
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false, transfer = false } = {}) {
-  if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
+  if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/visibility|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
     throw new SessionError('Unsupported template operation.');
   }
   const epoch = generation;

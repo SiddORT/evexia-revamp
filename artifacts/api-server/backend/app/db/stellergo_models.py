@@ -1,6 +1,7 @@
-"""Exactly two feature tables; bytes remain in private immutable storage."""
+"""Library, versioned template and visibility tables; bytes remain in private immutable storage."""
 import uuid
-from sqlalchemy import CheckConstraint, Integer, String, Index
+from datetime import datetime
+from sqlalchemy import CheckConstraint, DateTime, Integer, String, Index
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
@@ -36,3 +37,19 @@ class StellergoTemplateRow(Base):
     request_ids: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
     receipts: Mapped[list] = mapped_column(JSONB, nullable=False)
     pdf: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+class StellergoTemplateVisibility(Base):
+    """Applies to every version of a template. No row means All zones."""
+    __tablename__ = "stellergo_template_visibility"
+    __table_args__ = (
+        CheckConstraint("mode IN ('all','zones','hidden')", name="stellergo_visibility_mode"),
+        CheckConstraint("CASE WHEN jsonb_typeof(zone_ids) = 'array' "
+                        "THEN (mode = 'zones') = (jsonb_array_length(zone_ids) > 0) ELSE false END",
+                        name="stellergo_visibility_zones"),
+    )
+    template_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    mode: Mapped[str] = mapped_column(String(8), nullable=False)
+    zone_ids: Mapped[list] = mapped_column(JSONB, nullable=False)
+    updated_by: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

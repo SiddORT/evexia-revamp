@@ -7,6 +7,7 @@
  */
 import type { StellergoItem } from './stellergoItem';
 import type { StellergoSelection } from './stellergoSelection';
+import type { StellergoVisibilityInput } from './stellergoVisibilityInput';
 
 export interface StellergoSave {
   /**
@@ -38,4 +39,5 @@ export interface StellergoSave {
      */
   name: string;
   request_id: string;
+  visibility?: StellergoVisibilityInput | null;
 }

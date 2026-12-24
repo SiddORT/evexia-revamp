@@ -142,6 +142,26 @@ class StellergoPdfFailure(BaseModel):
     reason: Annotated[str, StringConstraints(pattern=r"^render_failed$")]
 
 
+class StellergoVisibilityInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["all", "zones", "hidden"]
+    zone_ids: list[UUID] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if len(set(self.zone_ids)) != len(self.zone_ids):
+            raise ValueError("Choose each zone once.")
+        if (self.mode == "zones") != bool(self.zone_ids):
+            raise ValueError("Choose at least one zone for selected zones, and none otherwise.")
+        return self
+
+
+class StellergoVisibility(BaseModel):
+    mode: Literal["all", "zones", "hidden"]
+    zone_ids: list[UUID] = Field(default_factory=list)
+    zones: list[StellergoZone] = Field(default_factory=list)
+
+
 class StellergoSave(BusinessWriteFields):
     business_fields = frozenset({"name", "heading"})
     model_config = ConfigDict(extra="forbid")
@@ -151,6 +171,8 @@ class StellergoSave(BusinessWriteFields):
     name: Title
     heading: Title
     language_ids: list[UUID] = Field(min_length=3, max_length=3)
+    # Required for a new template only; later changes use the visibility action.
+    visibility: StellergoVisibilityInput | None = None
     # Legacy row bodies are accepted only to reconcile already successful saves.
     items: list[StellergoSelection | StellergoItem] = Field(min_length=1, max_length=200)
 
@@ -219,6 +241,7 @@ class StellergoTemplate(BaseModel):
     updated_by: UUID
     created_by_name: str | None = None
     updated_by_name: str | None = None
+    visibility: StellergoVisibility
 
 
 class StellergoPage(BaseModel):

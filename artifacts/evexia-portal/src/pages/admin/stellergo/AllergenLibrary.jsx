@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, Download, Pencil, Plus, RefreshCw, Upload } from 'lucide-react';
+import { ArrowLeft, Download, LoaderCircle, Pencil, Plus, Power, PowerOff, RefreshCw, Upload } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import SearchableSelect from '../../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
@@ -111,28 +111,31 @@ export default function AllergenLibrary() {
             <>
               <div className="admin-table-scroll" tabIndex={0} aria-label="Allergen library entries">
                 <table className="admin-table stg-library-table" aria-busy={loading || undefined}>
-                  <thead><tr><th scope="col" data-col="serial">#</th><th scope="col" data-col="entry">Entry</th><th scope="col" data-col="languages">Languages</th><th scope="col" data-col="zones">Zones</th><th scope="col" data-col="status">Status</th><th scope="col" data-col="completeness">Completeness</th><th scope="col" data-col="revision">Revision</th><th scope="col" data-col="actions"><span className="sr-only">Actions</span></th></tr></thead>
+                  <thead><tr><th scope="col" data-col="serial">#</th><th scope="col" data-col="entry">Entry</th><th scope="col" data-col="languages">Languages</th><th scope="col" data-col="zones">Zones</th><th scope="col" data-col="status">Status</th><th scope="col" data-col="completeness">Completeness</th><th scope="col" data-col="revision">Revision</th><th scope="col" data-col="updated">Updated</th><th scope="col" data-col="actions"><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
-                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 8 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
+                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 9 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
                       : items.map((a, n) => {
                         const gaps = allergenGaps(a);
                         const count = Object.values(a.texts).filter((t) => t.trim()).length;
                         return (
                           <tr key={a.id} data-testid={`row-allergen-${a.id}`}>
                             <td className="admin-table__serial" data-col="serial">{offset + n + 1}</td>
-                            <td data-col="entry"><div className="admin-table__name">{a.name}</div>{a.updated_at && <div className="stg-meta">Updated {timestamp(a.updated_at)}</div>}</td>
+                            <td data-col="entry"><div className="admin-table__name">{a.name}</div></td>
                             <td data-col="languages">{count} {count === 1 ? 'language' : 'languages'}</td>
                             <td data-col="zones" data-testid={`text-zones-${a.id}`}>{(a.zones || []).length ? <div className="stg-langs">{a.zones.map((z) => <span key={z.id} className={`stg-chip${z.eligible === false ? ' stg-chip--warn' : ''}`}>{z.name}{z.eligible === false ? ' (retired)' : ''}</span>)}</div> : <span className="stg-meta">Unassigned</span>}</td>
                              <td data-col="status"><span className={`stg-chip${a.status === 'inactive' ? ' stg-chip--warn' : ''}`}>{a.status === 'active' ? 'Active' : 'Inactive'}</span></td>
                             <td data-col="completeness">{!gaps.length ? <span className="stg-chip">Complete</span> : <span className="stg-chip stg-chip--warn" data-testid={`status-incomplete-${a.id}`}>Incomplete: {gaps.join(', ')}</span>}</td>
                             <td data-col="revision"><span className="stg-chip stg-chip--ver">r{a.revision}</span></td>
-                             <td data-col="actions"><div className="stg-row-actions">
-                               <button type="button" className="admin-button admin-button--secondary" disabled={activation.locked || loading}
-                                 aria-label={`${a.status === 'active' ? 'Deactivate' : 'Activate'} ${a.name}`}
-                                 onClick={() => activation.change(a)} data-testid={`button-status-allergen-${a.id}`}>
-                                 {activation.pendingId === a.id ? 'Saving…' : a.status === 'active' ? 'Deactivate' : 'Activate'}
-                               </button>
-                               <Link href={`${BASE}/allergens/${a.id}`} className="admin-button admin-button--secondary" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link></div></td>
+                            <td data-col="updated">{a.updated_at ? timestamp(a.updated_at) : '—'}</td>
+                            <td data-col="actions"><div className="stg-row-actions">
+                              <button type="button" className="admin-icon-button" disabled={activation.locked || loading}
+                                aria-label={`${a.status === 'active' ? 'Deactivate' : 'Activate'} ${a.name}`} title={a.status === 'active' ? 'Deactivate' : 'Activate'}
+                                onClick={() => activation.change(a)} data-testid={`button-status-allergen-${a.id}`}>
+                                {activation.pendingId === a.id ? <LoaderCircle size={16} aria-hidden="true" />
+                                  : a.status === 'active' ? <PowerOff size={16} aria-hidden="true" /> : <Power size={16} aria-hidden="true" />}
+                              </button>
+                              <Link href={`${BASE}/allergens/${a.id}`} className="admin-icon-button" aria-label={`Edit ${a.name}`} title="Edit" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={16} aria-hidden="true" /></Link>
+                            </div></td>
                           </tr>
                         );
                       })}
