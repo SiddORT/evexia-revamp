@@ -43,3 +43,18 @@
 .report-page .order-listing-search { flex: 1 1 260px; }
 .report-page .order-listing-toolbar__actions, .report-page .order-listing-toolbar__refresh-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .report-page .order-listing-toolbar .master-filter-actions { margin-left: 0; align-self: center; }
+
+/* Shared right-hand drawer for report details. */
+.admin-dialog-backdrop:has(> .report-drawer) { place-items: stretch end; padding: 0; }
+.admin-dialog.report-drawer { width: min(760px, 100vw); height: 100dvh; max-height: 100dvh; border-width: 0 0 0 1px; border-radius: 0; padding: 18px; overflow-wrap: anywhere; overscroll-behavior: contain; animation: report-drawer-enter .18s ease-out; }
+.report-drawer .admin-table-scroll .admin-table { overflow-wrap: normal; }
+@keyframes report-drawer-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .admin-dialog.report-drawer { animation: none; } }
+
+/* Soft accent-coloured shadow on report cards only; screen only, so print is unchanged. */
+@media screen {
+  .report-page :is(.order-count-summary__card, .dash-card),
+  .admin-shell .reports-landing__card { box-shadow: 0 6px 18px color-mix(in srgb, var(--admin-accent) 22%, transparent); }
+  .admin-shell[data-admin-appearance="dark"] .report-page :is(.order-count-summary__card, .dash-card),
+  .admin-shell[data-admin-appearance="dark"] .reports-landing__card { box-shadow: 0 6px 20px color-mix(in srgb, var(--admin-accent) 32%, transparent); }
+}

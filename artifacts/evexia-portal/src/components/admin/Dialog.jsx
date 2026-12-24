@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import { enterModal, isTopModal } from '../modalLayers.js';
 
-export default function Dialog({ title, eyebrow, description, titleInfo, onClose, children, footer, className = '', dismissDisabled = false, returnFocusRef, closeTitle }) {
+export default function Dialog({ title, eyebrow, description, titleInfo, onClose, children, footer, className = '', dismissDisabled = false, returnFocusRef, closeTitle, keepFocusOnOutsideClick = false }) {
   const id = useId();
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
@@ -63,7 +63,12 @@ export default function Dialog({ title, eyebrow, description, titleInfo, onClose
     };
   }, []);
   return (
-    <div className="admin-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}>
+    <div className="admin-dialog-backdrop" onMouseDown={(event) => {
+      if (event.target !== event.currentTarget) return;
+      // Stops the press from moving focus to the page after it returns to the opener.
+      if (keepFocusOnOutsideClick) event.preventDefault();
+      onCloseRef.current();
+    }}>
       <section className={`admin-dialog ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined} ref={dialogRef} tabIndex={dismissDisabled ? -1 : undefined}>
         <div className="admin-dialog__top">
           <div>{eyebrow && <p className="admin-dialog__eyebrow">{eyebrow}</p>}

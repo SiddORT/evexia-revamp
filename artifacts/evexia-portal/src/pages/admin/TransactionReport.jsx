@@ -34,7 +34,7 @@ function Facts({ facts, format }) {
 }
 
 function Details({ row, format, onClose }) {
-  return <Dialog title={`${row.order.number} · ${row.type}`} onClose={onClose} className="admin-dialog--wide odr-dialog">
+  return <Dialog title={`${row.order.number} · ${row.type}`} onClose={onClose} className="report-drawer odr-dialog" keepFocusOnOutsideClick>
     <section className="odr-section">
       <h3>{row.type}</h3>
       <Facts facts={[...row.facts, { label: 'Status', value: row.status }]} format={format} />

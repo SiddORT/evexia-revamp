@@ -39,7 +39,7 @@ const leftOut = (excluded) => (excluded ? `${formatCount(excluded)} ${excluded =
 
 function Summary({ summary, onClose }) {
   const [className] = outcome(summary.profit);
-  return <Dialog title="Summary" onClose={onClose}>
+  return <Dialog title="Summary" onClose={onClose} className="report-drawer" keepFocusOnOutsideClick>
     <dl className="odr-facts">
       <div><dt>Order count</dt><dd>{count(summary.orderCount)}</dd></div>
       <div><dt>Total Sale</dt><dd>{money(summary.sale)}</dd></div>

@@ -51,7 +51,7 @@ export function Sections({ details }) {
 }
 
 function Details({ order, formatDate, onClose }) {
-  return <Dialog title={`${order.number} · ${order.type}`} onClose={onClose} className="admin-dialog--wide odr-dialog">
+  return <Dialog title={`${order.number} · ${order.type}`} onClose={onClose} className="report-drawer odr-dialog" keepFocusOnOutsideClick>
     <dl className="odr-facts">
       <div><dt>Order date</dt><dd>{formatDate(order.date)}</dd></div>
       <div><dt>Status</dt><dd>{order.status}</dd></div>
