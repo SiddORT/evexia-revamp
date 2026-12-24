@@ -468,9 +468,10 @@
   }
 }
 
-/* Route entrance transition (preserves mounted keys/drafts) */
+/* Route entrance transition (preserves mounted keys/drafts).
+   Fill `backwards` only: a retained end transform would confine fixed popups. */
 .drw .mrw-main > *:not(.portal-breadcrumbs) {
-  animation: drw-fade-rise 260ms cubic-bezier(.16, 1, .3, 1) both;
+  animation: drw-fade-rise 260ms cubic-bezier(.16, 1, .3, 1) backwards;
 }
 
 @keyframes drw-fade-rise {

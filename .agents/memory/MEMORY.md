@@ -181,3 +181,4 @@
 - [Docker runtime comparisons](docker-runtime-comparisons.md) — inspect/create can materialize defaults; normalize only reviewed equivalents and pin never-started prepared containers.
 - [Merged migration activation](merged-migration-activation.md) — sync can say READY with a merged feature's tables missing; update revision allowlists before advancing.
 - [Import validation labels](import-validation-labels.md) — field-specific imports need field-specific lookup errors, even when identifiers share a directory.
+- [Fixed overlay containment](fixed-overlay-containment.md) — retained animation transforms and frosted cards confine popups; fill backwards or portal to the workspace root.

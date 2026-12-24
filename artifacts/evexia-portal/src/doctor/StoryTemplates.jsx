@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ImageIcon, Maximize2, X } from 'lucide-react';
 import { enterModal, isTopModal } from '../components/modalLayers.js';
 import { STORY_TEMPLATES, STORY_TAGLINE } from './storyCatalogue.js';
@@ -146,7 +147,8 @@ function Preview({ template, onClose }) {
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('keydown', key); leave(); };
   }, []);
-  return <div className="sty-modal" onPointerDown={(e) => { if (e.target === e.currentTarget && isTopModal(ref.current)) onClose(); }}>
+  // Render at the workspace root: the settings card would otherwise confine this fixed overlay.
+  return createPortal(<div className="sty-modal" onPointerDown={(e) => { if (e.target === e.currentTarget && isTopModal(ref.current)) onClose(); }}>
     <div ref={ref} className="sty-modal__panel" role="dialog" aria-modal="true" aria-labelledby="sty-modal-title" data-testid="dialog-story-preview">
       <div className="sty-modal__head">
         <div><h2 id="sty-modal-title">{template.name}</h2><p>Template preview. Bracketed text and frames are placeholders only.</p></div>
@@ -154,7 +156,8 @@ function Preview({ template, onClose }) {
       </div>
       <div className="sty-modal__body" tabIndex={0} role="region" aria-label="Enlarged template"><StoryTemplate id={template.id} /></div>
     </div>
-  </div>;
+  </div>,
+  document.querySelector('.drw') || document.body);
 }
 
 export default function StoryTemplates({ authorized }) {
