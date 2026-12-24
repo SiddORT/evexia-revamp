@@ -1,0 +1,10 @@
+.gst-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; border-bottom: 1px solid var(--admin-border); }
+.gst-tab { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--admin-text-soft); padding: 12px 13px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gst-tab[aria-selected="true"] { color: var(--admin-accent); border-bottom-color: var(--admin-accent); }
+.gst-tab:hover { color: var(--admin-text); }
+.gst-tab:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.gst-monthly { border-bottom: 1px solid var(--admin-border); }
+.gst-monthly h2 { margin: 0; padding: 12px 18px 4px; font-size: 14px; }
+.report-page.gst .report-table .admin-table :is([data-col="billed"], [data-col="mr"], [data-col="vendor"]) { min-width: 110px; }
+.report-page.gst .report-table .admin-table td[data-col="irn"] { min-width: 130px; overflow-wrap: anywhere; }
+.report-page.gst .report-table .admin-table td:is([data-col="number"], [data-col="month"]) { white-space: nowrap; }
