@@ -12,9 +12,10 @@ import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
+import { reportName } from '../../services/reportCatalogue.js';
 import './AllergenDemandReport.css';
 
-const TITLE = 'Monthly Allergen Demand Report';
+const TITLE = reportName('allergen-demand');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (value) => `${MONTHS[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
 const VIEWS = [

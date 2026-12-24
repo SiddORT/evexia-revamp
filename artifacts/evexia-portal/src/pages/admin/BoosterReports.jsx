@@ -17,6 +17,7 @@ import {
   CONVERSION_METRICS, EMPTY_BOOSTER_FILTERS, exportBoosterReport, listBoosterConversionEvidence,
   exportUpcomingDosageRows, listBoosterConversions, listBoosterNotifications, stopBooster,
 } from '../../services/boosterReports.js';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/admin/dashboard/dashboard.css';
 import './BoosterReports.css';
 
@@ -30,16 +31,19 @@ const asIds = (items) => (items || []).map((item) => typeof item === 'object' ? 
 const NOTIFICATION_SCOPES = [['all', 'All notifications'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
 const filterKey = (filters) => JSON.stringify({ ...filters, mr_id: asIds(filters.mr_id).map(String).sort() });
 
+const UPCOMING_DOSAGE_NAME = reportName('upcoming-dosage');
+const BOOSTER_CONVERSIONS_NAME = reportName('booster-conversions');
+
 export function UpcomingDosageReport() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <AdminLayout title="Upcoming Dosage Notifications"><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
-  return <AdminLayout title="Upcoming Dosage Notifications"><NotificationReport admin /></AdminLayout>;
+  if (!isSuperAdminIdentity(user)) return <AdminLayout title={UPCOMING_DOSAGE_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
+  return <AdminLayout title={UPCOMING_DOSAGE_NAME}><NotificationReport admin /></AdminLayout>;
 }
 
 export function MRBoosterNotifications() { return <NotificationReport />; }
 
 function NotificationReport({ admin = false }) {
-  const title = admin ? 'Upcoming Dosage Notifications' : 'Booster Notifications';
+  const title = admin ? UPCOMING_DOSAGE_NAME : 'Booster Notifications';
   const { user } = useAdminSession();
   const { date, timestampDate } = useAdminDateFormatters();
   const confirm = usePlatformConfirm();
@@ -204,15 +208,15 @@ function NotificationReport({ admin = false }) {
 
 export function AdminBoosterConversions() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <AdminLayout title="Booster Conversions"><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
-  return <AdminLayout title="Booster Conversions"><ConversionReport admin /></AdminLayout>;
+  if (!isSuperAdminIdentity(user)) return <AdminLayout title={BOOSTER_CONVERSIONS_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
+  return <AdminLayout title={BOOSTER_CONVERSIONS_NAME}><ConversionReport admin /></AdminLayout>;
 }
 export function MRBoosterConversions() { return <ConversionReport />; }
 
 const EMPTY_CONVERSION_FILTERS = Object.freeze({ search: '', month_from: '', month_to: '', mr_id: [] });
 
 function ConversionReport({ admin = false }) {
-  const title = 'Booster Conversions';
+  const title = admin ? BOOSTER_CONVERSIONS_NAME : 'Booster Conversions';
   const { date } = useAdminDateFormatters();
   const { theme, appearance } = useAdminPreferences();
   const [draft, setDraft] = useState({ ...EMPTY_CONVERSION_FILTERS });

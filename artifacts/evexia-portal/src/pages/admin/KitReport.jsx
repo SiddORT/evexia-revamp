@@ -12,9 +12,12 @@ import { downloadServerBlob } from '../../services/downloads.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, SCOPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './KitReport.css';
+
+const REPORT_NAME = reportName('kit-report');
 
 // The default, and what Reset returns to: approved orders.
 const APPROVED = ['In process', 'Shipped', 'Delivered'];
@@ -154,7 +157,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr kit">
-    <ReportHeading title="KIT Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([label, value]) => <div className="order-count-summary__card" key={label} data-testid={`card-kit-report-${label.split(' ').pop().toLowerCase()}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -204,7 +207,7 @@ function Report() {
 export default function KitReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="KIT Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

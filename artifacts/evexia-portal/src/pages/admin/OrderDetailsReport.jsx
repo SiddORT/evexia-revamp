@@ -12,8 +12,11 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { orderDetailsRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount, formatINR } from '../../services/serverAdminDashboard.js';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
+
+const REPORT_NAME = reportName('order-details');
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', date_from: '', date_to: '', search: '' };
 export const TYPES = [['IT', 'Immunotherapy'], ['Kit', 'KIT'], ['SPT', 'SPT'], ['Lupin', 'Lupin']].map(([value, label]) => ({ value, label }));
@@ -188,7 +191,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr">
-    <ReportHeading title="Order Details" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([label, value]) => <div className="order-count-summary__card" key={label} data-testid={`card-order-details-${label.split(' ').pop().toLowerCase()}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -236,7 +239,7 @@ function Report() {
 export default function OrderDetailsReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Order Details">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

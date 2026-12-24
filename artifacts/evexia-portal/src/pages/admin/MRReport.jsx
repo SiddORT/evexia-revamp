@@ -13,9 +13,12 @@ import { mrReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, People, Person, SCOPES, Sections, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './MRReport.css';
+
+const REPORT_NAME = reportName('mr-report');
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', doctor_id: '', date_from: '', date_to: '', search: '' };
 const SHIPMENT = [['Status', 'status'], ['Courier', 'courier'], ['Tracking ID', 'trackingId'], ['Shipped date', 'shippedDate'], ['Expected delivery', 'expectedDeliveryDate'], ['Delivery date', 'deliveryDate']];
@@ -194,7 +197,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr mrr">
-    <ReportHeading title="MR Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([key, label, value]) => <div className="order-count-summary__card" key={key} data-testid={`card-mr-report-${key}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -243,7 +246,7 @@ function Report() {
 export default function MRReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="MR Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

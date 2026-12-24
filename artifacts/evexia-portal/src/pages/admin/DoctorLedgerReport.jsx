@@ -13,9 +13,12 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { doctorLedgerRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { money, named, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './DoctorLedgerReport.css';
+
+const REPORT_NAME = reportName('doctor-ledger');
 
 // Lupin is never due, so it has no ledger.
 const LEDGER_TYPES = TYPES.filter((type) => type.value !== 'Lupin');
@@ -121,7 +124,7 @@ function Report() {
   ];
 
   return <div className="report-page odr dlr">
-    <ReportHeading title="Doctor Ledger Report">
+    <ReportHeading title={REPORT_NAME}>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button type="button" className="admin-button admin-button--secondary" disabled={exportDisabled} data-testid="button-doctor-ledger-outstanding">
@@ -185,7 +188,7 @@ function Report() {
 export default function DoctorLedgerReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Doctor Ledger Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

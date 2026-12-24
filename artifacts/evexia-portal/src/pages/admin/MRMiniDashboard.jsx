@@ -9,9 +9,12 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { mrMiniDashboardRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount, formatINR } from '../../services/serverAdminDashboard.js';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/admin/ReportLayout.css';
 import '../../components/admin/dashboard/dashboard.css';
 import './MRMiniDashboard.css';
+
+const REPORT_NAME = reportName('mr-mini-dashboard');
 
 const EMPTY = { year: '', zone_id: '', hq_id: '', area_id: '', mr_id: '' };
 const fy = (year) => `${year}-${Number(year) + 1}`;
@@ -109,7 +112,7 @@ function Dashboard() {
   const shownYear = data ? fy(data.year) : year ? fy(year) : '—';
 
   return <div className="report-page mmd">
-    <ReportHeading title="MR Mini Dashboard">
+    <ReportHeading title={REPORT_NAME}>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((value) => value + 1)}><RefreshCw size={15} aria-hidden="true" />Refresh</button>
       <button type="button" className="admin-button" disabled={!data || printing} onClick={print} data-testid="button-print-mr-mini-dashboard"><Printer size={15} aria-hidden="true" />{printing ? 'Preparing…' : 'Print PDF'}</button>
     </ReportHeading>
@@ -153,7 +156,7 @@ function Dashboard() {
 export default function MRMiniDashboard() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="MR Mini Dashboard">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Dashboard key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

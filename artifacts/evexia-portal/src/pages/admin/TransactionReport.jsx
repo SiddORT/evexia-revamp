@@ -12,8 +12,11 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { sessionEpoch, transactionReportRequest } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { money, named, People, Person, Sections, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import './OrderDetailsReport.css';
 import './TransactionReport.css';
+
+const REPORT_NAME = reportName('transaction-report');
 
 const EMPTY = { date_from: '', date_to: '', order_from: '', order_to: '', transaction_type: '', order_type: '', mr_id: '', doctor_id: '', patient_id: '', zone_id: '', hq_id: '', area_id: '', mode: '', status: '', search: '' };
 const asOptions = (values) => values.map((value) => ({ value, label: value }));
@@ -185,7 +188,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr txr">
-    <ReportHeading title="Transaction Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="admin-panel report-panel">
         <ReportFilters onRefresh={() => setRevision((next) => next + 1)} refreshLabel="Refresh transactions"
           onReset={() => { setSearch(''); change(EMPTY); }}
@@ -235,7 +238,7 @@ function Report() {
 export default function TransactionReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Transaction Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

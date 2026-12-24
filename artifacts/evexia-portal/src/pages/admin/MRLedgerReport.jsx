@@ -12,10 +12,13 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { mrLedgerRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { money, named, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './DoctorLedgerReport.css';
 import './MRLedgerReport.css';
+
+const REPORT_NAME = reportName('mr-ledger');
 
 // Lupin is never due, so it has no ledger. Styles are the Doctor Ledger's.
 const LEDGER_TYPES = TYPES.filter((type) => type.value !== 'Lupin');
@@ -120,7 +123,7 @@ function Report() {
   ];
 
   return <div className="report-page odr dlr mlr">
-    <ReportHeading title="MR Ledger Report">
+    <ReportHeading title={REPORT_NAME}>
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('xlsx')} data-testid="button-mr-ledger-excel"><Download size={15} aria-hidden="true" />{label('xlsx', 'Excel report')}</button>
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('pdf')} data-testid="button-mr-ledger-pdf"><Download size={15} aria-hidden="true" />{label('pdf', 'PDF report')}</button>
     </ReportHeading>
@@ -171,7 +174,7 @@ function Report() {
 export default function MRLedgerReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="MR Ledger Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

@@ -13,9 +13,12 @@ import { profitLossReportRequest, sessionEpoch } from '../../auth/adminSession.j
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, SCOPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './ProfitLossReport.css';
+
+const REPORT_NAME = reportName('profit-loss');
 
 const EMPTY = { mr_id: '', zone_id: '', state: '', date_from: '', date_to: '', search: '' };
 
@@ -174,7 +177,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr plr">
-    <ReportHeading title="Profit & Loss Report">
+    <ReportHeading title={REPORT_NAME}>
       <button type="button" className="admin-button admin-button--secondary" disabled={!summary} onClick={() => setSummaryOpen(true)} data-testid="button-profit-loss-summary">Summary</button>
     </ReportHeading>
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
@@ -223,7 +226,7 @@ function Report() {
 export default function ProfitLossReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Profit & Loss Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

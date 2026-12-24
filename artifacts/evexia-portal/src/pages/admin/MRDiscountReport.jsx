@@ -13,9 +13,12 @@ import { mrDiscountReportRequest, sessionEpoch } from '../../auth/adminSession.j
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './MRDiscountReport.css';
+
+const REPORT_NAME = reportName('mr-discount-report');
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', doctor_id: '', date_from: '', date_to: '', search: '' };
 // SPT and Lupin have no order discount, so they are not choices.
@@ -48,7 +51,7 @@ function Drawer({ mr, filters, formatDate, onClose }) {
     return () => controller.abort();
   }, [mr.key, attempt]);
 
-  return <Dialog title={title(mr)} eyebrow="MR Discount Report" onClose={onClose} className="mrd-drawer">
+  return <Dialog title={title(mr)} eyebrow={REPORT_NAME} onClose={onClose} className="mrd-drawer">
     {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>
       : !data ? <p className="report-state" role="status">Loading…</p> : <>
         <Amounts value={data} />
@@ -192,7 +195,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr mrd">
-    <ReportHeading title="MR Discount Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([key, label, value]) => <div className="order-count-summary__card" key={key} data-testid={`card-mr-discount-report-${key}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -241,7 +244,7 @@ function Report() {
 export default function MRDiscountReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="MR Discount Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

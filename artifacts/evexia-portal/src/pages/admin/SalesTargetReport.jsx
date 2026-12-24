@@ -13,9 +13,12 @@ import { salesTargetReportRequest, sessionEpoch } from '../../auth/adminSession.
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/admin/ReportLayout.css';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
+
+const REPORT_NAME = reportName('sales-target-report');
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', year: '', period: '', date_from: '', date_to: '' };
 const QUARTERS = [['Q1', 'Q1 (Apr–Jun)'], ['Q2', 'Q2 (Jul–Sep)'], ['Q3', 'Q3 (Oct–Dec)'], ['Q4', 'Q4 (Jan–Mar)']].map(([value, label]) => ({ value, label }));
@@ -150,7 +153,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr">
-    <ReportHeading title="Sales Target Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([key, label, value]) => <div className="order-count-summary__card" key={key} data-testid={`card-sales-target-report-${key}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -200,7 +203,7 @@ function Report() {
 export default function SalesTargetReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Sales Target Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

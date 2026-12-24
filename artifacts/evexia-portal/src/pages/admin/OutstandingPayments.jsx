@@ -13,9 +13,12 @@ import { outstandingPaymentsRequest, sessionEpoch } from '../../auth/adminSessio
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './OutstandingPayments.css';
+
+const REPORT_NAME = reportName('outstanding-payments');
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', doctor_id: '', date_from: '', date_to: '', search: '' };
 // Lupin is never due, so it is neither a column nor a choice.
@@ -45,7 +48,7 @@ function Drawer({ mr, filters, formatDate, onClose }) {
     return () => controller.abort();
   }, [mr.key, attempt]);
 
-  return <Dialog title={title(mr)} eyebrow="Outstanding Payments" onClose={onClose} className="osp-drawer">
+  return <Dialog title={title(mr)} eyebrow={REPORT_NAME} onClose={onClose} className="osp-drawer">
     {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>
       : !data ? <p className="report-state" role="status">Loading…</p> : <>
         <Amounts value={data} />
@@ -184,7 +187,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr osp">
-    <ReportHeading title="Outstanding Payments" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {cards.map(([key, label, value]) => <div className="order-count-summary__card" key={key} data-testid={`card-outstanding-payments-${key}`}>
         <strong>{value ?? '—'}</strong><span>{label}</span>
@@ -233,7 +236,7 @@ function Report() {
 export default function OutstandingPayments() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Outstanding Payments">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

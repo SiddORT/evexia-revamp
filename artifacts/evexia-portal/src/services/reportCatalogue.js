@@ -1,4 +1,4 @@
-// The one list of Admin reports, shared by the Reports page and the sidebar search.
+// The one list of Admin reports, shared by the Reports page, sidebar search, breadcrumbs and headings.
 import {
   AlarmClock, ArrowLeftRight, BadgePercent, BellRing, BookOpen, BookUser, Boxes, CalendarClock, CalendarDays, ClipboardList,
   FlaskConical, LayoutDashboard, PackageCheck, ReceiptText, Repeat, ShoppingCart, Stethoscope, Target,
@@ -49,3 +49,8 @@ export const REPORT_CATEGORIES = [
   { id: 'inventory', label: 'Inventory', reports: INVENTORY_REPORTS.map(([slug, name]) =>
     report(`inventory/${slug}`, name, INVENTORY_ICONS[slug] || ClipboardList, `inventory ${name}`)) },
 ];
+
+export const REPORTS = REPORT_CATEGORIES.flatMap(({ reports }) => reports);
+
+// Breadcrumbs and page headings take their report name from here.
+export const reportName = (slug) => REPORTS.find((item) => item.slug === slug).name;

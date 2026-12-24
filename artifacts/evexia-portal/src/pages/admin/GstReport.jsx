@@ -12,9 +12,12 @@ import { gstReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, SCOPES, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 import './GstReport.css';
+
+const REPORT_NAME = reportName('gst');
 
 const TABS = [['sales', 'Sales GST'], ['purchases', 'Purchase GST']];
 const SALES_TYPES = TYPES.filter((type) => type.value === 'IT' || type.value === 'Kit');
@@ -276,7 +279,7 @@ function Report() {
   };
 
   return <div className="report-page odr gst">
-    <ReportHeading title="GST Report" />
+    <ReportHeading title={REPORT_NAME} />
     <div className="gst-tabs" role="tablist" aria-label="GST report views">
       {TABS.map(([key, label]) => <button key={key} id={`gst-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls={`gst-panel-${key}`} tabIndex={tab === key ? 0 : -1} className="gst-tab" onClick={() => open(key)} onKeyDown={move} data-testid={`tab-gst-${key}`}>{label}</button>)}
     </div>
@@ -289,7 +292,7 @@ function Report() {
 export default function GstReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="GST Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

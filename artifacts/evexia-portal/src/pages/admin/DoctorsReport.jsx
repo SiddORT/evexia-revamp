@@ -11,8 +11,11 @@ import { doctorsReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
 import { money, named, Person, TYPES } from './OrderDetailsReport.jsx';
+import { reportName } from '../../services/reportCatalogue.js';
 import './OrderDetailsReport.css';
 import './DoctorsReport.css';
+
+const REPORT_NAME = reportName('doctors-report');
 
 const EMPTY = { mr_id: '', doctor_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', date_from: '', date_to: '', search: '' };
 const SCOPES = [['all', 'All doctors'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
@@ -130,7 +133,7 @@ function Report() {
   </div>;
 
   return <div className="report-page odr drr">
-    <ReportHeading title="Doctors Report" />
+    <ReportHeading title={REPORT_NAME} />
     <section className="admin-panel report-panel">
         <ReportFilters onRefresh={() => setRevision((value) => value + 1)} refreshLabel="Refresh doctors"
           onReset={() => { setSearch(''); change(EMPTY); }}
@@ -173,7 +176,7 @@ function Report() {
 export default function DoctorsReport() {
   const session = useAdminSession();
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
-  return <AdminLayout title="Doctors Report">{allowed
+  return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }
