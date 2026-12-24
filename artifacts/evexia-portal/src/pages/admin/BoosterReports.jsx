@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ChevronDown, FileDown, ShieldCheck, UsersRound, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, FileDown, ShieldCheck, UsersRound, X } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -15,7 +15,7 @@ import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { NEXT_DOSES } from '../../services/serverUpcomingDosage.js';
 import {
   CONVERSION_METRICS, EMPTY_BOOSTER_FILTERS, exportBoosterReport, listBoosterConversionEvidence,
-  listBoosterConversions, listBoosterNotifications, stopBooster,
+  exportUpcomingDosageRows, listBoosterConversions, listBoosterNotifications, stopBooster,
 } from '../../services/boosterReports.js';
 import '../../components/admin/dashboard/dashboard.css';
 import './BoosterReports.css';
@@ -27,6 +27,8 @@ const monthLabel = (value) => {
   return new Date(`${value}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 };
 const asIds = (items) => (items || []).map((item) => typeof item === 'object' ? item.value : item);
+const NOTIFICATION_SCOPES = [['all', 'All notifications'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
+const filterKey = (filters) => JSON.stringify({ ...filters, mr_id: asIds(filters.mr_id).map(String).sort() });
 
 export function UpcomingDosageReport() {
   const { user } = useAdminSession();
@@ -40,14 +42,16 @@ function NotificationReport({ admin = false }) {
   const title = admin ? 'Upcoming Dosage Notifications' : 'Booster Notifications';
   const { user } = useAdminSession();
   const { date, timestampDate } = useAdminDateFormatters();
-  const { theme, appearance } = useAdminPreferences();
   const confirm = usePlatformConfirm();
   const [draft, setDraft] = useState({ ...EMPTY_BOOSTER_FILTERS });
   const [applied, setApplied] = useState({ ...EMPTY_BOOSTER_FILTERS });
   const [result, setResult] = useState({ items: [], total: 0, scope: {} });
   const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0);
-  const [exporting, setExporting] = useState(false), [exportNotice, setExportNotice] = useState(null);
+  const [selected, setSelected] = useState(() => new Set());
+  const [exportScope, setExportScope] = useState('filtered'), [format, setFormat] = useState('xlsx');
+  const [exporting, setExporting] = useState(false), [exportError, setExportError] = useState('');
+  const headerCheck = useRef(null), exportAbort = useRef(null);
   const [dateError, setDateError] = useState(''), [teamView, setTeamView] = useState(false);
   const [busyStop, setBusyStop] = useState('');
   const refresh = () => setRevision((n) => n + 1);
@@ -77,24 +81,37 @@ function NotificationReport({ admin = false }) {
   function apply(event) {
     event.preventDefault();
     if (draft.from_date && draft.to_date && draft.from_date > draft.to_date) { setDateError('From date must be on or before To date.'); return; }
-    setApplied({ ...draft, search: draft.search.trim() }); setPage(1); setDateError(''); setExportNotice(null);
+    const next = { ...draft, search: draft.search.trim() };
+    if (filterKey(next) !== filterKey(applied)) setSelected(new Set());
+    setApplied(next); setPage(1); setDateError(''); setExportError('');
   }
   function reset() {
     const mr_id = !admin && result.scope?.manager && !teamView && result.scope.mrId ? [String(result.scope.mrId)] : [];
     const next = { ...EMPTY_BOOSTER_FILTERS, mr_id };
-    setDraft(next); setApplied(next); setPage(1); setDateError(''); setExportNotice(null);
+    if (filterKey(next) !== filterKey(applied)) setSelected(new Set());
+    setDraft(next); setApplied(next); setPage(1); setDateError(''); setExportError('');
   }
-  async function doExport(format) {
-    if (exporting) return;
-    setExporting(true); setExportNotice(null);
+  useEffect(() => () => exportAbort.current?.abort(), []);
+  const pageSelected = result.items.filter((row) => selected.has(row.id)).length;
+  useEffect(() => {
+    if (headerCheck.current) headerCheck.current.indeterminate = pageSelected > 0 && pageSelected < result.items.length;
+  });
+  const toggle = (ids, on) => setSelected((previous) => {
+    const next = new Set(previous);
+    ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+    return next;
+  });
+  const exportDisabled = exporting || (exportScope !== 'all' && (loading || Boolean(error))) || (exportScope === 'selected' && !selected.size);
+  async function download() {
+    setExporting(true); setExportError('');
+    const controller = new AbortController();
+    exportAbort.current = controller;
     try {
-      const filters = { ...applied, mr_id: admin ? asIds(applied.mr_id) : result.scope?.manager
-        ? (teamView ? asIds(applied.mr_id) : result.scope.mrId ? [String(result.scope.mrId)] : [])
-        : [] };
-      const count = await exportBoosterReport('/api/v1/admin/reports/upcoming-dosage', filters, format, `upcoming-dosage-notifications.${format}`);
-      setExportNotice({ ok: true, message: `${format.toUpperCase()} prepared${Number.isFinite(count) ? ` with ${count} records` : ''}.` });
-    } catch (cause) { setExportNotice({ ok: false, message: cause.message }); }
-    finally { setExporting(false); }
+      await exportUpcomingDosageRows({ format, scope: exportScope,
+        filters: exportScope === 'all' ? {} : { ...applied, mr_id: asIds(applied.mr_id) },
+        keys: exportScope === 'selected' ? [...selected] : [] }, { signal: controller.signal });
+    } catch (cause) { if (!controller.signal.aborted) setExportError(cause.message); }
+    finally { if (!controller.signal.aborted) setExporting(false); }
   }
   async function stop(row) {
     if (!row.canStop || busyStop) return;
@@ -109,13 +126,37 @@ function NotificationReport({ admin = false }) {
   }
   const fact = (label, value) => value ? <span className="booster-fact"><small>{label}</small>{value}</span> : null;
   const masked = !admin;
-  const columns = [
+  const column = (key, group, label, render) => ({ key, group, label, render: (r) => render(r) || '—' });
+  const stateBadge = (r) => <em className={`booster-status booster-status--${r.state || 'open'}`}>{String(r.state || 'open').replaceAll('_', ' ')}</em>;
+  // The server blanks the MR number for patients with a current MR, so the column appears only when a row has one.
+  const hasMrContact = result.items.some((r) => r.mr?.phone);
+  const adminColumns = [
+    { key: 'select', label: <input ref={headerCheck} type="checkbox" aria-label="Select this page" checked={result.items.length > 0 && pageSelected === result.items.length} disabled={loading || !result.items.length} onChange={(event) => toggle(result.items.map((r) => r.id), event.target.checked)} />,
+      render: (r) => <input type="checkbox" aria-label={`Select notification for ${r.patient?.name || r.orderNumber}`} checked={selected.has(r.id)} onChange={(event) => toggle([r.id], event.target.checked)} /> },
+    serialColumn,
+    column('patient-name', 'Patient', 'Name', (r) => r.patient?.name),
+    column('patient-contact', 'Patient', 'Contact', (r) => r.patient?.phone),
+    column('order-id', 'Previous order', 'Order ID', (r) => r.orderNumber),
+    column('order-date', 'Previous order', 'Date', (r) => date(r.orderDate)),
+    column('order-dosage', 'Previous order', 'Dosage', (r) => r.dosage),
+    column('mr-name', 'MR', 'Name', (r) => r.mr?.name),
+    ...(hasMrContact ? [column('mr-contact', 'MR', 'Contact', (r) => r.mr?.phone)] : []),
+    column('doctor-name', 'Doctor', 'Name', (r) => r.doctor?.name),
+    column('doctor-contact', 'Doctor', 'Contact', (r) => r.doctor?.phone),
+    column('progress-status', 'Order progress', 'Status', (r) => r.orderStatus),
+    column('progress-shipped', 'Order progress', 'Shipped', (r) => r.shippedAt && timestampDate(r.shippedAt)),
+    column('progress-payment', 'Order progress', 'Payment', (r) => r.paymentStatus),
+    column('due-dosage', 'Booster due', 'Next dosage', (r) => r.nextDosage),
+    column('due-date', 'Booster due', 'Due date', (r) => date(r.dueDate)),
+    column('due-state', 'Booster due', 'State', stateBadge),
+  ];
+  const columns = admin ? adminColumns : [
     serialColumn,
     { key: 'patient', label: 'Patient', render: (r) => <div className="booster-person"><strong>{r.patient?.name || '—'}</strong>{!masked && r.patient?.phone && <small>{r.patient.phone}</small>}</div> },
     { key: 'order', label: 'Previous order', render: (r) => <div className="booster-facts">{fact('Order', r.orderNumber)}{fact('Date', date(r.orderDate))}{fact('Dosage', r.dosage)}</div> },
     { key: 'team', label: 'MR / Doctor', render: (r) => <div className="booster-facts">{fact('MR', [r.mr?.name, !masked && r.mr?.phone].filter(Boolean).join(' · '))}{fact('Doctor', [r.doctor?.name, !masked && r.doctor?.phone].filter(Boolean).join(' · '))}</div> },
     { key: 'fulfillment', label: 'Order progress', render: (r) => <div className="booster-facts">{fact('Status', r.orderStatus)}{fact('Shipped', r.shippedAt ? timestampDate(r.shippedAt) : '')}{fact('Payment', r.paymentStatus)}</div> },
-    { key: 'due', label: 'Booster due', render: (r) => <div className="booster-due"><strong>{r.nextDosage || '—'}</strong><span>{date(r.dueDate)}</span><em className={`booster-status booster-status--${r.state || 'open'}`}>{String(r.state || 'open').replaceAll('_', ' ')}</em></div> },
+    { key: 'due', label: 'Booster due', render: (r) => <div className="booster-due"><strong>{r.nextDosage || '—'}</strong><span>{date(r.dueDate)}</span>{stateBadge(r)}</div> },
     ...(!admin ? [{ key: 'action', label: 'Action', render: (r) => {
       return r.canStop ? <button type="button" className="admin-button admin-button--secondary booster-stop" disabled={busyStop === String(r.id)} onClick={() => stop(r)}>{busyStop === String(r.id) ? 'Stopping…' : 'Stop'}</button> : <span className="booster-muted">{r.state === 'stopped' ? 'Stopped' : '—'}</span>;
     } }] : []),
@@ -123,19 +164,12 @@ function NotificationReport({ admin = false }) {
   const pageCount = Math.max(1, Math.ceil(result.total / pageSize));
 
   return <div className="report-page booster-page">
-    <ReportHeading title={title}>
-      {admin && <DropdownMenu.Root><DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={exporting}><FileDown size={15} />{exporting ? 'Preparing…' : 'Export'}<ChevronDown size={14} /></button></DropdownMenu.Trigger>
-        <DropdownMenu.Portal><DropdownMenu.Content className="admin-dropdown__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6}>
-          <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => doExport('xlsx')}>Download Excel</DropdownMenu.Item>
-          <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => doExport('pdf')}>Download PDF</DropdownMenu.Item>
-        </DropdownMenu.Content></DropdownMenu.Portal></DropdownMenu.Root>}
-    </ReportHeading>
+    <ReportHeading title={title} />
     {!admin && <div className="booster-privacy"><ShieldCheck size={17} aria-hidden="true" /><span>Patient and doctor contact details are hidden in MR views.</span><span className="booster-privacy__divider" />No patient or order screens are linked from this report.</div>}
     {result.scope?.manager && <section className="booster-scope" aria-label="Manager scope">
       <span className="booster-scope__icon"><UsersRound size={17} /></span><div><strong>Team scope</strong><small>Self and direct reports only</small></div>
       <label className="booster-toggle"><input type="checkbox" checked={teamView} onChange={(event) => { const next = event.target.checked; setTeamView(next); if (!next) { const own = result.scope.mrId ? [{ value: String(result.scope.mrId), label: 'My notifications' }] : []; setDraft((v) => ({ ...v, mr_id: own })); setApplied((v) => ({ ...v, mr_id: own })); } else { setDraft((v) => ({ ...v, mr_id: [] })); setApplied((v) => ({ ...v, mr_id: [] })); } setPage(1); }} /><span>Team view</span></label>
     </section>}
-    {exportNotice && <div className={`admin-feedback ${exportNotice.ok ? 'admin-feedback--success' : 'admin-feedback--error'}`} role={exportNotice.ok ? 'status' : 'alert'}>{exportNotice.message}</div>}
     <section className="admin-panel report-panel">
       <ReportFilters refreshLabel="Refresh notifications" onRefresh={refresh} onReset={reset} onApply={apply}
         search={draft.search} onSearchChange={(search) => setDraft((v) => ({ ...v, search }))} searchMaxLength={200} searchLabel="Search patient, order, MR or doctor" searchPlaceholder="Search patient, order, MR or doctor" searchTestId="input-booster-search">
@@ -147,8 +181,21 @@ function NotificationReport({ admin = false }) {
         <label className="report-field"><span>Due to</span><input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => setDraft((v) => ({ ...v, to_date: e.target.value }))} /></label>
         {dateError && <p className="report-error" role="alert">{dateError}</p>}
       </ReportFilters>
+      {admin && <div className="report-extras">
+        <div className="report-export">
+          <select className="admin-select" aria-label="Export rows" value={exportScope} onChange={(event) => setExportScope(event.target.value)}>
+            {NOTIFICATION_SCOPES.map(([value, label]) => <option key={value} value={value}>{value === 'selected' ? `${label} (${selected.size})` : label}</option>)}
+          </select>
+          <select className="admin-select" aria-label="Export format" value={format} onChange={(event) => setFormat(event.target.value)}>
+            {['pdf', 'xlsx', 'csv'].map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}
+          </select>
+          <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid="button-export-booster"><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
+          {selected.size > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())}>Clear selection</button>}
+        </div>
+        {exportError && <p role="alert" className="report-error">{exportError}</p>}
+      </div>}
       {error ? <div className="report-state" role="alert"><strong>Report unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh}>Retry</button></div> : <>
-        <div className="report-table"><DataTable columns={columns} rows={result.items} loading={loading} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label={title} testIdPrefix="booster" tableClassName="booster-table" empty={<div className="report-state"><ShieldCheck size={28} aria-hidden="true" /><strong>No booster work matches these filters</strong><p>Try a wider due-date range or clear one of the filters.</p></div>} /></div>
+        <div className="report-table"><DataTable columns={columns} rows={result.items} loading={loading} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label={title} testIdPrefix="booster" tableClassName={admin ? 'booster-admin-table' : 'booster-table'} empty={<div className="report-state"><ShieldCheck size={28} aria-hidden="true" /><strong>No booster work matches these filters</strong><p>Try a wider due-date range or clear one of the filters.</p></div>} /></div>
         <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.total} total={result.total} label="notifications" disabled={loading} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="booster-count" />
       </>}
     </section>

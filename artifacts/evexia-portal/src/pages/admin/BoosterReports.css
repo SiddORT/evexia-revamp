@@ -22,3 +22,38 @@
 @media(max-width:650px) { .booster-privacy, .booster-scope { align-items:flex-start; flex-wrap:wrap; }.booster-privacy__divider { display:none; }.booster-toggle { width:100%; margin:7px 0 0 42px; }.report-page .report-table .admin-table.booster-table { display:block; min-width:0; }.booster-page .booster-table thead { display:none; }.booster-page .booster-table :is(tbody,tr) { display:block; }.booster-page .booster-table tr { padding:8px 4px; border-top:1px solid var(--admin-border); }.report-page .report-table .admin-table.booster-table td[data-col] { min-width:0; text-align:left; display:grid; grid-template-columns:98px minmax(0,1fr); gap:8px; width:auto; border:0; padding:5px 8px; text-align:left; }.booster-page .booster-table td::before { content:attr(data-col); color:var(--admin-text-soft); font-size:11px; font-weight:700; }.booster-page .booster-table td[data-col="patient"]::before { content:"Patient"; }.booster-page .booster-table td[data-col="order"]::before { content:"Previous order"; }.booster-page .booster-table td[data-col="team"]::before { content:"MR / doctor"; }.booster-page .booster-table td[data-col="fulfillment"]::before { content:"Order progress"; }.booster-page .booster-table td[data-col="due"]::before { content:"Booster due"; }.booster-page .booster-table td[data-col="action"]::before { content:"Action"; }.booster-page .booster-table td[data-col="sr"]::before { content:"Sr No."; } .booster-drawer>header { padding:17px 15px 13px; }.booster-drawer__body { padding:8px; } }
 @media(prefers-reduced-motion:reduce) { .booster-drawer { animation:none; } }
 .booster-eyebrow { margin:0 0 4px; color:var(--admin-text-soft); font-size:11px; font-weight:700; }
+/* Admin Upcoming Dosage table: one value per column under group headings. */
+.report-page .report-table .admin-table.booster-admin-table th[data-col-group] { text-align:center; border-inline:1px solid var(--admin-border); }
+.report-page .report-table .admin-table.booster-admin-table :is(th,td):is([data-col="patient-name"],[data-col="order-id"],[data-col="mr-name"],[data-col="doctor-name"],[data-col="progress-status"],[data-col="due-dosage"]) { border-left:1px solid var(--admin-border); }
+.report-page .report-table .admin-table.booster-admin-table :is(th,td) { padding-inline:5px; }
+@media(min-width:651px) {
+  .report-page .report-table .admin-table.booster-admin-table td:is([data-col="patient-contact"],[data-col="order-id"],[data-col="order-date"],[data-col="mr-contact"],[data-col="doctor-contact"],[data-col="progress-shipped"],[data-col="due-date"],[data-col="due-state"]) { white-space:nowrap; }
+  .report-page .report-table .admin-table.booster-admin-table td:is([data-col="patient-name"],[data-col="mr-name"],[data-col="doctor-name"]) { min-width:90px; }
+}
+@media(max-width:650px) {
+  .report-page .report-table .admin-table.booster-admin-table { display:block; min-width:0; }
+  .report-page .report-table .admin-table.booster-admin-table :is(thead,tbody,tr) { display:block; }
+  .report-page .report-table .admin-table.booster-admin-table thead tr + tr, .report-page .report-table .admin-table.booster-admin-table thead th:not([data-col="select"]) { display:none; }
+  .report-page .report-table .admin-table.booster-admin-table thead th[data-col="select"] { display:flex; align-items:center; gap:8px; width:auto; padding:8px 12px; border:0; }
+  .report-page .report-table .admin-table.booster-admin-table thead th[data-col="select"]::after { content:"Select this page"; }
+  .report-page .report-table .admin-table.booster-admin-table tbody tr { padding:8px 4px; border-top:1px solid var(--admin-border); }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col] { display:grid; grid-template-columns:110px minmax(0,1fr); justify-items:start; gap:8px; width:auto; min-width:0; border:0; padding:4px 8px; text-align:left; overflow-wrap:anywhere; }
+  .report-page .report-table .admin-table.booster-admin-table td::before { color:var(--admin-text-soft); font-size:11px; font-weight:700; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="select"]::before { content:"Select"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="sr"]::before { content:"Sr No."; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="patient-name"]::before { content:"Patient name"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="patient-contact"]::before { content:"Patient contact"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="order-id"]::before { content:"Order ID"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="order-date"]::before { content:"Order date"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="order-dosage"]::before { content:"Dosage"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="mr-name"]::before { content:"MR name"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="mr-contact"]::before { content:"MR contact"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="doctor-name"]::before { content:"Doctor name"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="doctor-contact"]::before { content:"Doctor contact"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="progress-status"]::before { content:"Order status"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="progress-shipped"]::before { content:"Shipped"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="progress-payment"]::before { content:"Payment"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="due-dosage"]::before { content:"Next dosage"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="due-date"]::before { content:"Due date"; }
+  .report-page .report-table .admin-table.booster-admin-table td[data-col="due-state"]::before { content:"State"; }
+}

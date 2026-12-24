@@ -187,7 +187,7 @@ def scope(db, actor):
 
 def report(db, actor, *, search="", zone_id=None, mr_ids=None, mr_id=None, next_dosage=None,
            from_date=None, to_date=None, category="active", offset=0, limit=25,
-           complete=False, audience="admin"):
+           complete=False, audience="admin", keys_selected=None):
     if from_date and to_date and from_date > to_date:
         raise ImmError("Due-date From must not follow To.", 422, "dosage_report_dates")
     if category == "reengagement_due":
@@ -217,6 +217,13 @@ def report(db, actor, *, search="", zone_id=None, mr_ids=None, mr_id=None, next_
         db.rollback()
         raise
     if complete:
+        if keys_selected is not None:
+            # The row limit applies to what goes in the file, not what was searched.
+            wanted = {str(key) for key in keys_selected}
+            matches = [record for record in matches if record["id"] in wanted]
+            if len(matches) != len(wanted):
+                raise ImmError("Some selected notifications are no longer in the report. No file was created. "
+                               "Clear the selection and select again.", 409, "dosage_report_selection")
         if len(matches) > EXPORT_LIMIT:
             raise ImmError("Export exceeds 5,000 matching patients. Narrow the filters; no file was prepared.",
                            422, "dosage_report_export_limit")

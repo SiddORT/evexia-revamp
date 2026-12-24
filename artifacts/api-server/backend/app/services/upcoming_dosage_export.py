@@ -1,4 +1,5 @@
-"""Excel and PDF files for the Upcoming Dosage Notifications report."""
+"""Excel, CSV and PDF files for the Upcoming Dosage Notifications report."""
+import csv
 import io
 from datetime import datetime
 from html import escape
@@ -14,7 +15,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, TableStyle
 
 from app.services.export_presentation import (
-    EXPORT_THEMES, Preferences, build_uniform_xlsx, calendar, current_preferences, resolve_export_theme,
+    EXPORT_THEMES, Preferences, _plain_tabular_cell, build_uniform_xlsx, calendar, current_preferences, resolve_export_theme,
 )
 from app.services.immunotherapy import ImmError
 
@@ -49,6 +50,16 @@ def xlsx(items):
     except ValueError:  # Includes characters Excel cannot store.
         raise ImmError("A saved value cannot be written to Excel. No file was prepared.",
                        422, "dosage_report_export") from None
+
+
+def csv_bytes(items):
+    """Same columns as Excel, with formula-like text neutralised."""
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(HEADERS)
+    for row in _rows(items):
+        writer.writerow([_plain_tabular_cell(value) for value in row])
+    return output.getvalue().encode("utf-8-sig")
 
 
 def pdf(items):

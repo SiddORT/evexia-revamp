@@ -895,8 +895,10 @@ export async function boosterRequest(path, { params = {}, method = 'GET', body, 
   const exportPath = path === '/api/v1/admin/reports/upcoming-dosage/export'
     || path === '/api/v1/admin/reports/booster-conversions/export'
     || path === '/api/v1/mr/booster-notifications/conversions/export';
-  if (!(method === 'GET' && (allowed.has(path) || exportPath) || stop)
-      || (binary && !(method === 'GET' && exportPath))) {
+  const rowExport = method === 'POST' && binary && body && typeof body === 'object'
+    && path === '/api/v1/admin/reports/upcoming-dosage/export';
+  if (!(method === 'GET' && (allowed.has(path) || exportPath) || stop || rowExport)
+      || (binary && !(method === 'GET' && exportPath || rowExport))) {
     throw new SessionError('Unsupported booster report request.');
   }
   const epoch = generation, owner = state.user?.id;

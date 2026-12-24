@@ -62,6 +62,18 @@ export async function listBoosterConversionEvidence({ month, mr_id, mrId, metric
   return data;
 }
 
+export function exportUpcomingDosageRows({ format, scope, filters, keys }, { signal } = {}) {
+  const path = '/api/v1/admin/reports/upcoming-dosage/export';
+  return prepareDownload('booster:upcoming-dosage', async () => {
+    const prefs = captureExportPreferences();
+    const { blob } = await boosterRequest(path, {
+      method: 'POST', body: { format, scope, filters: given(filters), keys },
+      signal, binary: true, exportDisplay: exportPreferenceHeader(prefs),
+    });
+    downloadServerBlob(blob, `upcoming-dosage-notifications.${format}`);
+  });
+}
+
 export function exportBoosterReport(path, filters, format, filename) {
   return prepareDownload(`booster:${path}:${format}`, async () => {
     const prefs = captureExportPreferences();

@@ -4,12 +4,13 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_identity, operation_router
 from app.db.session import get_db
 from app.services import downloads, upcoming_dosage as service, upcoming_dosage_export as files
+from app.services.immunotherapy import ImmError
 
 router = APIRouter(prefix="/admin/reports/upcoming-dosage", tags=["reports"],
                    dependencies=[Depends(operation_router("dashboard", {}))])
@@ -53,6 +54,48 @@ def export(format: Literal["xlsx", "pdf"], values=Depends(filters),
     return Response(content, media_type=XLSX if format == "xlsx" else "application/pdf", headers={
         "Content-Disposition": f'attachment; filename="upcoming-dosage-notifications.{format}"',
         "Cache-Control": "private, no-store", "X-Export-Rows": str(len(items)), "X-Download-Log": str(log["id"])})
+
+
+class ExportFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    search: str = Field(default="", max_length=200)
+    zone_id: uuid.UUID | None = None
+    mr_id: list[uuid.UUID] = Field(default_factory=list)
+    next_dosage: Literal["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"] | None = None
+    from_date: date | None = None
+    to_date: date | None = None
+    category: Literal["active", "reengagement", "reengagement_due"] = "active"
+
+
+class ExportInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    format: Literal["pdf", "xlsx", "csv"]
+    scope: Literal["all", "filtered", "selected"]
+    filters: ExportFilters = Field(default_factory=ExportFilters)
+    keys: list[uuid.UUID] = Field(default_factory=list, max_length=service.EXPORT_LIMIT)
+
+
+@router.post("/export")
+def export_rows(body: ExportInput, initiation: uuid.UUID | None = Header(None, alias="X-Download-Initiation"),
+                actor=Depends(current_identity), db: Session = Depends(get_db)):
+    if (body.scope == "selected") != bool(body.keys):
+        raise ImmError("Select notifications for a selected export.", 422, "dosage_report_selection")
+    # "All" ignores every filter and keeps the report's default Active category.
+    values = (ExportFilters() if body.scope == "all" else body.filters).model_dump()
+    values["mr_ids"] = values.pop("mr_id")
+    items = service.report(db, actor, **values, complete=True,
+                           keys_selected=body.keys if body.scope == "selected" else None)["items"]
+    if not items:
+        raise ImmError("No notifications to export.", 422, "dosage_report_empty")
+    build, media = {"csv": (files.csv_bytes, "text/csv; charset=utf-8"), "xlsx": (files.xlsx, XLSX),
+                    "pdf": (files.pdf, "application/pdf")}[body.format]
+    content = build(items)
+    # Recorded only after the complete file exists, and before it is released.
+    log = downloads.server_record(db, actor, initiation, "dosage_report", "export", body.format.upper())
+    return Response(content, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="upcoming-dosage-notifications.{body.format}"',
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "X-Export-Rows": str(len(items)), "X-Download-Log": str(log["id"])})
 
 
 class StopBody(BaseModel):
