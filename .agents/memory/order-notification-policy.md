@@ -1,13 +1,18 @@
 ---
 name: Order notification policy
-description: Placing-MR recipient scope, historical replay boundary and source-only implementation restriction.
+description: Who each notification event may reach, Doctor/Patient/Vendor privacy limits and the no-replay boundary.
 ---
-Order notifications go to Super Admin and the authenticated MR who placed the
-order, not the reporting manager, assigned MR inferred from an editor, other MRs,
-ordinary staff, Doctors or Patients.
+Recipients are an explicit per-event list. MR copies go to the placing MR, or the
+order's MR when staff placed it. A later request widened delivery to named events
+for Doctors, Patients, Vendors and account owners; never add reporting managers,
+ordinary staff or hierarchy recipients. Doctor, Patient and Vendor messages carry
+no clinical details, quantities or amounts, and no message carries an IRN value.
+New messages ship switched off; only the Super Admin activates them.
 
-**Why:** The user explicitly clarified that the recipient is the placing MR and
-excluded hierarchy/general-staff notifications.
+**Why:** The user chose every gap from a notification audit but excluded
+hierarchy/general-staff notifications, activation and replay.
+
+**How to apply:** Do not widen a recipient or placeholder list without a request.
 
 MR-placed Immunotherapy placement is an explicit exception: external delivery
 is Super Admin email only; preserve the placing MR's existing bell. Its SMS and
@@ -40,14 +45,6 @@ acceptance cannot safely be treated as a failed send.
 
 **How to apply:** Distinguish blocked, definite failure, unknown and provider
 acceptance without claiming confirmed recipient delivery.
-
-The notification implementation was explicitly source-only, without tests,
-builds, checks, probes, sends, business mutations, migrations or service activation.
-
-**Why:** The user prohibited those operations for this delivery.
-
-**How to apply:** Do not describe prepared code/schema as runtime-verified or use
-automatic migration startup as a verification shortcut.
 
 Changing the Admin email does not authorize new notification rules or enabling
 additional sends.

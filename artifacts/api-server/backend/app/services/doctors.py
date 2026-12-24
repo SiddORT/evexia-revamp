@@ -417,6 +417,7 @@ def mutate(db, actor, record_id, body, operation):
         row = find(db, record_id, True)
         if row.version != body.expected_version:
             raise DoctorError("Doctor changed. Your draft was not saved. Refresh to review the latest version.", 409, "doctor_stale")
+        was_active = row.status == "active"
         if operation == "edit":
             from app.services import doctor_mapping
             from app.services.territories import validate_doctor
@@ -453,6 +454,12 @@ def mutate(db, actor, record_id, body, operation):
         row.updated_at, row.updated_by = row.deleted_at if operation == "delete" else utcnow(), current.user.id
         audit(db, current, row, operation)
         db.flush()
+        if was_active and (row.status != "active" or operation == "delete"):
+            from app.db.doctor_models import DoctorAccount
+            from app.services import notification_events
+            account = db.scalar(select(DoctorAccount.user_id).where(DoctorAccount.doctor_id == row.id))
+            if account:
+                notification_events.account(db, account, "account_disabled", f"disabled:{row.version}")
         result = projection(db, row)
         db.commit()
         return result

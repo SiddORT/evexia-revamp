@@ -9,4 +9,6 @@
 export interface OrderNotificationEventChoice {
   key: string;
   label: string;
+  variables: string[];
+  channels: string[];
 }

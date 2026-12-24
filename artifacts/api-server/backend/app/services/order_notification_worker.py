@@ -13,6 +13,8 @@ from app.services.directory_runtime import crypto_scope
 from app.services.order_notification_crypto import unseal
 from app.services.order_notification_transport import prepare, Blocked, ProviderRejected
 from app.services.order_event_contract import variables
+from app.services.notification_catalog import ORDER_KINDS
+from app.services.notification_reminders import no_longer_due
 from app.services.order_notifications import RETENTION_DAYS, financial_payload
 
 logger = logging.getLogger(__name__)
@@ -77,11 +79,12 @@ def process_one():
                 db.rollback()
                 return
             event = db.scalar(select(Event).where(Event.id == row.event_id).with_for_update())
-            from app.services.order_cancellation import service_for
-            source = service_for(event.kind)
-            order = db.get(source.Order, event.order_id)
-            if not order or order.status == "Cancelled":
-                raise Blocked("order_cancelled")
+            if event.kind in ORDER_KINDS:
+                from app.services.order_cancellation import service_for
+                source = service_for(event.kind)
+                order = db.get(source.Order, event.order_id)
+                if not order or (order.status == "Cancelled" and event.event != "order_cancelled"):
+                    raise Blocked("order_cancelled")
             from app.services.immunotherapy_placement_notification import scoped
             if scoped(event):
                 from app.db.email_template_models import EmailTemplate
@@ -91,6 +94,9 @@ def process_one():
             else:
                 template = db.get(Template, row.template_id) if row.template_id else None
             with crypto_scope(db) as keys:
+                stale = no_longer_due(db, keys, event)
+                if stale:
+                    raise Blocked(stale)
                 data = unseal(keys, event.id, event.payload_ciphertext)
                 if scoped(event) and (not data.get("patientName") or not data.get("placementDate")):
                     raise Blocked("placement_facts_unavailable")
@@ -102,7 +108,8 @@ def process_one():
                         raise Blocked("placement_facts_unavailable") from None
                 data = financial_payload(db, event, row.user_id, data)
                 send = prepare(db, get_settings(), row, event, template,
-                               scoped_values if scoped(event) else variables(event, data, event.created_at))
+                               scoped_values if scoped(event) else variables(
+                                   event, data, event.created_at, row.recipient_type, row.recipient_id))
             # Preparation stays inside the lease transaction; only the sending
             # marker is committed before calling an external provider.
             row.status, row.updated_at = "sending", utcnow()

@@ -171,6 +171,8 @@ def correct(db, actor, identity, body, kind="immunotherapy"):
                 resource_id=row.id, outcome="success",
                 request_id=db.info.get("request_id"), created_at=now))
             db.flush()
+            from app.services.order_notifications import emit
+            emit(db, keys, kind, row, "order_irn_saved", f"irn:{row.version}")
             return {**source.project(keys, row), "irnCorrection": receipt}
 
         # Recover the ORIGINAL correction receipt with the CURRENT saved order.

@@ -317,6 +317,11 @@ def login(db: Session, identifier: str, password: str, settings: Settings,
         (identity.role == "super_admin" and locked.is_protected_system_admin)
         or (identity.role is None and identity.staff is not None)
     )
+    # Only a still-usable MR or Doctor session counts as replaced.
+    replacing = identity.role in ("mr", "doctor") and db.scalar(select(AuthSession.id).where(
+        AuthSession.user_id == locked.id, AuthSession.status == "ACTIVE",
+        AuthSession.expires_at > now, AuthSession.token_version == locked.token_version,
+        AuthSession.identity_version == locked.identity_version).limit(1)) is not None
     repository.replace_active_sessions(db, locked, request_id, now, replace_valid=not independent)
     session = AuthSession(
         id=secrets.token_urlsafe(32), user_id=locked.id, family_id=uuid.uuid4(),
@@ -330,6 +335,9 @@ def login(db: Session, identifier: str, password: str, settings: Settings,
     token = create_refresh(db, identity, settings, session=session)
     repository.event(db, "session_created", "success", request_id, locked.id, session.id)
     repository.event(db, "login_success", "success", request_id, locked.id, session.id)
+    if replacing:
+        from app.services import notification_events
+        notification_events.account(db, locked.id, "session_replaced", f"session:{session.family_id}")
     audit(db, "login", request_id, "success", identity)
     db.execute(delete(LoginAttempt).where(LoginAttempt.identifier_hash == identifier_key))
     db.commit()
@@ -556,6 +564,8 @@ def change_password(db: Session, identity: Identity, current: str, new: str,
     repository.revoke_user_sessions(db, user.id, "password_change", request_id)
     repository.event(db, "session_security_changed", "success", request_id, user.id, identity.session_id)
     audit(db, "password_change", request_id, "success", identity)
+    from app.services import notification_events
+    notification_events.account(db, user.id, "password_changed", f"password:{user.token_version}")
     db.commit()
 
 

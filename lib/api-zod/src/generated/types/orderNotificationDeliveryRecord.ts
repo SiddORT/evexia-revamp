@@ -7,18 +7,18 @@
  */
 import type { OrderNotificationDeliveryRecordChannel } from "./orderNotificationDeliveryRecordChannel";
 import type { OrderNotificationDeliveryRecordKind } from "./orderNotificationDeliveryRecordKind";
-import type { OrderNotificationDeliveryRecordRecipient } from "./orderNotificationDeliveryRecordRecipient";
 
 export interface OrderNotificationDeliveryRecord {
   category: string | null;
   channel: OrderNotificationDeliveryRecordChannel;
   createdAt: Date;
   event: string;
+  eventLabel: string;
   eventId: string;
   id: string;
   kind: OrderNotificationDeliveryRecordKind;
   number: string;
-  recipient: OrderNotificationDeliveryRecordRecipient;
+  recipient: string;
   status: string;
   updatedAt: Date;
 }

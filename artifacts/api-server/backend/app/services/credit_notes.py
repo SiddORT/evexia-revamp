@@ -190,6 +190,13 @@ def audit(db, current, identity, action, now):
                       request_id=db.info.get("request_id"), created_at=now))
 
 
+def notify(db, keys, label, row, event, source_key, note):
+    from app.services.order_notifications import emit
+    kind = {"IT": "immunotherapy", "Kit": "kits", "SPT": "spt", "Lupin": "lupin"}[label]
+    emit(db, keys, kind, row, event, source_key, amount=note["amount"],
+         facts=dict(credit_note_number=note["number"]))
+
+
 def create(db, actor, body):
     def attempt(current, keys):
         row, saved, record = current_record(db, keys, body.kind, body.id, lock=True)
@@ -223,6 +230,7 @@ def create(db, actor, body):
                     actor_id=current.user.id, date=date, created_at=now,
                     payload_ciphertext=seal(keys, "credit_notes", identity, data)))
         audit(db, current, identity, "settlement_credit_created", now)
+        notify(db, keys, body.kind, row, "credit_issued", f"credit:{identity}", data)
         return identity
     return mutation(db, actor, body.idempotency_key, dict(operation="create", **body.model_dump(mode="json")), attempt)
 
@@ -232,7 +240,7 @@ def revert(db, actor, identity, body):
         note = db.get(Note, identity)
         if not note:
             ledger.fail("Credit note not found.", 404, "settlement_credit_not_found")
-        _, _, record = current_record(db, keys, note.kind, note.order_id, lock=True)
+        row, _, record = current_record(db, keys, note.kind, note.order_id, lock=True)
         if db.scalar(select(Reversal.id).where(Reversal.note_id == identity)):
             ledger.fail("This credit note has already been reverted.", 409, "settlement_credit_reverted")
         if record["balance"] is None or ledger.exact(record["balance"]) == 0:
@@ -242,6 +250,8 @@ def revert(db, actor, identity, body):
         db.add(Reversal(id=reversal_id, note_id=identity, actor_id=current.user.id, created_at=now,
                         payload_ciphertext=seal(keys, "credit_reversals", reversal_id, data)))
         audit(db, current, identity, "settlement_credit_reverted", now)
+        issued = unseal(keys, "credit_notes", note.id, note.payload_ciphertext)
+        notify(db, keys, note.kind, row, "credit_reversed", f"credit-reversal:{reversal_id}", issued)
         return identity
     return mutation(db, actor, body.idempotency_key,
                     dict(operation="revert", id=str(identity), **body.model_dump(mode="json")), attempt)

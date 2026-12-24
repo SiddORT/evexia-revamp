@@ -13,7 +13,7 @@ from app.db.doctor_models import DoctorDirectory
 from app.db.mr_models import MRDirectory
 from app.db.patient_models import PatientDirectory
 from app.db.models import MRProfile, User, Patient, AuditEvent
-from app.services import directory_runtime as encrypted, mrs
+from app.services import directory_runtime as encrypted, mrs, notification_events
 from app.services.auth import revalidate_identity
 from app.services.allergy_schedule_contract import AppointmentCrypto, IST
 
@@ -251,6 +251,7 @@ def create(db, actor, body):
     from app.services.allergy_schedule_mail import intent
     event_id = intent(db, current, row, payload, "allergy_test_scheduled")
     audit(db, current, row, "allergy_test_scheduled")
+    notification_events.appointment(db, row, "allergy_test_scheduled")
     result = public(row)
     db.commit()
     return result, event_id
@@ -280,6 +281,7 @@ def confirm(db, actor, appointment_id, body):
     payload = AppointmentCrypto(get_settings()).open(row)
     event_id = intent(db, current, row, payload, "allergy_test_confirmed")
     audit(db, current, row, "allergy_test_confirmed")
+    notification_events.appointment(db, row, "allergy_test_confirmed")
     result = public(row)
     db.commit()
     return result, event_id
@@ -304,6 +306,7 @@ def reject(db, actor, appointment_id, body):
     row.status, row.version = "rejected", 2
     row.rejected_by, row.rejected_at = current.user.id, utcnow()
     audit(db, current, row, "allergy_test_rejected")
+    notification_events.appointment(db, row, "allergy_test_rejected")
     result = public(row)
     db.commit()
     return result

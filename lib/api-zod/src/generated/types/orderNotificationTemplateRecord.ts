@@ -28,6 +28,7 @@ export interface OrderNotificationTemplateRecord {
   /** @maxLength 100 */
   providerTemplate?: string;
   readiness: string;
+  blockers?: string[];
   /** @maxLength 200 */
   subject?: string;
   /**

@@ -11,14 +11,14 @@ import { businessTextError } from '../../services/masterValidation.js';
 
 const CH = [['email', 'Email'], ['sms', 'SMS'], ['waba', 'WhatsApp (WABA)']];
 const CH_LABEL = Object.fromEntries(CH);
-const EVENT_LABEL = { order_placed: 'Order placed', order_confirmed: 'Order confirmed',
-  order_rejected: 'Order rejected', order_resubmitted: 'Order resubmitted',
-  order_shipped: 'Order shipped', order_delivered: 'Order delivered',
-  order_returned: 'Order returned', order_transaction: 'MR transaction recorded' };
 const PLACEMENT = 'mr_immunotherapy_placed';
 const PLACEMENT_VARIABLES = ['mr_name', 'patient_name', 'placement_date'];
-const PLACEHOLDERS = ['order_number', 'order_type', 'event_name', 'status', 'mr_name', 'timestamp', 'transaction_amount', 'company_name', 'patient_name', 'placement_date'];
-const SAMPLE = { order_number: 'IMM-2025-00417', order_type: 'Immunotherapy', event_name: 'Order shipped', status: 'Shipped', mr_name: 'Fictional MR Kavya Rao', timestamp: '14 Mar 2025, 4:12 PM', transaction_amount: 'INR 18,450.00', company_name: 'EVEXIA Life Sciences', patient_name: 'Fictional Patient', placement_date: '03/11/2026' };
+const SAMPLE = { order_number: 'IMM-2025-00417', order_type: 'Immunotherapy', event_name: 'Order shipped', status: 'Shipped', mr_name: 'Fictional MR Kavya Rao', timestamp: '14 Mar 2025, 4:12 PM', transaction_amount: 'INR 18,450.00', company_name: 'EVEXIA Life Sciences', patient_name: 'Fictional Patient', placement_date: '03/11/2026',
+  recipient_name: 'Fictional Recipient', courier_name: 'Fictional Courier', tracking_number: 'TRK-000417', rejection_reason: 'Fictional reason',
+  credit_note_number: 'CN-SAMPLE-012', doctor_name: 'Fictional Dr Meera Shah', appointment_date: '18/03/2025', appointment_time: '11:30 IST',
+  venue: 'Fictional Clinic', due_date: '25/03/2025', outstanding_amount: '4,200.00', new_mr_name: 'Fictional MR Arjun Nair',
+  previous_mr_name: 'Fictional MR Kavya Rao', po_number: 'PO-SAMPLE-0042', po_date: '14/03/2025', expected_date: '21/03/2025' };
+const PLACEHOLDERS = Object.keys(SAMPLE);
 const EMAIL_SAMPLE = { ...SAMPLE, order_number: 'KIT-SAMPLE-00417', order_type: 'Kits & Consumables',
   timestamp: '14 Mar 2025, 04:12 PM IST (Asia/Kolkata, UTC+05:30)', transaction_amount: '18,450.00' };
 const READINESS = {
@@ -26,16 +26,24 @@ const READINESS = {
   ready: 'Ready to send', not_assigned: 'Not assigned to an event', template_required: 'No template for this event', template_disabled: 'Template disabled',
   dlt_template_required: 'DLT template ID required', template_approval_metadata_required: 'Approved provider template name and language required',
   configuration_required: 'Channel provider not configured', configuration_invalid: 'Channel configuration invalid', configuration_unreadable: 'Channel configuration unreadable',
-  unsupported_provider: 'Provider not supported for this channel', provider_metadata_required: 'Provider metadata required',
+  unsupported_provider: 'Provider not supported for this channel', sms_provider_required: 'No SMS provider connected', provider_metadata_required: 'Provider metadata required',
   saved_smtp_missing: 'Saved Email SMTP missing', saved_smtp_unsupported: 'Saved Email SMTP unsupported', saved_smtp_insecure: 'Saved Email SMTP insecure',
   saved_smtp_unavailable: 'Saved Email SMTP unavailable', saved_smtp_invalid: 'Saved Email SMTP invalid',
 };
 const readiness = (r) => READINESS[r] || (r ? `Unrecognised status (${r})` : 'Readiness unknown');
+const why = (t) => (t.blockers?.length ? t.blockers.map(readiness).join('; ') : readiness(t.readiness));
+const CATEGORY = { ...READINESS, missing_recipient: 'No contact saved for the recipient', invalid_recipient: 'Saved contact is not usable',
+  recipient_unavailable: 'Recipient account is unavailable', recipient_unreadable: 'Recipient contact could not be read',
+  duplicate_destination: 'Same address already used for this event', configuration_or_template_changed: 'Sender or template changed before sending',
+  order_cancelled: 'Order was cancelled', balance_settled: 'Balance was already settled', booster_stopped: 'Next dose no longer due',
+  appointment_changed: 'Appointment changed', transport_interrupted: 'Sending was interrupted' };
 const DRAFT_PREFIX = 'evexia.orderEventTemplate.draft.';
 const draftKey = (id) => `${DRAFT_PREFIX}${getSession().user?.id || 'anon'}.${id || 'new'}`;
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sub = (t, html = false) => String(t || '').replace(/\{\{([a-z_]+)\}\}/g, (m, k) => (PLACEHOLDERS.includes(k) ? (html ? esc(SAMPLE[k]) : SAMPLE[k]) : m));
-const unknownTokens = (texts) => [...new Set(texts.join('\n').match(/\{\{[^}]*\}\}/g) || [])].filter((t) => !PLACEHOLDERS.includes(t.slice(2, -2)));
+const unknownTokens = (texts, allowed) => [...new Set(texts.join('\n').match(/\{\{[^}]*\}\}/g) || [])].filter((t) => !allowed.includes(t.slice(2, -2)));
+const allowedVariables = (eventKey, events, variables) => (eventKey === PLACEMENT ? PLACEMENT_VARIABLES
+  : events.find((e) => e.key === eventKey)?.variables || (variables?.length ? variables : PLACEHOLDERS));
 const blank = (channel) => ({ id: null, channel, eventKey: null, name: '', enabled: false, subject: '', html: '', text: '', dltId: '', providerTemplate: '', language: '', parameters: [] });
 const bodyOf = (d) => ({ channel: d.channel, eventKey: d.eventKey || null, name: d.name.trim(), enabled: !!d.enabled, subject: d.channel === 'email' ? d.subject || '' : '', html: d.channel === 'email' ? d.html || '' : '', text: d.text || '', dltId: d.dltId || '', providerTemplate: d.providerTemplate || '', language: d.language || '', parameters: (d.parameters || []).filter(Boolean) });
 const readDraft = (id) => { try { const v = JSON.parse(sessionStorage.getItem(draftKey(id)) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
@@ -110,7 +118,7 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
       document.getElementById('order-event-template-name')?.focus();
       return;
     }
-    const bad = unknownTokens(d.channel === 'email' ? [d.subject, d.html, d.text] : [d.text]);
+    const bad = unknownTokens(d.channel === 'email' ? [d.subject, d.html, d.text] : [d.text], allowedVariables(d.eventKey, events, snap?.variables));
     if (bad.length) { setEditor((e) => ({ ...e, error: `Remove unsupported placeholders: ${bad.join(', ')}.` })); return; }
     setBusy(true); onBusyChange(true);
     try {
@@ -132,30 +140,30 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
 
   return <div className="oet">
     <div className="mt-head">
-      <div className="mt-row"><button type="button" className="admin-button" disabled={!can.add || !snap || busy || loading || total >= 102} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
+      <div className="mt-row"><button type="button" className="admin-button" disabled={!can.add || !snap || busy || loading || total >= 250} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || busy} onClick={load} data-testid="button-oet-reload">Load latest</button></div></div>
-    {total >= 102 && <p className="mt-note">The 102-template limit is reached. Existing templates can still be edited.</p>}
+    {total >= 250 && <p className="mt-note">The 250-template limit is reached. Existing templates can still be edited.</p>}
     {loading && !snap && <div className="oet-skel" aria-busy="true" aria-label="Loading templates"><span /><span /><span /></div>}
     {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={load} disabled={loading}>Retry loading</button></div>}
     {status && <p role="status" data-testid="text-oet-status">{status}</p>}
     {snap && <>
-      {!fixedChannel && <div className="oet-matrix-wrap"><table className="oet-matrix" data-testid="table-oet-readiness"><caption>Event coverage and readiness</caption>
-        <thead><tr><th scope="col">Order event</th>{CH.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
-        <tbody>{matrix.map((e) => <tr key={e.key}><th scope="row">{e.label}</th>{CH.map(([c]) => { const t = e.byCh[c]; return <td key={c}>{t ? <span className={`oet-pill${t.enabled ? ' oet-pill--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'} · {readiness(t.readiness)}</span> : <span className="oet-pill oet-pill--none">No template</span>}</td>; })}</tr>)}</tbody></table></div>}
-      {!fixedChannel && <div className="admin-tabs" role="group" aria-label="Order event channel">{CH.map(([c, l]) => <button key={c} type="button" aria-pressed={channel === c} className={channel === c ? 'is-on' : ''} onClick={() => setChannel(c)} data-testid={`button-oet-channel-${c}`}>{l}</button>)}</div>}
-      <p role="status" className="mt-note">{items.length} {CH_LABEL[channel]} templates{!fixedChannel && ` · ${total} of 102 total`}</p>
-      {!items.length && <p className="admin-empty">{fixedChannel ? `No ${CH_LABEL[channel]} templates yet.` : `No ${CH_LABEL[channel]} order event templates. Create one and assign it to an event.`}</p>}
+      {!fixedChannel && <div className="oet-matrix-wrap"><table className="oet-matrix oet-matrix--events" data-testid="table-oet-readiness"><caption>Event coverage and readiness</caption>
+        <thead><tr><th scope="col">Event and recipient</th>{CH.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
+        <tbody>{matrix.map((e) => <tr key={e.key}><th scope="row">{e.label}</th>{CH.map(([c]) => { const t = e.byCh[c]; return <td key={c}>{t ? <span className={`oet-pill${t.enabled ? ' oet-pill--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'} · {why(t)}</span> : <span className="oet-pill oet-pill--none">{e.channels?.includes(c) === false ? 'Uses Email Templates' : 'No template'}</span>}</td>; })}</tr>)}</tbody></table></div>}
+      {!fixedChannel && <div className="admin-tabs" role="group" aria-label="Event channel">{CH.map(([c, l]) => <button key={c} type="button" aria-pressed={channel === c} className={channel === c ? 'is-on' : ''} onClick={() => setChannel(c)} data-testid={`button-oet-channel-${c}`}>{l}</button>)}</div>}
+      <p role="status" className="mt-note">{items.length} {CH_LABEL[channel]} templates{!fixedChannel && ` · ${total} of 250 total`}</p>
+      {!items.length && <p className="admin-empty">{fixedChannel ? `No ${CH_LABEL[channel]} templates yet.` : `No ${CH_LABEL[channel]} event templates. Create one and assign it to an event.`}</p>}
       <ul className="mt-list">{items.map((t) => { const gaps = missing(t); return <li key={t.id} className="mt-card" data-testid={`card-oet-${t.id}`}>
         <div className="mt-tags"><span className="mt-tag">Shared</span><span className="mt-tag">{CH_LABEL[t.channel]} · Version {t.version}</span><span className="mt-tag">Event: {evLabel(t.eventKey)}</span><span className={`mt-tag${t.enabled ? ' oet-tag--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'}</span></div>
         <h3>{t.name}</h3>
-        <p>Readiness: {readiness(t.readiness)}{t.enabled && t.readiness !== 'ready' && t.eventKey !== PLACEMENT ? ' (enabled for future eligible events only)' : ''}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>
+        <p>{t.readiness === 'ready' ? 'Readiness: ' : 'Cannot send yet: '}{why(t)}{t.enabled && t.readiness !== 'ready' && t.eventKey !== PLACEMENT ? ' (enabled for future eligible events only)' : ''}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>
         <div className="mt-row"><button type="button" disabled={busy} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
           <button type="button" disabled={!can.edit || busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button></div></li>; })}</ul>
     </>}
-    {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.base.id ? 'Edit' : 'New'} ${CH_LABEL[editor.draft.channel]} ${fixedChannel ? 'template' : 'order event template'}` : view.name}
+    {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.base.id ? 'Edit' : 'New'} ${CH_LABEL[editor.draft.channel]} ${fixedChannel ? 'template' : 'event template'}` : view.name}
       subtitle={editor ? 'Saves to the shared database. Saving does not send any message.' : `Shared · Version ${view.version} · ${evLabel(view.eventKey)}`}>
       {editor ? <Editor ed={editor} events={events} busy={busy} edit={edit} save={save} discard={discardDraft} reload={reloadBase} close={close} variables={snap?.variables} />
-        : <Preview t={view} />}
+        : <Preview t={view} events={events} />}
     </MessageTemplateDrawer>}
     {!fixedChannel && can.history && <DeliveryAttempts />}
   </div>;
@@ -166,7 +174,7 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
   const maySave = ed.base.id ? can.edit : can.add;
   const mayActivate = useAdminSession().user?.identity_kind === 'super_admin';
   const d = ed.draft, c = d.channel;
-  const vars = d.eventKey === PLACEMENT ? PLACEMENT_VARIABLES : (Array.isArray(variables) && variables.length ? variables : PLACEHOLDERS).filter((v) => PLACEHOLDERS.includes(v) && !['patient_name', 'placement_date'].includes(v));
+  const vars = allowedVariables(d.eventKey, events, variables);
   const params = d.parameters || [];
   return <form className="oet-form" onSubmit={(e) => { e.preventDefault(); void save(); }}><fieldset className="oet-edit-fields" disabled={busy}>
     {ed.recovered ? <div className="admin-feedback" role="status">Recovered an unsaved draft from this tab{ed.recoveredVersion != null && ed.base.version != null && ed.recoveredVersion !== ed.base.version ? ` (based on version ${ed.recoveredVersion}; latest is ${ed.base.version} — review before saving)` : ''}. <button type="button" onClick={discard}>Discard draft</button></div> : null}
@@ -174,7 +182,7 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
     <div className="oet-grid">
       <label className="mt-field"><span>Template name</span><input id="order-event-template-name" aria-invalid={Boolean(businessTextError(d.name))} aria-describedby={businessTextError(d.name) ? 'order-event-name-error' : undefined} value={d.name} maxLength={100} required onChange={(e) => edit({ name: e.target.value })} data-testid="input-oet-name" />
         {businessTextError(d.name) && <span id="order-event-name-error" role="alert">{businessTextError(d.name)}</span>}</label>
-      <label className="mt-field"><span>Assigned event</span><select disabled={!mayActivate && Boolean(ed.base.enabled)} value={d.eventKey || ''} onChange={(e) => edit({ eventKey: e.target.value || null })} data-testid="select-oet-event"><option value="">Unassigned (not triggered)</option>{events.filter((ev) => c !== 'email' || ev.key !== PLACEMENT).map((ev) => <option key={ev.key} value={ev.key}>{ev.label}</option>)}</select></label>
+      <label className="mt-field"><span>Assigned event</span><select disabled={!mayActivate && Boolean(ed.base.enabled)} value={d.eventKey || ''} onChange={(e) => edit({ eventKey: e.target.value || null })} data-testid="select-oet-event"><option value="">Unassigned (not triggered)</option>{events.filter((ev) => !ev.channels || ev.channels.includes(c)).map((ev) => <option key={ev.key} value={ev.key}>{ev.label}</option>)}</select></label>
       {d.eventKey === PLACEMENT ? <p className="mt-note">Template only. Saving requires no approval metadata and cannot activate SMS/WABA delivery.</p> : <label className="oet-check"><input type="checkbox" disabled={!mayActivate} checked={!!d.enabled} onChange={(e) => edit({ enabled: e.target.checked })} data-testid="checkbox-oet-enabled" /> Enabled (delivery state changes remain protected)</label>}
     </div>
     <p className="mt-note">Allowed placeholders: {vars.map((v) => <code key={v}>{`{{${v}}}`}</code>).reduce((a, x, i) => (i ? [...a, ' ', x] : [x]), [])}. Each event has one template per channel; assigning an event already in use returns a conflict and keeps your draft.</p>
@@ -198,13 +206,14 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
       <label className="mt-field"><span>Reference body text (for preview only; the approved provider template is what is sent)</span><textarea rows={4} value={d.text} onChange={(e) => edit({ text: e.target.value })} data-testid="input-oet-waba-text" /></label></>}
     {missing(d).length > 0 && <p className="mt-note" data-testid="text-oet-missing">Not send-ready yet: {missing(d).join(', ')}. You can still save.</p>}
     <div className="mt-row"><button type="submit" className="admin-button" disabled={!maySave || busy} data-testid="button-oet-save">{busy ? 'Saving...' : 'Save template'}</button><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={close}>Close</button></div>
-    <Preview t={d} />
+    <Preview t={d} events={events} />
   </fieldset></form>;
 }
 
-function Preview({ t }) {
+function Preview({ t, events }) {
   const [sample, setSample] = useState(true);
-  const previewValues = { ...EMAIL_SAMPLE, event_name: EVENT_LABEL[t.eventKey] || EMAIL_SAMPLE.event_name };
+  const eventName = events.find((e) => e.key === t.eventKey)?.label.split(' · ')[0] || EMAIL_SAMPLE.event_name;
+  const previewValues = { ...EMAIL_SAMPLE, event_name: eventName };
   const s = (v) => {
     if (!sample) return v || '';
     if (t.channel !== 'email') return sub(v);
@@ -213,8 +222,8 @@ function Preview({ t }) {
   };
   const content = t.channel === 'email' ? orderEmailContent(t.html, t.text, t.eventKey) : t;
   const doc = useMemo(() => (t.channel === 'email' ? buildEmailPreview(content.html,
-    sample ? { ...EMAIL_SAMPLE, event_name: EVENT_LABEL[t.eventKey] || EMAIL_SAMPLE.event_name } : null, t.eventKey) : ''),
-  [t.channel, content.html, t.eventKey, sample]);
+    sample ? previewValues : null, t.eventKey) : ''),
+  [t.channel, content.html, t.eventKey, eventName, sample]);
   return <section className="mt-prev" aria-label="Offline preview">
     <div className="mt-prev__bar"><div className="admin-tabs" role="group" aria-label="Preview mode"><button type="button" aria-pressed={!sample} className={!sample ? 'is-on' : ''} onClick={() => setSample(false)}>Tokens</button><button type="button" aria-pressed={sample} className={sample ? 'is-on' : ''} onClick={() => setSample(true)}>Fictional sample</button></div></div>
     <p className="mt-note">Offline, inert preview. Links and remote content are disabled; sample values are fictional. Email delivery adds a shared EVEXIA frame to body fragments and labels untouched default order facts; saved source is not rewritten.</p>
@@ -248,8 +257,8 @@ function DeliveryAttempts() {
     {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={() => load(page.offset)}>Retry</button></div>}
     {loading && !page.items && <div className="oet-skel" aria-busy="true"><span /><span /></div>}
     {page.items && !page.items.length && <p className="admin-empty">No channel attempts recorded yet.</p>}
-    {page.items?.length > 0 && <div className="oet-matrix-wrap"><table className="oet-matrix" data-testid="table-oet-deliveries"><thead><tr><th scope="col">Order</th><th scope="col">Event</th><th scope="col">Recipient</th><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Created</th><th scope="col">Updated</th></tr></thead>
-      <tbody>{page.items.map((r) => <tr key={r.id}><td>{r.number}</td><td>{EVENT_LABEL[r.event] || 'Order event'}</td><td>{r.recipient}</td><td>{CH_LABEL[r.channel] || r.channel}</td><td>{word(r.status)}</td><td>{r.category || '-'}</td><td>{when(r.createdAt)}</td><td>{when(r.updatedAt)}</td></tr>)}</tbody></table></div>}
+    {page.items?.length > 0 && <div className="oet-matrix-wrap"><table className="oet-matrix" data-testid="table-oet-deliveries"><thead><tr><th scope="col">Reference</th><th scope="col">Event</th><th scope="col">Recipient</th><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Created</th><th scope="col">Updated</th></tr></thead>
+      <tbody>{page.items.map((r) => <tr key={r.id}><td>{r.number}</td><td>{r.eventLabel}</td><td>{r.recipient}</td><td>{CH_LABEL[r.channel] || r.channel}</td><td>{word(r.status)}</td><td>{r.category ? CATEGORY[r.category] || r.category : '-'}</td><td>{when(r.createdAt)}</td><td>{when(r.updatedAt)}</td></tr>)}</tbody></table></div>}
     <div className="mt-row"><button type="button" disabled={loading || page.offset === 0} onClick={() => load(Math.max(0, page.offset - 25))}>Newer</button><button type="button" disabled={loading || !page.hasMore} onClick={() => load(page.offset + 25)}>Older</button></div>
   </section>;
 }

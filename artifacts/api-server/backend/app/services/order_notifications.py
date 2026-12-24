@@ -11,6 +11,11 @@ from app.db.order_notification_models import OrderEvent as Event, OrderAlert as 
 from app.db.order_notification_models import OrderNotificationOrigin as Origin
 from app.services.order_notification_crypto import seal, unseal
 from app.services.order_event_contract import EVENTS
+from app.services.notification_catalog import CATALOG, RECIPIENTS, event_label
+from app.services.notification_events import (
+    safely, deliveries, admin_recipient, mr_recipient, doctor_recipient, patient_recipient)
+from app.db.spt_models import SptMembership as SptPatient
+from app.db.lupin_models import LupinPatient
 from app.services.auth import revalidate_identity
 from app.services.capability_policy import is_super_admin
 
@@ -38,35 +43,88 @@ def placing_identity(db, keys, kind, row):
     return prior
 
 
-def emit(db, keys, kind, row, event, source_key, *, amount=None, snapshot=None):
+def emit(db, keys, kind, row, event, source_key, *, amount=None, snapshot=None, facts=None):
     """Call under the existing business row lock, before its commit.
 
     Natural source keys + SQL uniqueness protect competing/replayed intent.
     Configuration is inspected NOW; blocked records are terminal, not a backlog.
+    A recording failure never undoes the order action.
     """
-    if event not in EVENTS:
+    if event not in CATALOG:
         raise ValueError("Unknown order event")
+    safely(db, lambda _: _emit(db, keys, kind, row, event, source_key, amount, snapshot, facts))
+
+
+def _order_patients(db, kind, row):
+    if kind in ("immunotherapy", "kits"):
+        return [row.patient_id] if row.patient_id else []
+    if kind == "lupin":
+        return list(db.scalars(select(LupinPatient.patient_id).where(
+            LupinPatient.order_id == row.id).order_by(LupinPatient.patient_id)))
+    # SPT-only registrations hold no contact details; only Patient Master ones do.
+    return list(db.scalars(select(SptPatient.master_patient_id).where(
+        SptPatient.order_id == row.id, SptPatient.master_patient_id.is_not(None))
+        .order_by(SptPatient.master_patient_id)))
+
+
+def _saved(db, keys, kind, row):
+    try:
+        from app.services.order_cancellation import service_for
+        return service_for(kind).unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+    except Exception:
+        return {}  # The message is still sent; missing facts read "Not applicable".
+
+
+def _emit(db, keys, kind, row, event, source_key, amount, snapshot, facts):
     if db.scalar(select(Event.id).where(Event.kind == kind, Event.order_id == row.id,
                                         Event.source_key == source_key)):
         return
     settings = get_settings()
     origin = placing_identity(db, keys, kind, row)
     placer_user, placer_mr = origin.user_id, origin.mr_id
-    mr = db.get(MRDirectory, placer_mr) if placer_mr else None
-    name = unseal(keys, origin.id, origin.payload_ciphertext)["mrName"]
+    # The first eight events follow the placing MR; an order entered for an MR by
+    # Admin or staff, and every later addition, follows the order's own MR.
+    mr_id = (placer_mr if event in EVENTS else None) or row.mr_id
+    mr = db.get(MRDirectory, mr_id) if mr_id else None
+    name = (unseal(keys, origin.id, origin.payload_ciphertext)["mrName"] if placer_mr and mr_id == placer_mr
+            else mr.name if mr else "Not placed by an MR")
     state = {"order_placed": "Awaiting review", "order_confirmed": "Confirmed",
              "order_rejected": "Rejected", "order_resubmitted": "Awaiting review",
              "order_shipped": "Shipped", "order_delivered": "Delivered",
-             "order_returned": "Returned", "order_transaction": "Transaction recorded"}[event]
+             "order_returned": "Returned", "order_transaction": "Transaction recorded",
+             "order_cancelled": "Cancelled", "payment_verified": "Payment verified",
+             "credit_issued": "Credit note issued", "credit_reversed": "Credit note reversed"}.get(event, row.status)
     now, identity = utcnow(), uuid.uuid4()
-    from app.services.immunotherapy_placement_notification import scoped, facts, ASSIGNMENT
+    from app.services.immunotherapy_placement_notification import scoped, facts as placement_facts, ASSIGNMENT
     row_event = Event(id=identity, kind=kind, order_id=row.id, source_key=source_key,
                       event=event, placer_user_id=placer_user, placer_mr_id=placer_mr,
                       created_at=now)
-    payload = dict(number=row.number, status=state, mrName=name, amount=amount)
+    shipment = _saved(db, keys, kind, row) if event in ("order_shipped", "order_delivered",
+                                                        "order_rejected") else {}
+    rejection = shipment.get("rejection") or {}
+    shipment = shipment.get("shipment") or {}
+    extra = dict(courier_name=shipment.get("courierName"), tracking_number=shipment.get("trackingId"),
+                 rejection_reason=rejection.get("reason") if event == "order_rejected" else None,
+                 **(facts or {}))
+    recipients = []
+    for role in CATALOG[event][1]:
+        if role == "admin":
+            recipients.append(admin_recipient(db))
+        elif role == "mr":
+            recipients.append(mr_recipient(db, mr_id))
+        elif role == "doctor":
+            recipients.append(doctor_recipient(db, row.doctor_id))
+        else:
+            recipients.extend(patient_recipient(db, patient) for patient in _order_patients(db, kind, row))
+    recipients = [target for target in recipients if target]
+    payload = dict(number=row.number, status=state, mrName=name, amount=amount,
+                   facts={key: value for key, value in extra.items() if value},
+                   names={target.type: target.name for target in recipients if target.type != "patient"},
+                   patientNames={str(target.id): target.name for target in recipients
+                                 if target.type == "patient"})
     special = scoped(row_event)
     if special and snapshot is not None:
-        payload.update(facts(snapshot, now))
+        payload.update(placement_facts(snapshot, now))
     link_category = None
     if special:
         from app.services.immunotherapy_placement_notification import order_url
@@ -77,46 +135,27 @@ def emit(db, keys, kind, row, event, source_key, *, amount=None, snapshot=None):
     row_event.payload_ciphertext = seal(keys, identity, payload)
     db.add(row_event)
     db.flush()
-    recipients = set(db.scalars(select(User.id).where(User.is_protected_system_admin.is_(True),
-        User.system_role == "super_admin", User.is_active.is_(True)).limit(1)))
-    if placer_user:
-        user = db.get(User, placer_user)
-        profile = db.get(MRProfile, placer_mr)
-        if (user and user.is_active and profile and profile.is_active and mr
-                and not mr.deleted_at and mr.status == "active"):
-            recipients.add(placer_user)
-    from app.services.order_notification_transport import readiness, destination, Blocked
-    seen_destinations = set()
-    for user_id in sorted(recipients):
-        db.add(Alert(id=uuid.uuid4(), event_id=identity, user_id=user_id, read=False, created_at=now))
-        for channel in ("email", "sms", "waba"):
-            if special and (channel != "email" or user_id == placer_user):
-                # Preserve MR bell behavior without creating prohibited handoffs.
+    # The bell stays as it was: the original order events, Super Admin and MR only.
+    for target in recipients:
+        if event not in EVENTS or target.type not in ("admin", "mr") or not target.user_id:
+            continue
+        if target.type == "mr":
+            user, profile = db.get(User, target.user_id), db.get(MRProfile, target.id)
+            directory = db.get(MRDirectory, target.id)
+            if not (user and user.is_active and profile and profile.is_active and directory
+                    and not directory.deleted_at and directory.status == "active"):
                 continue
-            if special:
-                from app.db.email_template_models import EmailTemplate, IMMUNOTHERAPY_TEMPLATE_ID
-                template = db.get(EmailTemplate, IMMUNOTHERAPY_TEMPLATE_ID)
-                if template and template.event_key != ASSIGNMENT:
-                    template = None
-            else:
-                template = db.scalar(select(Template).where(Template.channel == channel, Template.event_key == event))
-            category, config = readiness(db, settings, channel, template)
-            if special and link_category:
-                category = link_category
-            if not category:
-                try:
-                    recipient = destination(db, settings, row_event, user_id, channel)
-                    key = (channel, recipient.casefold() if channel == "email" else recipient)
-                    if key in seen_destinations:
-                        category = "duplicate_destination"
-                    seen_destinations.add(key)
-                except Blocked as error:
-                    category = error.category
-            db.add(Delivery(id=uuid.uuid4(), event_id=identity, user_id=user_id, channel=channel,
-                status="blocked" if category else "pending", category=category,
-                configuration_id=config.id if config else None, configuration_version=config.version if config else None,
-                template_id=template.id if template else None, template_version=template.version if template else None,
-                created_at=now, updated_at=now))
+        db.add(Alert(id=uuid.uuid4(), event_id=identity, user_id=target.user_id,
+                     read=False, created_at=now))
+    override = None
+    if special:
+        # Preserve MR bell behavior without creating prohibited handoffs.
+        from app.db.email_template_models import EmailTemplate, IMMUNOTHERAPY_TEMPLATE_ID
+        template = db.get(EmailTemplate, IMMUNOTHERAPY_TEMPLATE_ID)
+        if template and template.event_key != ASSIGNMENT:
+            template = None
+        override = dict(template=template, category=link_category)
+    deliveries(db, row_event, recipients, special=override)
     db.flush()
 
 
@@ -125,9 +164,13 @@ def placed(db, keys, kind, row, previous=None, *, snapshot=None):
     # even when a correction or an Admin submitted the creator's original draft.
     if not previous:
         placing_identity(db, keys, kind, row)
-    if row.status == "Draft" or (previous and previous.get("status") != "Draft"):
+    if row.status == "Draft":
         return
-    emit(db, keys, kind, row, "order_placed", "placed", snapshot=snapshot)
+    if not previous or previous.get("status") == "Draft":
+        emit(db, keys, kind, row, "order_placed", "placed", snapshot=snapshot)
+    elif previous.get("status") != "Rejected" and row.status != "Rejected":
+        # Corrections to a rejected order are announced by its resubmission.
+        emit(db, keys, kind, row, "order_edited", f"edit:{row.version}")
 
 
 def authorize(db, actor):
@@ -171,12 +214,19 @@ def feed(db, actor):
 
 def financial_payload(db, event, user_id, payload):
     """A historical bell does not restore current order financial authority."""
-    if not payload.get("amount") or user_id != event.placer_user_id:
+    if not payload.get("amount") or not user_id:
         return payload
+    if user_id == event.placer_user_id:
+        owner = event.placer_mr_id
+    else:
+        owner = db.scalar(select(MRProfile.id).join(User, User.id == MRProfile.user_id).where(
+            User.id == user_id, User.system_role == "mr"))
+        if not owner:
+            return payload
     from app.services import immunotherapy, kits, lupin, spt
     source = {"immunotherapy": immunotherapy, "kits": kits, "lupin": lupin, "spt": spt}[event.kind]
     row = db.get(source.Order, event.order_id)
-    if not row or row.mr_id != event.placer_mr_id:
+    if not row or row.mr_id != owner:
         return {**payload, "amount": None}
     return payload
 
@@ -208,6 +258,13 @@ def target(db, actor, identity):
     return dict(kind=kind, orderId=order_id)
 
 
+def _recipient_label(row, event):
+    placer = row.user_id is not None and row.user_id == event.placer_user_id
+    if row.recipient_type in (None, "mr") and placer:
+        return "Placing MR"
+    return RECIPIENTS.get(row.recipient_type, "Super Admin")
+
+
 def delivery_report(db, actor, *, offset=0, limit=25):
     from app.services.capability_policy import authorize as require
     current = require(db, actor, "setting_templates", "history")
@@ -222,8 +279,8 @@ def delivery_report(db, actor, *, offset=0, limit=25):
             payload = unseal(keys, event.id, event.payload_ciphertext)
             stale = row.status == "sending" and row.lease_until and row.lease_until < now
             items.append(dict(id=row.id, eventId=row.event_id, channel=row.channel, event=event.event,
-                kind=event.kind, number=payload["number"],
-                recipient="Placing MR" if row.user_id == event.placer_user_id else "Super Admin",
+                eventLabel=event_label(event.event), kind=event.kind, number=payload["number"],
+                recipient=_recipient_label(row, event),
                 status="unknown" if stale else ("pending" if row.status == "leased" else row.status),
                 category="transport_interrupted" if stale else row.category,
                 createdAt=row.created_at, updatedAt=row.updated_at))

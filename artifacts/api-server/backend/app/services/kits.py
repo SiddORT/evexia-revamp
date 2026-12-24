@@ -333,6 +333,11 @@ def apply(db, actor, keys, body, identity=None, expected=None):
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "kits", row, previous)
+    parking = data.get("businessParking")
+    if ("businessParking" in body.model_fields_set and parking not in (None, "")
+            and parking != (previous or {}).get("businessParking")):
+        from app.services.order_notifications import emit
+        emit(db, keys, "kits", row, "parking_saved", f"parking:{row.version}")
     return project(keys, row)
 
 
@@ -401,6 +406,8 @@ def update_parking(db, actor, identity, body):
                 action="kits_parking_updated", resource_type="kits_order", resource_id=row.id,
                 outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
             db.flush()
+            from app.services.order_notifications import emit
+            emit(db, keys, "kits", row, "parking_saved", f"parking:{row.version}")
             return project(keys, row)
         return idempotent(db, current, keys, body.idempotencyKey, {
             "operation": "kits_parking", "id": str(identity), "values": body.model_dump(mode="json")

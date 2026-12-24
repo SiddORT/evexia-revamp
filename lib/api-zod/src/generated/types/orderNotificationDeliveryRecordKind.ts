@@ -14,4 +14,9 @@ export const OrderNotificationDeliveryRecordKind = {
   spt: "spt",
   lupin: "lupin",
   kits: "kits",
+  allergy: "allergy",
+  account: "account",
+  patient: "patient",
+  doctor: "doctor",
+  purchase_order: "purchase_order",
 } as const;

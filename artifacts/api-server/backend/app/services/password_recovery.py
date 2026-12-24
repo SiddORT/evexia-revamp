@@ -217,6 +217,9 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
     user.password_setup_required = False
     user.token_version += 1
     sessions.revoke_user_sessions(db, user.id, "password_change", request_id)
+    if purpose != "account_invitation":  # First-time setup is not a change.
+        from app.services import notification_events
+        notification_events.account(db, user.id, "password_changed", f"password:{user.token_version}")
     auth.audit(db, "invitation_password_setup" if purpose == "account_invitation" else "password_reset",
                request_id, "success", identity)
     # Signed non-secret correlation, never the token or recipient.

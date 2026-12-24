@@ -23,7 +23,8 @@ class OrderEvent(Base):
     __tablename__ = "order_notification_events"
     __table_args__ = (
         UniqueConstraint("kind", "order_id", "source_key", name="uq_order_notification_source"),
-        CheckConstraint("kind IN ('immunotherapy','spt','lupin','kits')", name="ck_order_notification_kind"),
+        CheckConstraint("kind IN ('immunotherapy','spt','lupin','kits','allergy','account','patient',"
+                        "'doctor','purchase_order')", name="ck_order_notification_kind"),
         CheckConstraint("payload_ciphertext LIKE 'v1:%'", name="ck_order_notification_cipher"),
         Index("ix_order_notification_retention", "created_at", "id"),
     )
@@ -59,12 +60,19 @@ class OrderDelivery(Base):
         CheckConstraint("channel IN ('email','sms','waba')", name="ck_order_delivery_channel"),
         CheckConstraint("status IN ('pending','leased','sending','accepted','failed','unknown','blocked')",
                         name="ck_order_delivery_status"),
+        CheckConstraint("user_id IS NOT NULL OR (recipient_type IS NOT NULL AND recipient_id IS NOT NULL)",
+                        name="ck_order_delivery_recipient"),
+        Index("uq_order_delivery_contact", "event_id", "recipient_type", "recipient_id", "channel",
+              unique=True, postgresql_where=text("user_id IS NULL")),
         Index("ix_order_delivery_work", "status", "created_at", "id"),
         Index("ix_order_delivery_recent", "created_at", "id"),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("order_notification_events.id", ondelete="CASCADE"))
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # Null only on rows recorded before contact recipients existed.
+    recipient_type: Mapped[str | None] = mapped_column(String(16))
+    recipient_id: Mapped[uuid.UUID | None] = mapped_column()
     channel: Mapped[str] = mapped_column(String(8))
     status: Mapped[str] = mapped_column(String(12))
     category: Mapped[str | None] = mapped_column(String(60))

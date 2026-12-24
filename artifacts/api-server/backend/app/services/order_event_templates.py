@@ -6,34 +6,45 @@ from fastapi import HTTPException
 from app.db.order_notification_models import OrderEventTemplate as Template
 from app.db.models import AuditEvent
 from app.services.capability_policy import authorize, is_super_admin
-from app.services.order_event_contract import EVENTS, VARIABLES
+from app.services.notification_catalog import SLOTS, ALL_CHANNELS
 from app.schemas.order_notifications import OrderNotificationTemplateInput as TemplateInput
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, VARIABLES as PLACEMENT_VARIABLES
 
 FIELDS = {"eventKey": "event_key", "dltId": "dlt_id", "providerTemplate": "provider_template"}
 
 
-def present(row, readiness="not_assigned"):
+LIBRARY_LIMIT = 250
+
+
+def present(row, readiness="not_assigned", blockers=()):
     return dict(id=row.id, channel=row.channel, eventKey=row.event_key, name=row.name,
                 enabled=row.enabled, version=row.version, subject=row.subject, html=row.html,
                 text=row.text, dltId=row.dlt_id, providerTemplate=row.provider_template,
-                language=row.language, parameters=row.parameters, readiness=readiness)
+                language=row.language, parameters=row.parameters, readiness=readiness,
+                blockers=list(blockers))
 
 
 def listing(db, actor, settings):
     authorize(db, actor, "setting_templates")
-    from app.services.order_notification_transport import readiness
-    rows = list(db.scalars(select(Template).order_by(Template.channel, Template.name).limit(103)))
-    if len(rows) > 102:
+    from app.services.order_notification_transport import readiness, blockers
+    rows = list(db.scalars(select(Template).order_by(Template.channel, Template.name)
+                           .limit(LIBRARY_LIMIT + 1)))
+    if len(rows) > LIBRARY_LIMIT:
         raise HTTPException(503, "The shared template library exceeds its safe limit.")
-    items = []
+    items, senders = [], {}
     for row in rows:
-        code = readiness(db, settings, row.channel, row)[0] if row.event_key else "not_assigned"
-        items.append(present(row, code or "ready"))
+        if not row.event_key:
+            items.append(present(row))
+            continue
+        code = readiness(db, settings, row.channel, row)[0]
+        items.append(present(row, code or "ready", blockers(db, settings, row.channel, row, senders)))
     db.commit()
-    return dict(items=items, events=[dict(key=k, label=v) for k, v in EVENTS.items()] +
-                [dict(key=ASSIGNMENT, label="MR Immunotherapy order placement · SMS/WABA authoring only")],
-                variables=list(VARIABLES + PLACEMENT_VARIABLES[1:]))
+    events = [dict(key=key, label=slot["label"], variables=list(slot["variables"]),
+                   channels=list(slot["channels"])) for key, slot in SLOTS.items()]
+    events.append(dict(key=ASSIGNMENT, label="MR Immunotherapy order placement · SMS/WABA authoring only",
+                       variables=list(PLACEMENT_VARIABLES), channels=list(ALL_CHANNELS[1:])))
+    every = dict.fromkeys(name for event in events for name in event["variables"])
+    return dict(items=items, events=events, variables=list(every))
 
 
 def mutate(db, actor, body, identity=None, *, delete=False):
@@ -59,8 +70,8 @@ def mutate(db, actor, body, identity=None, *, delete=False):
             if row and row.channel != body.channel:
                 raise HTTPException(422, "Channel cannot change. Create a separate template.")
             if not row:
-                if db.scalar(select(func.count()).select_from(Template)) >= 102:
-                    raise HTTPException(422, "The shared library supports at most 102 templates.")
+                if db.scalar(select(func.count()).select_from(Template)) >= LIBRARY_LIMIT:
+                    raise HTTPException(422, f"The shared library supports at most {LIBRARY_LIMIT} templates.")
                 row = Template(id=uuid.uuid4(), version=1, created_by=current.user.id)
                 db.add(row)
             else:

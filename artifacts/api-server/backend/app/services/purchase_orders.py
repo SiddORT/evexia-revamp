@@ -303,6 +303,10 @@ def mutation(db, actor, body, record_id=None, operation="created"):
             documents.archive(db, "po", row, event, model, documents.context(body),
                 documents.crypto_for(db))
         db.add(Retry(key=body.idempotencyKey, actor_id=current.user.id, digest=payload_digest, response=result))
+        if operation == "created":
+            from app.services import notification_events
+            notification_events.purchase_order_placed(db, row.id, row.vendor_id, row.number,
+                                                      row.po_date, row.expected_date)
         return result
     return transaction(db, actor, work, action="delete" if operation == "deleted" else "edit" if record_id else "add")
 

@@ -87,6 +87,7 @@ def append(db, actor, row, kind, why, previous_mr=None, previous_area=None):
         actor=dict(id=str(actor.user.id), name=actor_name), reason=why)
     db.add(Event(id=event_id, doctor_id=row.id, kind=kind, actor_id=actor.user.id,
         recorded_at=utcnow(), payload_ciphertext=encrypted.crypto().encrypt_mapping(event_id, payload)))
+    return event_id
 
 
 def transfer(db, actor, rows, destination, why, *, require_reason=True):
@@ -130,8 +131,10 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
         if next_loc and (row.zoneId, row.hqId, row.areaId) != next_loc:
             row.zoneId, row.hqId, row.areaId = next_loc
             row.areaVersion += 1
-        append(db, actor, row, "transfer", why, previous_mr=old,
-               previous_area=previous_area)
+        occurrence = append(db, actor, row, "transfer", why, previous_mr=old,
+                            previous_area=previous_area)
+        from app.services import notification_events
+        notification_events.doctor_moved(db, row.id, old, destination, occurrence)
     return changed
 
 

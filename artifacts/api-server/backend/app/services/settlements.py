@@ -439,6 +439,10 @@ def verify(db, actor, identity):
                              resource_id=entry.id, outcome="success",
                              request_id=db.info.get("request_id"), created_at=now))
             db.flush()
+            from app.services.order_notifications import emit
+            amount = unseal(keys, "entries", entry.id, entry.payload_ciphertext)["amount"]
+            emit(db, keys, {"IT": "immunotherapy", "Kit": "kits", "SPT": "spt", "Lupin": "lupin"}[entry.kind],
+                 row, "payment_verified", f"verified:{entry.id}", amount=fmt(exact(amount)))
         saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         receipts = history(db, keys, {entry.kind: [row.id]})
         return projection(entry.kind, row, saved, receipts[(entry.kind, row.id)],

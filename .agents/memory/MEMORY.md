@@ -130,7 +130,7 @@
 - [Settlement credit policy](settlement-credit-policy.md) — granted-staff non-cash credits, zero-balance reversal block, exact numbering and explicit saved invoice references.
 - [MR eligibility policy](mr-eligibility-policy.md) — MR-owned financial settings, independent zero restrictions, saved-order-date aging and advisory allergen warnings.
 - [In-house dilution policy](in-house-dilution-policy.md) — only reviewed 2/5/10-fold conversions create inventory; undiluted moves stay reserve-only.
-- [Order notification policy](order-notification-policy.md) — placing MR only; configuration changes never replay blocked history and unknown sends never auto-resend.
+- [Order notification policy](order-notification-policy.md) — explicit per-event recipients, private external copies, new messages off; never replay or auto-resend.
 - [MR sales achievement policy](mr-sales-achievement-policy.md) — approved orders count by saved order date/owner; collections and delivered-only accounting stay separate.
 - [Order draft privacy](order-draft-privacy.md) — incomplete entry is creator-private; normal order permissions do not authorize draft sharing or reassignment.
 - [Allergen concentration meaning](allergen-concentration-meaning.md) — display plain positive numeric concentrations and `mg/ml` variants as `<value> mg/mL` across all portal views while preserving raw values and custom/legacy units.

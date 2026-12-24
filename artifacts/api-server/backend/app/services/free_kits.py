@@ -200,6 +200,8 @@ def action(db, actor, identity, body=None):
                 action="kits_marked_free", resource_type="kits_order", resource_id=row.id,
                 outcome="success", request_id=db.info.get("request_id"), created_at=now))
             db.flush()
+            from app.services.order_notifications import emit
+            emit(db, keys, "kits", row, "free_kit_marked", f"free:{row.version}")
             return kits.project(keys, row)
         if body is None:
             return write()

@@ -5,6 +5,7 @@ from sqlalchemy import select, text, func, union
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.core.security import hash_password, utcnow
+from app.services import notification_events
 from app.db.models import AuditEvent, User
 from app.db.staff_models import StaffProfile
 from app.db.designation_models import Designation
@@ -416,6 +417,7 @@ def edit(db, actor, settings, profile_id, body, status_only=False):
         if not status_only and body.employeeCode != profile.employee_code:
             raise StaffError("Employee Code is assigned by the server and cannot be changed.",
                              422, "staff_employee_code_invalid")
+        was_active = profile.status == "active" and user.is_active
         if status_only:
             profile.status = body.status
         else:
@@ -434,6 +436,8 @@ def edit(db, actor, settings, profile_id, body, status_only=False):
         profile.updated_by, profile.updated_at = current.user.id, utcnow()
         audit(db, current, profile, "staff_status" if status_only else "staff_update")
         db.flush()
+        if was_active and profile.status != "active":
+            notification_events.account(db, user.id, "account_disabled", f"disabled:{profile.version}")
         result = projection(db, profile, crypto)
         db.commit()
         return result
@@ -461,6 +465,7 @@ def access(db, actor, settings, profile_id, body):
         if body.workspace_login_enabled and (profile.status != "active" or not user.is_active):
             raise StaffError("Activate this staff account before enabling workspace login.", 409, "staff_inactive")
         assign_role(db, profile, body.custom_role_id)
+        disabling = profile.workspace_login_enabled and not body.workspace_login_enabled
         profile.workspace_login_enabled = body.workspace_login_enabled
         profile.version += 1
         profile.updated_by, profile.updated_at = current.user.id, utcnow()
@@ -468,6 +473,8 @@ def access(db, actor, settings, profile_id, body):
         session_repository.revoke_user_sessions(db, user.id, "identity_invalid", db.info.get("request_id"))
         audit(db, current, profile, "staff_access")
         db.flush()
+        if disabling:
+            notification_events.account(db, user.id, "account_disabled", f"disabled:{profile.version}")
         result = projection(db, profile, crypto)
         try:
             db.commit()
@@ -494,6 +501,8 @@ def delete(db, actor, settings, profile_id, body):
         projection(db, profile, crypto)  # Verify ciphertext before lifecycle writes.
         if profile.version != body.expected_version:
             raise StaffError("Staff record changed. Review current details before deleting.", 409, "staff_stale")
+        if profile.status == "active" and user.is_active:
+            notification_events.account(db, user.id, "account_disabled", f"disabled:{profile.version}")
         profile.deleted_at, profile.deleted_by = utcnow(), current.user.id
         profile.version += 1
         profile.updated_at, profile.updated_by = profile.deleted_at, current.user.id

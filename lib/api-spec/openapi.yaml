@@ -36231,6 +36231,10 @@
             "title": "Eventid",
             "type": "string"
           },
+          "eventLabel": {
+            "title": "Eventlabel",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -36241,7 +36245,12 @@
               "immunotherapy",
               "spt",
               "lupin",
-              "kits"
+              "kits",
+              "allergy",
+              "account",
+              "patient",
+              "doctor",
+              "purchase_order"
             ],
             "title": "Kind",
             "type": "string"
@@ -36251,10 +36260,6 @@
             "type": "string"
           },
           "recipient": {
-            "enum": [
-              "Super Admin",
-              "Placing MR"
-            ],
             "title": "Recipient",
             "type": "string"
           },
@@ -36273,6 +36278,7 @@
           "eventId",
           "channel",
           "event",
+          "eventLabel",
           "kind",
           "number",
           "recipient",
@@ -36286,6 +36292,13 @@
       },
       "OrderNotificationEventChoice": {
         "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -36293,11 +36306,20 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
           }
         },
         "required": [
           "key",
-          "label"
+          "label",
+          "variables",
+          "channels"
         ],
         "title": "OrderNotificationEventChoice",
         "type": "object"
@@ -36597,6 +36619,13 @@
       "OrderNotificationTemplateRecord": {
         "additionalProperties": false,
         "properties": {
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
           "channel": {
             "enum": [
               "email",

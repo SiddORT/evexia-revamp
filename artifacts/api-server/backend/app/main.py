@@ -169,6 +169,8 @@ def create_app() -> FastAPI:
         if not (settings.app_env == "development" and os.environ.get("EVEXIA_PREVIEW_ONLY") == "1"):
             from app.services.order_notification_worker import run
             workers.append(asyncio.create_task(run(stop), name="order-notification-worker"))
+            from app.services.notification_reminders import run as reminder_run
+            workers.append(asyncio.create_task(reminder_run(stop), name="notification-reminder-worker"))
             from app.services.expiry_worker import run as expiry_run
             workers.append(asyncio.create_task(expiry_run(stop), name="allergen-expiry-worker"))
             from app.services.low_stock_worker import run as low_stock_run

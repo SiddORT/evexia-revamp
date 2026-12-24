@@ -64,6 +64,9 @@ def append(db, actor, row, owner, kind, *, previous_doctor=None, previous_mr=Non
         actor=dict(id=str(actor.user.id), name=actor_name), reason=reason)
     db.add(Event(id=event_id, patient_id=row.id, kind=kind, actor_id=actor.user.id,
         recorded_at=utcnow(), payload_ciphertext=encrypted.crypto().encrypt_mapping(event_id, payload)))
+    if row.doctorId and row.doctorId != previous_doctor and kind in ("initial", "map", "change"):
+        from app.services import notification_events
+        notification_events.patient_assigned(db, row.id, row.doctorId, event_id)
 
 
 def change(db, actor, row, owner, doctor_id, mr_id, *, reason=""):

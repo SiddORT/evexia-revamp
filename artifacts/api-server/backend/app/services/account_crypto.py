@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0162_notification_events"]:
+        from app.services.notification_events import ready as notifications_ready
+        notifications_ready(db)
+        revisions = ["0161_stellergo_visibility"]
     if revisions == ["0161_stellergo_visibility"]:
         from app.services.stellergo import ready_visibility
         ready_visibility(db)

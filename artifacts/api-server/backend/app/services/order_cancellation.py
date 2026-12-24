@@ -199,6 +199,8 @@ def mutate(db, actor, kind, identity, body, *, reconcile=False):
                         action=f"{kind}_cancelled", resource_type=f"{kind}_order", resource_id=row.id,
                         outcome="success", request_id=db.info.get("request_id"), created_at=now))
                     db.flush()
+                    from app.services.order_notifications import emit
+                    emit(db, keys, kind, row, "order_cancelled", f"cancelled:{row.version}")
                     result = dict(state="committed", orderId=str(row.id), version=row.version, cancellation=cancellation)
             except ImmError as error:
                 if error.status >= 500:

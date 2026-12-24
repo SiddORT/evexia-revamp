@@ -822,6 +822,7 @@ def mutate(db, actor, record_id, body, operation):
         if row.version != body.expected_version:
             raise MRError("MR changed. Your draft was not saved. Review the latest version before retrying.", 409, "mr_stale")
         revoke = False
+        was_active = bool(user.is_active)
         now = utcnow()
         if operation == "edit":
             # Older full-edit clients do not know the additive Staff field.
@@ -889,6 +890,11 @@ def mutate(db, actor, record_id, body, operation):
         row.updated_at, row.updated_by = now, current.user.id
         audit(db, current, row, operation)
         db.flush()
+        from app.services import notification_events
+        if operation == "reset":
+            notification_events.account(db, user.id, "password_changed", f"password:{user.token_version}")
+        if was_active and not user.is_active:
+            notification_events.account(db, user.id, "account_disabled", f"disabled:{row.version}")
         result = projection(db, row)
         if prepared:
             result = dict(record=result, credentials=dict(userId=user.username, password=prepared[0]))

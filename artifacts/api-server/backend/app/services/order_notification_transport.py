@@ -8,6 +8,9 @@ from sqlalchemy import select
 from app.db.models import User, MRProfile
 from app.db.mr_models import MRDirectory
 from app.db.staff_models import StaffProfile
+from app.db.doctor_models import DoctorDirectory, DoctorAccount
+from app.db.patient_models import PatientDirectory
+from app.db.vendor_models import Vendor
 from app.db.communication_models import CommunicationConfiguration as Configuration
 from app.db.order_notification_models import OrderDelivery
 from app.services.communication_crypto import CommunicationCrypto
@@ -29,6 +32,9 @@ class ProviderRejected(Exception):
 
 
 def configuration(db, settings, channel):
+    if channel == "sms":
+        # Saved generic vendor/endpoint fields are not a wire protocol.
+        raise Blocked("sms_provider_required")
     rows = list(db.scalars(select(Configuration).where(
         Configuration.channel == channel, Configuration.is_default.is_(True)).limit(2)))
     if not rows:
@@ -50,9 +56,6 @@ def configuration(db, settings, channel):
         values = validated.values
     except Exception:
         raise Blocked("configuration_unreadable") from None
-    if channel == "sms":
-        # Generic saved vendor/endpoint fields are not a wire protocol.
-        raise Blocked("unsupported_provider")
     if row.type != "api" or values["provider"].strip().lower() != "meta_cloud":
         raise Blocked("unsupported_provider")
     # Meta Cloud API only. Credentials never go to an author-selected host,
@@ -91,6 +94,27 @@ def readiness(db, settings, channel, template):
         return error.category, None
 
 
+def blockers(db, settings, channel, template, senders):
+    """Every reason a saved message cannot send yet, for Settings."""
+    from app.services.immunotherapy_placement_notification import ASSIGNMENT
+    if template.event_key == ASSIGNMENT and channel != "email":
+        return ["template_only"]
+    found = [] if template.enabled else ["template_disabled"]
+    if channel == "sms" and not template.dlt_id:
+        found.append("dlt_template_required")
+    if channel == "waba" and (not template.provider_template or not template.language):
+        found.append("template_approval_metadata_required")
+    if channel not in senders:
+        try:
+            configuration(db, settings, channel)
+            senders[channel] = None
+        except Blocked as error:
+            senders[channel] = error.category
+    if senders[channel]:
+        found.append(senders[channel])
+    return found
+
+
 def destination(db, settings, event, user_id, channel):
     """Resolve only the protected singleton or the proven placing account."""
     user = db.get(User, user_id)
@@ -127,16 +151,98 @@ def destination(db, settings, event, user_id, channel):
                 raise Blocked("missing_recipient")
             phone = StaffCrypto(settings).decrypt(staff.id, "phone", staff.phone_ciphertext)
             region = staff.dial_country
-        if not phone:
-            raise Blocked("missing_recipient")
-        parsed = phonenumbers.parse(phone, region)
-        if not phonenumbers.is_valid_number_for_region(parsed, region):
-            raise Blocked("invalid_recipient")
-        return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+        return _number(phone, region)
     except Blocked:
         raise
     except Exception:
         raise Blocked("recipient_unreadable") from None
+
+
+def _number(phone, region):
+    if not phone:
+        raise Blocked("missing_recipient")
+    try:
+        parsed = phonenumbers.parse(phone, region)
+    except phonenumbers.NumberParseException:
+        raise Blocked("invalid_recipient") from None
+    if not phonenumbers.is_valid_number_for_region(parsed, region):
+        raise Blocked("invalid_recipient")
+    return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+
+
+def _mailbox(address):
+    if not address:
+        raise Blocked("missing_recipient")
+    try:
+        return str(TypeAdapter(EmailStr).validate_python(address))
+    except ValueError:
+        raise Blocked("invalid_recipient") from None
+
+
+def contact(db, settings, event, recipient_type, recipient_id, user_id, channel):
+    """Current saved contact of one recipient. Rows without a type predate types."""
+    if recipient_type in (None, "admin"):
+        return destination(db, settings, event, user_id, channel)
+    try:
+        if recipient_type == "owner":
+            email, phone, region = _account_contact(db, settings, user_id, channel)
+        elif recipient_type == "vendor":
+            row = db.get(Vendor, recipient_id)
+            if not row or row.deleted_at:
+                raise Blocked("recipient_unavailable")
+            email, phone, region = ((row.emailId, None, None) if channel == "email"
+                                    else (None, row.phoneNo, row.dialCountry))
+        elif recipient_type in ("mr", "new_mr", "previous_mr"):
+            row = db.get(MRDirectory, recipient_id)
+            profile = db.get(MRProfile, recipient_id)
+            user = db.get(User, profile.user_id) if profile else None
+            if (not row or row.deleted_at or row.status != "active" or not profile
+                    or not profile.is_active or not user or not user.is_active):
+                raise Blocked("recipient_unavailable")
+            # The login mailbox is authoritative for MRs, as for earlier order messages.
+            email, phone, region = (
+                (AccountCrypto(settings).decrypt(user.id, "email", user.email_ciphertext), None, None)
+                if channel == "email" else (None, row.phone, row.dialCountry))
+        elif recipient_type in ("doctor", "patient"):
+            row = db.get(DoctorDirectory if recipient_type == "doctor" else PatientDirectory, recipient_id)
+            if not row or row.deleted_at or row.status != "active":
+                raise Blocked("recipient_unavailable")
+            email, phone, region = ((row.email, None, None) if channel == "email"
+                                    else (None, row.phone, row.dialCountry))
+        else:
+            raise Blocked("recipient_unavailable")
+        return _mailbox(email) if channel == "email" else _number(phone, region)
+    except Blocked:
+        raise
+    except Exception:
+        raise Blocked("recipient_unreadable") from None
+
+
+def _account_contact(db, settings, user_id, channel):
+    """The account owner, including an account that has just been disabled."""
+    user = db.get(User, user_id)
+    if not user:
+        raise Blocked("recipient_unavailable")
+    staff = db.scalar(select(StaffProfile).where(StaffProfile.user_id == user.id))
+    directory = None
+    if user.system_role == "mr":
+        profile = db.scalar(select(MRProfile).where(MRProfile.user_id == user.id))
+        directory = db.get(MRDirectory, profile.id) if profile else None
+    elif user.system_role == "doctor":
+        link = db.scalar(select(DoctorAccount).where(DoctorAccount.user_id == user.id))
+        directory = db.get(DoctorDirectory, link.doctor_id) if link else None
+    if channel == "email":
+        email = AccountCrypto(settings).decrypt(user.id, "email", user.email_ciphertext)
+        if not email and staff:
+            email = StaffCrypto(settings).decrypt(staff.id, "email", staff.email_ciphertext)
+        if not email and directory:
+            email = directory.email
+        return email, None, None
+    if staff:
+        return None, StaffCrypto(settings).decrypt(staff.id, "phone", staff.phone_ciphertext), staff.dial_country
+    if directory:
+        return None, directory.phone, directory.dialCountry
+    return None, None, None
 
 
 def prepare(db, settings, delivery, event, template, values):
@@ -175,7 +281,8 @@ def prepare(db, settings, delivery, event, template, values):
         # Configuration changes activate FUTURE eligible events only. Pending
         # intent cannot silently change destination provider/content.
         raise Blocked("configuration_or_template_changed")
-    recipient = destination(db, settings, event, delivery.user_id, delivery.channel)
+    recipient = contact(db, settings, event, delivery.recipient_type, delivery.recipient_id,
+                        delivery.user_id, delivery.channel)
     digest = AccountCrypto(settings).lookup_index(
         "order-notification:" + delivery.channel + ":" +
         (recipient.casefold() if delivery.channel == "email" else recipient))

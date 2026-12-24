@@ -3,6 +3,7 @@
 .oet-matrix { width: 100%; border-collapse: collapse; font-size: 12px; }
 .oet-matrix caption { text-align: left; padding: 10px 12px 4px; font-weight: 700; color: var(--admin-text); }
 .oet-matrix th, .oet-matrix td { padding: 8px 12px; text-align: left; border-top: 1px solid var(--admin-border); white-space: nowrap; }
+.oet-matrix--events th, .oet-matrix--events td { white-space: normal; vertical-align: top; min-width: 160px; }
 .oet-matrix thead th { color: var(--admin-text-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .oet-pill { display: inline-block; padding: 2px 8px; border-radius: 50px; font-size: 11px; font-weight: 700; background: var(--admin-badge-inactive-bg); color: var(--admin-badge-inactive-text); }
 .oet-pill--on, .oet-tag--on { background: var(--admin-state-soft); color: var(--admin-accent); }

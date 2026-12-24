@@ -33356,10 +33356,13 @@ export const ListOrderEventTemplatesResponse = zod.object({
     zod.object({
       key: zod.string(),
       label: zod.string(),
+      variables: zod.array(zod.string()),
+      channels: zod.array(zod.string()),
     }),
   ),
   items: zod.array(
     zod.object({
+      blockers: zod.array(zod.string()).optional(),
       channel: zod.enum(["email", "sms", "waba"]),
       dltId: zod
         .string()
@@ -33634,11 +33637,22 @@ export const ListOrderNotificationDeliveriesResponse = zod.object({
       channel: zod.enum(["email", "sms", "waba"]),
       createdAt: zod.coerce.date(),
       event: zod.string(),
+      eventLabel: zod.string(),
       eventId: zod.string().uuid(),
       id: zod.string().uuid(),
-      kind: zod.enum(["immunotherapy", "spt", "lupin", "kits"]),
+      kind: zod.enum([
+        "immunotherapy",
+        "spt",
+        "lupin",
+        "kits",
+        "allergy",
+        "account",
+        "patient",
+        "doctor",
+        "purchase_order",
+      ]),
       number: zod.string(),
-      recipient: zod.enum(["Super Admin", "Placing MR"]),
+      recipient: zod.string(),
       status: zod.string(),
       updatedAt: zod.coerce.date(),
     }),

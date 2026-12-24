@@ -18,14 +18,31 @@ KINDS = {"immunotherapy": "Immunotherapy", "spt": "SPT", "lupin": "Lupin",
          "kits": "Kits & Consumables"}
 
 
-def variables(event, payload, timestamp):
+def variables(event, payload, timestamp, recipient_type=None, recipient_id=None):
     from app.services.immunotherapy_placement_notification import scoped, values
     if scoped(event):
         return values(payload)
-    return dict(order_number=payload["number"], order_type=KINDS[event.kind],
-                event_name=EVENTS[event.event], status=payload["status"],
-                mr_name=payload["mrName"], timestamp=timestamp.isoformat(),
-                transaction_amount=payload.get("amount") or "Not applicable", company_name="EVEXIA")
+    from app.services.notification_catalog import CATALOG, SLOTS, template_key, event_label
+    recipient_type = recipient_type or "admin"
+    name = ((payload.get("patientNames") or {}).get(str(recipient_id)) if recipient_type == "patient"
+            else None) or (payload.get("names") or {}).get(recipient_type)
+    known = dict(event_name=event_label(event.event), status=payload.get("status"),
+                 timestamp=timestamp.isoformat(), company_name="EVEXIA", recipient_name=name)
+    if event.kind in KINDS:
+        known.update(order_number=payload["number"], order_type=KINDS[event.kind],
+                     mr_name=payload["mrName"], transaction_amount=payload.get("amount"))
+    known.update(payload.get("facts") or {})
+    # Only this recipient's approved placeholders can ever be substituted.
+    allowed = (SLOTS[template_key(event.event, recipient_type)]["variables"]
+               if recipient_type in CATALOG[event.event][1] else ())
+    return {key: str(known.get(key) or "Not applicable") for key in allowed}
+
+
+def _title(key):
+    if key in EVENTS:
+        return EVENTS[key]
+    from app.services.notification_catalog import event_label
+    return event_label((key or "").split(".")[0])
 
 
 def substitute(source, values, *, html=False):
@@ -57,4 +74,4 @@ def render(template, values):
     return RenderedEmail(subject=subject,
                          text=substitute(text, values),
                          html=delivery_presentation(TOKEN.sub(html_value, safe), source=safe,
-                             title=ACCOUNT_TITLES.get(template.event_key, EVENTS.get(template.event_key, ""))))
+                             title=ACCOUNT_TITLES.get(template.event_key, _title(template.event_key))))

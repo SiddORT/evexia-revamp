@@ -8453,14 +8453,11 @@ export const OrderNotificationDeliveryRecordKind = {
   spt: "spt",
   lupin: "lupin",
   kits: "kits",
-} as const;
-
-export type OrderNotificationDeliveryRecordRecipient =
-  (typeof OrderNotificationDeliveryRecordRecipient)[keyof typeof OrderNotificationDeliveryRecordRecipient];
-
-export const OrderNotificationDeliveryRecordRecipient = {
-  Super_Admin: "Super Admin",
-  Placing_MR: "Placing MR",
+  allergy: "allergy",
+  account: "account",
+  patient: "patient",
+  doctor: "doctor",
+  purchase_order: "purchase_order",
 } as const;
 
 export interface OrderNotificationDeliveryRecord {
@@ -8468,11 +8465,12 @@ export interface OrderNotificationDeliveryRecord {
   channel: OrderNotificationDeliveryRecordChannel;
   createdAt: string;
   event: string;
+  eventLabel: string;
   eventId: string;
   id: string;
   kind: OrderNotificationDeliveryRecordKind;
   number: string;
-  recipient: OrderNotificationDeliveryRecordRecipient;
+  recipient: string;
   status: string;
   updatedAt: string;
 }
@@ -8487,6 +8485,8 @@ export interface OrderNotificationDeliveryPage {
 export interface OrderNotificationEventChoice {
   key: string;
   label: string;
+  variables: string[];
+  channels: string[];
 }
 
 export interface OrderNotificationFeed {
@@ -8627,6 +8627,7 @@ export interface OrderNotificationTemplateRecord {
   /** @maxLength 100 */
   providerTemplate?: string;
   readiness: string;
+  blockers?: string[];
   /** @maxLength 200 */
   subject?: string;
   /**

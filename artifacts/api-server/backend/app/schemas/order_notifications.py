@@ -4,13 +4,16 @@ from typing import Literal
 from uuid import UUID
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from app.services.order_event_contract import EVENTS, VARIABLES
+from app.services.order_event_contract import VARIABLES
+from app.services.notification_catalog import SLOTS
 from app.services.email_rendering import tokens, DeliveryHTML
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, VARIABLES as PLACEMENT_VARIABLES
 from app.schemas.master_validation import BusinessWriteFields
 
 Channel = Literal["email", "sms", "waba"]
 Kind = Literal["immunotherapy", "spt", "lupin", "kits"]
+SubjectKind = Literal["immunotherapy", "spt", "lupin", "kits", "allergy", "account", "patient",
+                      "doctor", "purchase_order"]
 
 
 class Strict(BusinessWriteFields):
@@ -42,11 +45,15 @@ class OrderNotificationTemplateInput(Strict):
     @model_validator(mode="after")
     def content(self):
         self.name = self.name.strip()
-        if not self.name or not self.text.strip() or self.eventKey not in (None, *EVENTS, ASSIGNMENT):
-            raise ValueError("Enter a name, content and supported order event.")
+        if not self.name or not self.text.strip() or self.eventKey not in (None, *SLOTS, ASSIGNMENT):
+            raise ValueError("Enter a name, content and supported event.")
+        slot = SLOTS.get(self.eventKey)
+        if slot and self.channel not in slot["channels"]:
+            raise ValueError("Edit this event's email in Email Templates.")
         if self.eventKey == ASSIGNMENT and self.channel == "email":
             raise ValueError("Edit Immunotherapy placement email in Email Templates.")
-        allowed = PLACEMENT_VARIABLES if self.eventKey == ASSIGNMENT else VARIABLES
+        allowed = (PLACEMENT_VARIABLES if self.eventKey == ASSIGNMENT
+                   else slot["variables"] if slot else VARIABLES)
         for source in (self.subject, self.html, self.text):
             tokens(source, allowed)
         if re.search(r"[\x00-\x1f\x7f-\x9f]", self.name + self.subject):
@@ -83,11 +90,14 @@ class OrderNotificationTemplateRecord(OrderNotificationTemplateInput):
     id: UUID
     version: int
     readiness: str
+    blockers: list[str] = Field(default_factory=list)
 
 
 class OrderNotificationEventChoice(BaseModel):
     key: str
     label: str
+    variables: list[str]
+    channels: list[str]
 
 
 class OrderNotificationTemplatePage(BaseModel):
@@ -129,9 +139,10 @@ class OrderNotificationDeliveryRecord(BaseModel):
     eventId: UUID
     channel: Channel
     event: str
-    kind: Kind
+    eventLabel: str
+    kind: SubjectKind
     number: str
-    recipient: Literal["Super Admin", "Placing MR"]
+    recipient: str
     status: str
     category: str | None
     createdAt: datetime

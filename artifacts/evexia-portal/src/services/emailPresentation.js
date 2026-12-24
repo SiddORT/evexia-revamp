@@ -16,6 +16,25 @@ const TITLES = {
   order_delivered: 'Order delivered',
   order_returned: 'Order returned',
   order_transaction: 'MR transaction recorded',
+  order_cancelled: 'Order cancelled',
+  order_edited: 'Confirmed order edited',
+  payment_verified: 'Payment verified',
+  credit_issued: 'Credit note issued',
+  credit_reversed: 'Credit note reversed',
+  parking_saved: 'Kits Business Parking saved',
+  free_kit_marked: 'Free KIT marked',
+  order_irn_saved: 'Order IRN saved or corrected',
+  allergy_test_rejected: 'Allergy test rejected',
+  allergy_test_reminder: 'Allergy test coming up',
+  booster_due: 'Booster or next dose due',
+  payment_due_soon: 'Payment due soon',
+  payment_overdue: 'Payment overdue',
+  password_changed: 'Password changed or reset',
+  account_disabled: 'Account disabled',
+  session_replaced: 'Signed in elsewhere',
+  patient_assigned: 'Patient newly assigned',
+  doctor_moved: 'Doctor moved to another MR',
+  po_placed: 'Purchase order placed',
 };
 const PHRASES = {
   order_placed: 'has been placed',
@@ -50,7 +69,8 @@ export function orderEmailContent(html, text, eventKey) {
 export function emailPresentation(content, eventKey) {
   if (/<img\b[^>]*\bsrc="\/images\/evexia-logo\.png"/i.test(content) ||
       /<table\b[^>]*\bstyle="/i.test(content)) return content;
-  const title = Object.hasOwn(TITLES, eventKey) ? TITLES[eventKey] : '';
+  const base = String(eventKey || '').split('.')[0];
+  const title = Object.hasOwn(TITLES, base) ? TITLES[base] : '';
   const heading = title && !/<h1\b/i.test(content)
     ? `<h1 style="font-size:26px;line-height:1.3;color:#187368;margin:0 0 24px">${title}</h1>` : '';
   return '<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f5fa;border-collapse:separate">' +
