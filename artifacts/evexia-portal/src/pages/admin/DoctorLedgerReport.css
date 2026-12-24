@@ -1,0 +1,7 @@
+.report-extras.dlr-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; }
+.dlr-filters__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.dlr-filters__actions .master-filter-actions { margin-left: 0; }
+.dlr-filters__message { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dlr .report-table .admin-table [data-col="particulars"] { min-width: 200px; }
+.dlr-particulars { display: block; overflow-wrap: anywhere; }
+.dlr-unverified { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--admin-border); border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--admin-text-soft); }
