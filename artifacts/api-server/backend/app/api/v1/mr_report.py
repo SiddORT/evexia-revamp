@@ -31,6 +31,7 @@ class Filters(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     doctor_id: uuid.UUID | None = None
+    search: str = Field(default="", max_length=100)
 
 
 class ExportInput(BaseModel):
@@ -46,11 +47,13 @@ def listing(response: Response, mr_id: uuid.UUID | None = None, order_type: Orde
             zone_id: uuid.UUID | None = None, hq_id: uuid.UUID | None = None,
             area_id: uuid.UUID | None = None, date_from: date | None = None,
             date_to: date | None = None, doctor_id: uuid.UUID | None = None,
+            search: str = Query("", max_length=100),
             offset: int = Query(0, ge=0, le=20000), limit: int = Query(10, ge=1, le=25),
             actor=Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     filters = dict(mr_id=mr_id, order_type=order_type, zone_id=zone_id, hq_id=hq_id,
-                   area_id=area_id, date_from=date_from, date_to=date_to, doctor_id=doctor_id)
+                   area_id=area_id, date_from=date_from, date_to=date_to, doctor_id=doctor_id,
+                   search=search)
     return service.listing(db, actor, filters, offset=offset, limit=limit)
 
 

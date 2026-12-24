@@ -62,8 +62,9 @@ class StopBody(BaseModel):
 
 def conversion_filters(month_from: str | None = Query(None, min_length=7, max_length=7),
                        month_to: str | None = Query(None, min_length=7, max_length=7),
-                       mr_id: list[uuid.UUID] = Query(default=[])):
-    return dict(month_from=month_from, month_to=month_to, mr_ids=mr_id)
+                       mr_id: list[uuid.UUID] = Query(default=[]),
+                       search: str = Query("", max_length=200)):
+    return dict(month_from=month_from, month_to=month_to, mr_ids=mr_id, search=search)
 
 
 def drilldown_filters(month: str = Query(..., min_length=7, max_length=7),

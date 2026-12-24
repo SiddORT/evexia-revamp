@@ -50,9 +50,9 @@ export async function stopBooster(patientId, sourceOrderId) {
   });
 }
 
-export async function listBoosterConversions({ month_from, month_to, mr_id = [], offset = 0, limit = 25 }, { admin = false, signal } = {}) {
+export async function listBoosterConversions({ search, month_from, month_to, mr_id = [], offset = 0, limit = 25 }, { admin = false, signal } = {}) {
   const path = admin ? '/api/v1/admin/reports/booster-conversions' : '/api/v1/mr/booster-notifications/conversions';
-  return validatePage(await boosterRequest(path, { params: given({ month_from, month_to, mr_id, offset, limit }), signal }), limit);
+  return validatePage(await boosterRequest(path, { params: given({ search, month_from, month_to, mr_id, offset, limit }), signal }), limit);
 }
 
 export async function listBoosterConversionEvidence({ month, mr_id, mrId, metric, offset = 0, limit = 25 }, { admin = false, signal } = {}) {

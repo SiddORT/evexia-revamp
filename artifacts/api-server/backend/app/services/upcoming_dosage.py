@@ -518,7 +518,7 @@ def _parse_month(value, label):
 
 
 def conversion_report(db, actor, *, month_from=None, month_to=None, mr_ids=None,
-                      offset=0, limit=25, audience="admin", complete=False):
+                      search="", offset=0, limit=25, audience="admin", complete=False):
     start_month, end_month = _parse_month(month_from, "From"), _parse_month(month_to, "To")
     if start_month and end_month and start_month > end_month:
         raise ImmError("From month must not follow To month.", 422, "dosage_report_dates")
@@ -532,7 +532,7 @@ def conversion_report(db, actor, *, month_from=None, month_to=None, mr_ids=None,
         scoped_mrs, _admin, team = _mr_scope(
             db, current, selected=selected, require_manager=(audience == "mr"))
         with crypto_scope(db) as keys:
-            aggregates = _conversion_rows(db, keys, scoped_mrs, start_month, end_month)
+            aggregates = _conversion_rows(db, keys, scoped_mrs, start_month, end_month, search)
         db.commit()
         items = aggregates
         if complete:
@@ -553,7 +553,7 @@ def conversion_report(db, actor, *, month_from=None, month_to=None, mr_ids=None,
         raise
 
 
-def _conversion_rows(db, keys, scoped_mrs, start_month, end_month):
+def _conversion_rows(db, keys, scoped_mrs, start_month, end_month, search=""):
     rows, snapshots = _submitted_orders(db, keys)
     by_patient = {}
     for row in rows:
@@ -612,13 +612,17 @@ def _conversion_rows(db, keys, scoped_mrs, start_month, end_month):
             item["notConverted"] += int(not_converted)
             item["stopped"] += int(stopped)
     ids = list({uuid.UUID(item["mrId"]) for item in buckets.values() if item["mrId"]})
-    labels = {}
+    labels, codes = {}, {}
     if ids:
         directory = {row.id: row for row in db.scalars(select(MRDirectory).where(MRDirectory.id.in_(ids)))}
+        codes = {key: value.employeeCode or "" for key, value in directory.items()}
         with crypto_scope(db):
             labels = {key: read_name(value, "mr_directory") for key, value in directory.items()}
+    term = search.strip().casefold()
     results = []
     for (month, owner), item in sorted(buckets.items(), key=lambda pair: (pair[0][0], str(pair[0][1]))):
+        if term and not any(term in value.casefold() for value in (labels.get(owner, ""), codes.get(owner, ""))):
+            continue
         due_count = item["due"]
         converted = item["convertedDueMonth"] + item["convertedLater"]
         results.append(dict(

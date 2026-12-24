@@ -1,24 +1,10 @@
-.odr { min-width: 0; max-width: 100%; }
 .odr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; margin-bottom: 14px; }
-.odr-panel { min-width: 0; }
-.odr-filters { padding: 14px; border-bottom: 1px solid var(--admin-border); display: grid; gap: 12px; min-width: 0; }
-.odr-search { max-width: none; }
-.odr .order-listing-search > label.odr-search { flex-basis: 220px; }
-.odr-field { display: grid; gap: 5px; min-width: 0; flex: 1 1 160px; font-size: 12px; color: var(--admin-muted); }
-.odr-field input[type="date"] { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
-.odr-export { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.odr-error { margin: 0; color: #a33a3a; font-size: 13px; }
-.odr-state { padding: 28px; text-align: center; }
-.odr-table { min-width: 0; max-width: 100%; }
-.odr-table .admin-table { min-width: 1100px; }
-.odr-table .admin-table :is(th, td) { padding: 9px 8px; vertical-align: top; white-space: normal; font-size: .85rem; }
-.odr-table .admin-table :is(th, td)[data-align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
-.odr-person { display: block; overflow-wrap: anywhere; }
-.odr-person small { display: block; opacity: .7; }
+.report-page.odr .report-table .admin-table :is([data-col="patient"], [data-col="mr"], [data-col="doctor"]) { min-width: 92px; }
+.odr-person { display: block; overflow-wrap: break-word; }
+.odr-person small { display: block; font-size: 11px; color: var(--admin-text-soft); }
 .odr-dialog { overflow-wrap: anywhere; }
 .odr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; margin: 12px 0; }
 .odr-facts dt { font-size: 11px; color: var(--admin-muted); }
 .odr-facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .odr-section h3 { margin: 16px 0 0; font-size: 14px; }
 .odr-section .admin-table { min-width: 520px; }
-.odr .order-listing-extra:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }

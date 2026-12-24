@@ -55682,6 +55682,12 @@
               }
             ],
             "title": "Zone Id"
+          },
+          "search": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Search",
+            "type": "string"
           }
         },
         "title": "Filters",
@@ -135054,6 +135060,17 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Search",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -190662,6 +190679,17 @@
               "title": "Mr Id",
               "type": "array"
             }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -191312,6 +191340,17 @@
               },
               "title": "Mr Id",
               "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
             }
           },
           {
@@ -261881,6 +261920,17 @@
               "title": "Mr Id",
               "type": "array"
             }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -262531,6 +262581,17 @@
               },
               "title": "Mr Id",
               "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
             }
           },
           {

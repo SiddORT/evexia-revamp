@@ -154,7 +154,7 @@ def _annotate(kind, status, saved, notes, receipts, paid):
 
 
 def collect(db, keys, filters):
-    orders, _ = base.collect(db, keys, filters, annotate=_annotate)
+    orders, partial = base.collect(db, keys, filters, annotate=_annotate)
     spt = [o for o in orders if o["kind"] == "SPT" and o["gross"] is not False]
     if spt:
         # Same committed-payment completeness check the dashboard applies.
@@ -165,7 +165,7 @@ def collect(db, keys, filters):
         except (*EVIDENCE_ERRORS, SQLAlchemyError):
             for order in spt:
                 order["gross"] = order["actual"] = None
-    return orders
+    return orders, partial
 
 
 # --- presentation ------------------------------------------------------------
@@ -224,10 +224,10 @@ def present(order):
 
 def listing(db, actor, filters, *, offset, limit):
     def work(keys):
-        orders = collect(db, keys, filters)
+        orders, partial = collect(db, keys, filters)
         return dict(items=[present(o) for o in orders[offset:offset + limit]], total=len(orders),
                     offset=offset, limit=limit,
-                    summary=base.summary(orders, False, filters.get("order_type")))
+                    summary=base.summary(orders, partial, filters.get("order_type")))
     return read(db, actor, work)
 
 
@@ -257,13 +257,16 @@ def options(db, actor):
 def export_orders(db, actor, filters, *, scope, keys_selected, limit):
     """Presented orders for a complete file, or a clear failure."""
     def work(keys):
-        orders = collect(db, keys, {} if scope == "all" else filters)
+        orders, partial = collect(db, keys, {} if scope == "all" else filters)
         if scope == "selected":
             wanted = set(keys_selected)
             orders = [o for o in orders if o["key"] in wanted]
             if len(orders) != len(wanted):
                 fail("Some selected orders no longer match. No file was created. Select the orders again.",
                      409, "mr_report_selection")
+        elif partial:
+            fail("An unreadable order prevents a complete search result. No file was created.",
+                 503, "mr_report_unavailable")
         if not orders:
             fail("No orders to export.", 422, "mr_report_empty")
         if len(orders) > limit:

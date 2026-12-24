@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Eye, Search } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
-import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
+import { ReportFilters, ReportHeading, serialColumn } from '../../components/admin/ReportLayout.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -158,13 +158,14 @@ function Report() {
   const columns = [
     { key: 'select', label: <input ref={headerCheck} type="checkbox" aria-label="Select this page" checked={rows.length > 0 && pageSelected === rows.length} disabled={!rows.length} onChange={(event) => toggle(rows.map((row) => row.key), event.target.checked)} />,
       render: (row) => <input type="checkbox" aria-label={`Select ${row.type.toLowerCase()} for order ${row.order.number}`} checked={selected.has(row.key)} onChange={(event) => toggle([row.key], event.target.checked)} /> },
+    serialColumn,
     { key: 'date', label: 'Date', render: (row) => value(row.date, 'date') },
     { key: 'type', label: 'Type', render: (row) => row.type },
+    { key: 'order', label: 'Order', render: (row) => <span className="report-stack"><strong>{row.order.number}</strong><span>{value(row.order.date, 'date')}</span><span>{row.order.type}</span><span>{row.order.status}</span></span> },
     { key: 'amount', label: 'Amount', align: 'right', render: (row) => value(row.amount, 'money') },
     { key: 'mode', label: 'Payment mode', render: (row) => value(row.mode) },
-    { key: 'reference', label: 'Reference / Credit note no.', render: (row) => value(row.reference) },
+    { key: 'reference', label: 'Reference / Credit note no.', render: (row) => <span className="txr-reference">{value(row.reference)}</span> },
     { key: 'status', label: 'Status', render: (row) => row.status },
-    { key: 'order', label: 'Order', render: (row) => <span className="txr-stack"><strong>{row.order.number}</strong><span>{value(row.order.date, 'date')}</span><span>{row.order.type}</span><span>{row.order.status}</span></span> },
     { key: 'mr', label: 'MR', render: (row) => person(row.mr) },
     { key: 'patient', label: 'Patient', render: (row) => people(row.patients) },
     { key: 'doctor', label: 'Doctor', render: (row) => person(row.doctor) },
@@ -173,23 +174,22 @@ function Report() {
 
   const headquarters = options.headquarters.filter((item) => !filters.zone_id || item.zoneId === filters.zone_id);
   const areas = options.areas.filter((item) => (filters.hq_id ? item.hqId === filters.hq_id : headquarters.some((hq) => hq.id === item.hqId)));
-  const select = (key, label, list, patch) => <div className="odr-field">
+  const select = (key, label, list, patch) => <div className="report-field">
     <label htmlFor={`txr-${key}`}>{label}</label>
     <SearchableSelect id={`txr-${key}`} label={label} value={filters[key]} options={list} placeholder="All" viewportMenu testId={`select-transaction-report-${key}`}
       onChange={(next) => change(patch ? patch(next || '') : { [key]: next || '' })} />
   </div>;
-  const date = (key, label, bounds) => <div className="odr-field">
+  const date = (key, label, bounds) => <div className="report-field">
     <label htmlFor={`txr-${key}`}>{label}</label>
     <input id={`txr-${key}`} type="date" value={filters[key]} {...bounds} onChange={(event) => change({ [key]: event.target.value })} />
   </div>;
 
-  return <div className="odr txr">
-    <div className="admin-page-head"><div><h1>Transaction Report</h1></div></div>
-    <section className="admin-panel odr-panel">
-      <div className="odr-filters">
-        <OrderListingFilters compactToolbar onRefresh={() => setRevision((next) => next + 1)} refreshLabel="Refresh transactions"
+  return <div className="report-page odr txr">
+    <ReportHeading title="Transaction Report" />
+    <section className="admin-panel report-panel">
+        <ReportFilters onRefresh={() => setRevision((next) => next + 1)} refreshLabel="Refresh transactions"
           onReset={() => { setSearch(''); change(EMPTY); }}
-          search={<label className="admin-search odr-search"><Search size={15} aria-hidden="true" /><input type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search order ID, reference, credit note number, name or ID" placeholder="Search order, reference, credit note or name" data-testid="input-transaction-report-search" /></label>}>
+          search={search} onSearchChange={setSearch} searchLabel="Search order ID, reference, credit note number, name or ID" searchPlaceholder="Search order, reference, credit note or name" searchTestId="input-transaction-report-search">
           {date('date_from', 'Transaction From', { max: filters.date_to || undefined })}
           {date('date_to', 'Transaction To', { min: filters.date_from || undefined })}
           {date('order_from', 'Order From', { max: filters.order_to || undefined })}
@@ -204,9 +204,10 @@ function Report() {
           {select('area_id', 'Area', named(areas))}
           {select('mode', 'Payment Mode', MODES)}
           {select('status', 'Status', STATUSES)}
-        </OrderListingFilters>
-        {optionsError && <p role="alert" className="odr-error">{optionsError}</p>}
-        <div className="odr-export">
+        </ReportFilters>
+      <div className="report-extras">
+        {optionsError && <p role="alert" className="report-error">{optionsError}</p>}
+        <div className="report-export">
           <select className="admin-select" aria-label="Export rows" value={scope} onChange={(event) => setScope(event.target.value)}>
             {SCOPES.map(([option, label]) => <option key={option} value={option}>{option === 'selected' ? `${label} (${selected.size})` : label}</option>)}
           </select>
@@ -216,12 +217,12 @@ function Report() {
           <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid="button-export-transaction-report"><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
           {selected.size > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())}>Clear selection</button>}
         </div>
-        {exportError && <p role="alert" className="odr-error">{exportError}</p>}
+        {exportError && <p role="alert" className="report-error">{exportError}</p>}
       </div>
-      {error ? <div className="odr-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((next) => next + 1)}>Retry</button></div> : <>
-        <div className="odr-table">
-          <DataTable columns={columns} rows={rows} loading={loading} rowKey={(row) => row.key} label="Transactions" testIdPrefix="transaction-report"
-            empty={<p className="odr-state">No transactions</p>} />
+      {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((next) => next + 1)}>Retry</button></div> : <>
+        <div className="report-table">
+          <DataTable columns={columns} rows={rows} loading={loading} rowOffset={(page - 1) * pageSize} rowKey={(row) => row.key} label="Transactions" testIdPrefix="transaction-report"
+            empty={<p className="report-state">No transactions</p>} />
         </div>
         <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={total} total={total} label="transactions" testId="transaction-report-count" pending={loading}
           onPageChange={(next) => { if (!loading && next >= 1 && next <= pageCount) setPage(next); }} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
@@ -236,5 +237,5 @@ export default function TransactionReport() {
   const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
   return <AdminLayout title="Transaction Report">{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
-    : <section className="admin-panel odr-state" role="alert">Access denied</section>}</AdminLayout>;
+    : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;
 }

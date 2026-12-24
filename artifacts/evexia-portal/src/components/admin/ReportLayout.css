@@ -1,0 +1,45 @@
+/* Scoped to the Reports screens; shared components are unchanged elsewhere. */
+.report-page { min-width: 0; max-width: 100%; color: var(--admin-text); }
+.report-page .admin-page-head { flex-wrap: wrap; }
+.report-page .admin-page-head > * { min-width: 0; }
+.report-page .admin-page-head h1 { overflow-wrap: anywhere; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.report-panel { min-width: 0; }
+
+.report-page .order-listing-search > label.report-search { flex-basis: 220px; max-width: none; }
+.report-page .order-listing-extra:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); align-items: start; }
+.report-field { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.report-field > :is(label, span) { color: var(--portal-filter-label-color, var(--admin-text-soft)); font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); }
+.report-field > input { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 12px; }
+.report-field > input:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.report-error { grid-column: 1 / -1; margin: 0; color: var(--admin-danger); font-size: 12px; overflow-wrap: anywhere; }
+
+.report-extras { display: grid; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--admin-border); min-width: 0; }
+.report-export { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* Only the table region scrolls sideways when its columns cannot fit. */
+.report-table { min-width: 0; max-width: 100%; }
+.report-page .report-table .admin-table { width: 100%; min-width: 100%; }
+.report-page .report-table .admin-table th { white-space: normal; vertical-align: bottom; padding-inline: 7px; }
+.report-page .report-table .admin-table td { vertical-align: top; line-height: 1.5; padding-inline: 7px; overflow-wrap: break-word; }
+.report-page .report-table .admin-table :is(th, td)[data-col="sr"] { width: 44px; min-width: 40px; text-align: center; white-space: nowrap; }
+.report-page .report-table .admin-table :is(th, td)[data-col="select"] { width: 32px; text-align: center; }
+.report-page .report-table .admin-table td:is([data-align="right"], [data-col="date"]) { white-space: nowrap; }
+.report-stack { display: grid; gap: 2px; min-width: 0; }
+.report-sub { display: block; font-size: 11px; color: var(--admin-text-soft); }
+
+.report-state { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; text-align: center; font-size: 13px; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.report-state strong { font-size: 15px; color: var(--admin-text); }
+.report-state p { margin: 0; }
+.report-panel > .admin-pagination { padding: 14px 18px; }
+
+@media (max-width: 600px) {
+  .report-extras { padding: 12px; }
+  .report-export > * { flex: 1 1 140px; min-width: 0; }
+}
+
+/* One toolbar row: search, then Refresh, Filters, Apply and Reset. */
+.report-page .order-listing-toolbar { align-items: center; }
+.report-page .order-listing-search { flex: 1 1 260px; }
+.report-page .order-listing-toolbar__actions, .report-page .order-listing-toolbar__refresh-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.report-page .order-listing-toolbar .master-filter-actions { margin-left: 0; align-self: center; }

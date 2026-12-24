@@ -1,7 +1,5 @@
-.txr .odr-table .admin-table { min-width: 1120px; }
-.txr .odr-table .admin-table :is(th, td) { padding-inline: 6px; overflow-wrap: break-word; }
-.txr .odr-table .admin-table :is([data-col="date"], [data-col="amount"]) { white-space: nowrap; overflow-wrap: normal; }
-.txr-stack { display: grid; gap: 2px; min-width: 0; }
+.txr .report-table .admin-table td[data-col="order"] { min-width: 96px; }
+.txr-reference { display: block; min-width: 96px; max-width: 180px; overflow-wrap: anywhere; }
 .txr-allocations .admin-table { min-width: 0; width: 100%; }
 .txr-allocations .admin-table :is(th, td) { padding-inline: 6px; text-align: left; }
 .txr-allocations .admin-table td:first-child { white-space: nowrap; }
