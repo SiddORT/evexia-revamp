@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, Plus, RefreshCw, Search, SearchX } from 'lucide-react';
+import { LifeBuoy, Link2, Plus, RefreshCw, Search, SearchX } from 'lucide-react';
 import '../../roleUrlSettings.css';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -7,6 +7,12 @@ import { useResourceActions } from '../../auth/useMasterActions.js';
 import { roleUrlRequest } from '../../auth/adminSession.js';
 import PrimaryDomainPanel from './PrimaryDomainPanel.jsx';
 
+const TABS = [
+  { id: 'mappings', label: 'Role mappings' },
+  { id: 'primary', label: 'Primary domain' },
+  { id: 'dns', label: 'DNS ownership' },
+  { id: 'recovery', label: 'Recovery and deployment' },
+];
 const EMPTY = { hostname: '', role: 'admin', enabled: true };
 const same = (a, b) => a.hostname === b.hostname && a.role === b.role && a.enabled === b.enabled;
 
@@ -26,6 +32,10 @@ export default function RoleUrlSettings({ onGuardChange }) {
    const blocked = recoveryBlocked || session?.user?.identity_kind !== 'super_admin';
   const [notice, setNotice] = useState('');
   const headRef = useRef(null);
+  const [tab, setTab] = useState(TABS[0].id);
+  const [primaryAttention, setPrimaryAttention] = useState(false);
+  const [dnsAttention, setDnsAttention] = useState(false);
+  const onAttentionChange = useCallback((primary, dns) => { setPrimaryAttention(primary); setDnsAttention(dns); }, []);
   const loadedOnce = useRef(false);
   const dirty = Boolean(editing) && !same(draft, editing.base);
   const [domains, setDomains] = useState([]);
@@ -64,6 +74,16 @@ export default function RoleUrlSettings({ onGuardChange }) {
   }, [items, q]);
 
   if (!allowed) return <section className="admin-panel admin-settings__section"><h2>Role URLs</h2><p role="alert">Only Super Admins can view or change Role URLs.</p></section>;
+
+  const tabKey = (event, index) => {
+    const last = TABS.length - 1;
+    const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    setTab(TABS[target].id);
+    document.getElementById(`role-urls-tab-${TABS[target].id}`)?.focus();
+  };
+  const panel = (id) => ({ role: 'tabpanel', id: `role-urls-panel-${id}`, 'aria-labelledby': `role-urls-tab-${id}`, hidden: tab !== id });
 
   const open = async (item) => {
     if (blocked || busy || (dirty && !await confirm('Discard unsaved Role URL changes?')) || dirtyRef.current.busy) return;
@@ -110,31 +130,58 @@ export default function RoleUrlSettings({ onGuardChange }) {
     catch (err) { fail(err); } finally { setBusy(false); }
   };
 
+  const panelLoaded = status === 'ready' || loadedOnce.current;
+  const marks = {
+    mappings: { unsaved: dirty, attention: recoveryBlocked || Boolean(error) || Boolean(editing?.stale) },
+    primary: { unsaved: primaryDirty, attention: primaryAttention },
+    dns: { attention: dnsAttention },
+    recovery: {},
+  };
+  // Explains locks whose cause lives on a tab other than the selected one.
+  const domainTab = tab === 'primary' || tab === 'dns';
+  const lock = tab !== 'recovery' && session?.user?.identity_kind !== 'super_admin' ? 'Only a Super Admin can make changes here.'
+    : tab === 'mappings' && domainBusy ? 'A domain change is in progress. Role mapping changes are locked until it finishes.'
+    : !domainTab ? ''
+    : recoveryBlocked ? 'Domain changes are locked until the role mapping change is reloaded and reviewed.'
+    : roleBusy ? 'Saving a role mapping. Domain changes are locked until it finishes.'
+    : editing ? 'Domain changes are locked while a Role URL draft is open. Save or cancel it first.' : '';
+
   return <section className="admin-panel role-urls" aria-labelledby="role-urls-heading" aria-busy={status === 'loading'}>
     <header className="role-urls__intro">
-      <div className="role-urls__eyebrow">Shared portal configuration · Super Admin</div>
       <h2 id="role-urls-heading" ref={headRef}>Role URLs <span className="role-urls__tag">Shared setting</span></h2>
-      <p>Manage role hostnames and the portal’s primary address for every user, not just this browser.</p>
-      <p className="role-urls__boundary">Mapping a hostname does not register a domain, configure DNS or HTTPS, or establish deployment readiness. Doctor remains a mock preview.</p>
+      <p className="role-urls__boundary">Shared by every user · Super Admin only. Mapping a hostname does not register a domain, configure DNS or HTTPS, or confirm deployment readiness. Doctor is a mock preview.</p>
     </header>
-    <section className="role-urls__section" aria-labelledby="role-mappings-heading">
-    <h3 className="role-urls__h" id="role-mappings-heading"><Link2 size={18} aria-hidden="true" />Role mappings</h3>
-    <p className="role-urls__description">Choose which role each exact hostname opens. Enabled mappings still require ownership verification and admission.</p>
+    <div className="role-urls__tabs" role="tablist" aria-label="Role URLs sections">{TABS.map((item, index) => {
+      const { unsaved, attention } = marks[item.id];
+      return <button key={item.id} type="button" role="tab" id={`role-urls-tab-${item.id}`} aria-controls={`role-urls-panel-${item.id}`}
+        aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} data-attention={attention || undefined} data-testid={`tab-role-url-${item.id}`}
+        onClick={() => setTab(item.id)} onKeyDown={(event) => tabKey(event, index)}>
+        {item.label}
+        {(unsaved || attention) && <><span className="role-urls__tab-mark" aria-hidden="true">{attention ? '!' : '•'}</span>
+          <span className="sr-only">{[unsaved && ' (unsaved changes)', attention && ' (needs attention)'].filter(Boolean).join('')}</span></>}
+      </button>;
+    })}</div>
+    {status === 'loading' && <p role="status" className="role-urls__skeleton" data-testid="status-role-urls-loading">Loading Role URLs...</p>}
+    {status === 'error' && <p role="alert" className="role-urls__error">{error} <button type="button" onClick={reload} disabled={busy} data-testid="button-role-url-retry">Retry</button></p>}
+    {lock && <div role="status" className="role-urls__lock" data-testid="status-role-url-lock"><p>{lock}</p>
+      {domainTab && (recoveryBlocked || editing) && <button type="button" onClick={() => setTab('mappings')}>Open Role mappings</button>}</div>}
+    <div {...panel('mappings')}>
+    <p className="role-urls__description">Each exact hostname opens one role. Enabled mappings still require ownership verification and admission.</p>
     <div className="role-urls__bar">
       <label className="role-urls__search"><span className="role-urls__label">Search role URLs</span><span className="role-urls__field"><Search size={15} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hostname or role" data-testid="input-role-url-search" /></span></label>
       <button type="button" onClick={() => open(null)} disabled={busy || blocked || status !== 'ready'} data-testid="button-role-url-add" className="role-urls__primary-btn"><Plus size={16} aria-hidden="true" />Add Role URL</button>
       <button type="button" onClick={reload} disabled={busy || status === 'loading'} data-testid="button-role-url-reload" className="role-urls__secondary-btn"><RefreshCw size={15} aria-hidden="true" />Reload</button>
     </div>
     <div role="status" className="role-urls__notice">{notice}</div>
-    {error && !editing && <p role="alert" className="role-urls__error">{error} {status === 'error' && <button type="button" onClick={load} data-testid="button-role-url-retry">Retry</button>}</p>}
+    {error && !editing && status !== 'error' && <p role="alert" className="role-urls__error">{error}</p>}
     {editing && <form className="role-urls__form" onSubmit={save} aria-label={editing.id ? 'Edit Role URL' : 'Add Role URL'} data-testid="form-role-url">
-      <div className="role-urls__form-head"><h4>{editing.id ? 'Edit Role URL' : 'Add Role URL'}</h4><p>Changes to this mapping apply to every user.</p></div>
+      <div className="role-urls__form-head"><h4>{editing.id ? 'Edit Role URL' : 'Add Role URL'}</h4></div>
       <label>Hostname<input value={draft.hostname} onChange={(e) => setDraft({ ...draft, hostname: e.target.value })} required maxLength={270} autoComplete="off" placeholder="mr.allergyevexia.com" data-testid="input-role-url-hostname" /></label>
       <label>Role<select value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} required data-testid="input-role-url-role">
         <option value="admin">Admin</option><option value="mr">MR</option><option value="doctor">Doctor (mock preview)</option>
       </select></label>
       <label className="role-urls__check"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} data-testid="checkbox-role-url-enabled" />Enabled</label>
-      {error && <p role="alert" className="role-urls__error">{error}</p>}
+      {error && status !== 'error' && <p role="alert" className="role-urls__error">{error}</p>}
       {editing.stale && <div role="status" className="role-urls__review">
         <p>{editing.id ? current ? `Current server mapping: ${current.hostname}, ${current.role}, ${current.enabled ? 'enabled' : 'disabled'} (version ${current.version}). Compare with your draft before continuing.` : 'This mapping was removed. Cancel this draft and add a new mapping if needed.' : 'Compare your draft with the reloaded list. If this hostname was already saved, cancel and edit that mapping instead.'}</p>
         {(!editing.id || current) && <button type="button" onClick={review}>I reviewed the current mappings; keep my draft</button>}
@@ -145,8 +192,7 @@ export default function RoleUrlSettings({ onGuardChange }) {
         <button type="button" onClick={cancel} disabled={busy} data-testid="button-role-url-cancel">Cancel</button>
       </div>
     </form>}
-    {status === 'loading' ? <p role="status" className="role-urls__skeleton" data-testid="status-role-urls-loading">Loading Role URLs...</p>
-      : status === 'error' ? null
+    {status !== 'ready' ? null
       : shown.length === 0 ? <div className={`role-urls__empty ${items.length ? 'role-urls__empty--nomatch' : 'role-urls__empty--directory'}`}>{items.length ? <SearchX size={24} aria-hidden="true" /> : <Link2 size={24} aria-hidden="true" />}<div><strong>{items.length ? 'No matching mappings' : 'Your role directory is not configured'}</strong><p>{items.length ? 'No Role URLs match your search. Try another hostname or role, or clear the search field.' : 'No Role URLs yet. Add one to map a hostname to a role.'}</p></div></div>
       : <ul className="role-urls__list">{shown.map((i) => <li key={i.id} data-testid={`row-role-url-${i.id}`}>
         <div><strong>{i.hostname}</strong><small>Role: {i.role} · <span className={`role-urls__badge ${i.enabled ? 'role-urls__on' : 'role-urls__off'}`}>{i.enabled ? 'Enabled' : 'Disabled'}</span></small></div>
@@ -154,8 +200,15 @@ export default function RoleUrlSettings({ onGuardChange }) {
           <button type="button" onClick={() => open(i)} disabled={busy || blocked} aria-label={`Edit ${i.hostname}`}>Edit</button>
           <button type="button" onClick={() => toggle(i)} disabled={busy || blocked || Boolean(editing)} aria-label={`${i.enabled ? 'Disable' : 'Enable'} ${i.hostname}`}>{i.enabled ? 'Disable' : 'Enable'}</button>
         </div></li>)}</ul>}
-    </section>
-    {(status === 'ready' || loadedOnce.current) && <PrimaryDomainPanel items={items} domains={domains} bootstrapHosts={bootstrapHosts} listReady={status === 'ready'} parentBusy={blocked || roleBusy || status !== 'ready' || Boolean(editing)} onReload={load} onSaved={load} onDomainUpdate={patchDomain} onDirtyChange={setPrimaryDirty} onBusyChange={setDomainBusy} />}
+    </div>
+    {panelLoaded ? <PrimaryDomainPanel tab={tab} onSelectTab={setTab} onAttentionChange={onAttentionChange} items={items} domains={domains} listReady={status === 'ready'} parentBusy={blocked || roleBusy || status !== 'ready' || Boolean(editing)} onReload={load} onSaved={load} onDomainUpdate={patchDomain} onDirtyChange={setPrimaryDirty} onBusyChange={setDomainBusy} />
+      : <><div {...panel('primary')} /><div {...panel('dns')} /></>}
+    <div {...panel('recovery')}>
+    {panelLoaded && <section className="role-urls__section" aria-labelledby="recovery-allowlist-heading">
+      <h3 className="role-urls__h" id="recovery-allowlist-heading"><LifeBuoy size={16} aria-hidden="true" />Recovery access</h3>
+      <p className="role-urls__description">These hosts stay reachable so you can recover if a domain is misconfigured. Being listed grants no role and no ownership.</p>
+      {bootstrapHosts.length ? <ul className="role-urls__hosts" data-testid="list-bootstrap-hosts">{bootstrapHosts.map((h) => <li key={h}><code>{h}</code></li>)}</ul> : <p className="role-urls__empty">No recovery hosts were reported by the server.</p>}
+    </section>}
     <aside className="role-urls__deployment" aria-labelledby="role-urls-deployment-heading">
       <h3 className="role-urls__h" id="role-urls-deployment-heading">Connect each hostname separately</h3>
       <p>Saving or activating a hostname here does not configure its infrastructure. Keep an unchanged, unmapped main-domain Admin URL available for recovery. There is no cross-domain sign-in.</p>
@@ -163,5 +216,6 @@ export default function RoleUrlSettings({ onGuardChange }) {
         <ul><li>Bind each domain to the deployment and configure DNS.</li><li>Enable HTTPS for every hostname.</li><li>Serve portal deep links with an SPA fallback.</li><li>Reverse-proxy <code>/api</code> on the same origin.</li></ul>
       </details>
     </aside>
+    </div>
   </section>;
 }
