@@ -11,6 +11,7 @@ from app.api.deps import require_capability, require_roles
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.schemas.best_practices import BestPracticeArchive, BestPracticeSave
+from app.services import best_practice_thumbnails as thumbnails
 from app.services import best_practices as service
 
 admin_router = APIRouter(prefix="/admin/best-practices", tags=["Admin Best Practices"])
@@ -125,6 +126,13 @@ def revision_file(item_id: uuid.UUID, revision_id: uuid.UUID, response: Response
     return _file_response(response, data, content_type)
 
 
+@admin_router.get("/{item_id}/thumbnail", operation_id="readAdminBestPracticeThumbnail")
+def admin_thumbnail(item_id: uuid.UUID, response: Response, actor=Depends(manage), db: Session = Depends(get_db)):
+    settings = get_settings()
+    data = service.transaction(db, lambda: thumbnails.read_admin_thumbnail(db, actor, item_id, settings))
+    return _file_response(response, data, "image/jpeg")
+
+
 @admin_router.post("/{item_id}/archive", operation_id="archiveBestPractice")
 def archive(item_id: uuid.UUID, body: BestPracticeArchive, response: Response,
             actor=Depends(manage), db: Session = Depends(get_db)):
@@ -148,6 +156,13 @@ def opened(revision_id: uuid.UUID, response: Response, actor=Depends(doctor), db
 def complete(revision_id: uuid.UUID, response: Response, actor=Depends(doctor), db: Session = Depends(get_db)):
     private(response)
     return service.transaction(db, lambda: service.progress(db, actor, revision_id, complete=True))
+
+
+@doctor_router.get("/{revision_id}/thumbnail", operation_id="readDoctorBestPracticeThumbnail")
+def thumbnail(revision_id: uuid.UUID, response: Response, actor=Depends(doctor), db: Session = Depends(get_db)):
+    settings = get_settings()
+    data = service.transaction(db, lambda: thumbnails.read_doctor_thumbnail(db, actor, revision_id, settings))
+    return _file_response(response, data, "image/jpeg")
 
 
 @doctor_router.get("/{revision_id}/file", operation_id="readDoctorBestPracticeFile")

@@ -3283,7 +3283,7 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
 const BP_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export async function bestPracticesAdminRequest(path = '', { method, body, file, params = {}, signal, binary = false } = {}) {
   const validPath = path === '' || path === '/doctor-choices' || path === '/uploads'
-    || new RegExp(`^/${BP_UUID}(?:/(?:activity|archive|history|revisions/${BP_UUID}/file))?$`, 'i').test(path);
+    || new RegExp(`^/${BP_UUID}(?:/(?:activity|archive|history|thumbnail|revisions/${BP_UUID}/file))?$`, 'i').test(path);
   const verb = method || (body !== undefined || file ? 'POST' : 'GET');
   const upload = path === '/uploads' && verb === 'POST' && file instanceof Blob
     && ['application/pdf', 'video/mp4', 'video/webm'].includes(file.type)
@@ -3341,8 +3341,9 @@ export async function bestPracticesAdminRequest(path = '', { method, body, file,
           : response.status === 415 ? 'File content could not be verified or malware scanning was unavailable.'
             : 'Best Practices request failed. Preserve your draft and retry explicitly.', response.status);
   }
+  const fileTypes = path.endsWith('/thumbnail') ? ['image/jpeg'] : ['application/pdf', 'video/mp4', 'video/webm'];
   if (binary && (!(data instanceof Blob) || data.size === 0
-      || !['application/pdf', 'video/mp4', 'video/webm'].includes(data.type) || data.size > 100 * 1024 * 1024)) {
+      || !fileTypes.includes(data.type) || data.size > 100 * 1024 * 1024)) {
     throw new SessionError('Private Best Practices file response was invalid.');
   }
   if (!binary && (!data || typeof data !== 'object')) throw new SessionError('Best Practices returned an invalid response.');
@@ -3350,9 +3351,9 @@ export async function bestPracticesAdminRequest(path = '', { method, body, file,
 }
 
 export async function doctorBestPracticesRequest(path = '', { method, body, signal, binary = false } = {}) {
-  const match = new RegExp(`^/${BP_UUID}/(open|complete|file)$`, 'i').test(path);
+  const match = new RegExp(`^/${BP_UUID}/(open|complete|file|thumbnail)$`, 'i').test(path);
   const verb = method || (body !== undefined ? 'POST' : 'GET');
-  const isFile = match && path.endsWith('/file') && verb === 'GET' && binary;
+  const isFile = match && /\/(?:file|thumbnail)$/.test(path) && verb === 'GET' && binary;
   const isProgress = match && /\/(?:open|complete)$/.test(path) && verb === 'POST' && body === undefined;
   const listing = path === '' && verb === 'GET' && body === undefined && !binary;
   if (!(listing || isFile || isProgress)) throw new SessionError('Unsupported Doctor Best Practices operation.');
@@ -3395,8 +3396,9 @@ export async function doctorBestPracticesRequest(path = '', { method, body, sign
       : response.status === 503 ? 'Best Practices is temporarily unavailable. Retry explicitly.'
         : 'Best Practices request failed. Retry explicitly.', response.status);
   }
+  const fileTypes = path.endsWith('/thumbnail') ? ['image/jpeg'] : ['application/pdf', 'video/mp4', 'video/webm'];
   if (isFile && (!(data instanceof Blob) || !data.size || data.size > 100 * 1024 * 1024
-      || !['application/pdf', 'video/mp4', 'video/webm'].includes(data.type))) {
+      || !fileTypes.includes(data.type))) {
     throw new SessionError('Private Best Practices file response was invalid.');
   }
   if (!isFile && (!data || typeof data !== 'object')) throw new SessionError('Best Practices returned an invalid response.');

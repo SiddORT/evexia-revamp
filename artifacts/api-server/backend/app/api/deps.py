@@ -90,7 +90,7 @@ def _doctor_best_practice_request_allowed(method: str, path: str) -> bool:
             re.fullmatch(rf"{prefix}/{identity}/open", path)
             or re.fullmatch(rf"{prefix}/{identity}/complete", path)
         )
-        or method == "GET" and re.fullmatch(rf"{prefix}/{identity}/file", path)
+        or method == "GET" and re.fullmatch(rf"{prefix}/{identity}/(?:file|thumbnail)", path)
     )
 
 

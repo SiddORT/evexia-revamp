@@ -19,11 +19,16 @@ export const bestPracticeHistory = (id, signal) =>
 export const readBestPracticeRevisionFile = (id, revisionId, signal) =>
   bestPracticesAdminRequest(`/${id}/revisions/${revisionId}/file`, { signal, binary: true });
 
+export const readAdminBestPracticeThumbnail = (item, signal) =>
+  bestPracticesAdminRequest(`/${item.id}/thumbnail`, { signal, binary: true });
+
 export const listDoctorBestPractices = (signal) =>
   doctorBestPracticesRequest('', { signal });
 export const markBestPracticeOpened = (revisionId) =>
   doctorBestPracticesRequest(`/${revisionId}/open`, { method: 'POST' });
 export const markBestPracticeComplete = (revisionId) =>
   doctorBestPracticesRequest(`/${revisionId}/complete`, { method: 'POST' });
+export const readDoctorBestPracticeThumbnail = (item, signal) =>
+  doctorBestPracticesRequest(`/${item.revisionId}/thumbnail`, { signal, binary: true });
 export const readDoctorBestPracticeFile = (revisionId, signal) =>
   doctorBestPracticesRequest(`/${revisionId}/file`, { signal, binary: true });

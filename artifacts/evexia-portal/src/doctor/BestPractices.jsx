@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Check, Download, ExternalLink, FileText, Film, Link2, Search, X } from 'lucide-react';
-import { listDoctorBestPractices, markBestPracticeOpened, markBestPracticeComplete, readDoctorBestPracticeFile } from '../services/bestPractices.js';
+import { BookOpen, Check, Download, ExternalLink, Search, X } from 'lucide-react';
+import { listDoctorBestPractices, markBestPracticeOpened, markBestPracticeComplete, readDoctorBestPracticeFile, readDoctorBestPracticeThumbnail } from '../services/bestPractices.js';
+import { KindFilter, MaterialMedia, countLabel, filterNoun, matchesKindFilter, useThumbnails } from '../components/bestPractices/MaterialCards.jsx';
 import '../pages/admin/bestPractices.css';
 
 const LABELS = { faq: 'FAQ', video_link: 'Provider video', video_upload: 'Uploaded video', pdf: 'PDF resource' };
@@ -136,7 +137,9 @@ export default function DoctorBestPractices() {
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState('all');
   const [selected, setSelected] = useState(null);
+  const thumbnails = useThumbnails(readDoctorBestPracticeThumbnail);
   const [opening, setOpening] = useState('');
   useEffect(() => {
     const ctrl = new AbortController();
@@ -145,7 +148,8 @@ export default function DoctorBestPractices() {
       .catch((e) => { if (!ctrl.signal.aborted) setState({ status: 'error', items: [], error: e.message || 'Best Practices could not be loaded.' }); });
     return () => ctrl.abort();
   }, [attempt]);
-  const items = useMemo(() => state.items.filter((item) => `${item.title} ${item.body || ''}`.toLowerCase().includes(query.trim().toLowerCase())), [state.items, query]);
+  const items = useMemo(() => state.items.filter((item) => matchesKindFilter(item.kind, kindFilter)
+    && `${item.title} ${item.body || ''}`.toLowerCase().includes(query.trim().toLowerCase())), [state.items, query, kindFilter]);
   async function open(item) {
     if (opening) return;
     setOpening(item.revisionId);
@@ -167,12 +171,12 @@ export default function DoctorBestPractices() {
     <section className="bp-doctor-summary"><div><span className="bp-summary-mark"><BookOpen size={20} /></span><span><strong>{state.status === 'ready' ? state.items.length : '—'}</strong><small>Available materials</small></span></div><span className="bp-progress"><span style={{ width: state.items.length ? `${(completeCount / state.items.length) * 100}%` : '0%' }} /></span><small>{completeCount} of {state.items.length} completed</small></section>
     {state.error && <div className="bp-alert" role="alert">{state.error}<button type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
     <section className="bp-library bp-doctor-library">
-      <div className="bp-toolbar"><label className="bp-search"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search Best Practices" placeholder="Search materials" /></label><span className="bp-result-count">{state.items.length} items</span></div>
-      {state.status === 'loading' ? <div className="bp-skeletons"><i /><i /><i /></div> : state.status === 'error' ? <div className="bp-state">Your library could not be verified. Retry to load authorized materials.</div> : !items.length ? <div className="bp-empty"><span className="bp-empty-icon"><BookOpen size={22} /></span><strong>{state.items.length ? 'No matching material' : 'Your library is clear'}</strong><span>{state.items.length ? 'Try a different search.' : 'Published guidance assigned to you will appear here.'}</span></div> :
-        <div className="bp-doctor-list">{items.map((item) => <article key={item.revisionId} className="bp-doctor-item">
-          <span className="bp-item-icon">{item.kind === 'faq' ? <BookOpen /> : item.kind === 'pdf' ? <FileText /> : item.kind === 'video_upload' ? <Film /> : <Link2 />}</span>
-          <div className="bp-item-main"><div className="bp-item-title"><h2>{item.title}</h2><Status status={item.status} /></div><div className="bp-item-meta"><span>{LABELS[item.kind] || 'Resource'}</span>{item.updatedAt && <><i /><span>Updated {dateLabel(item.updatedAt)}</span></>}</div>{item.body && <p>{item.body.slice(0, 145)}{item.body.length > 145 ? '…' : ''}</p>}</div>
-          <button type="button" className="admin-button admin-button--secondary bp-open-button" disabled={opening === item.revisionId} onClick={() => void open(item)}>{opening === item.revisionId ? 'Opening…' : 'Open'}</button>
+      <div className="bp-toolbar"><label className="bp-search"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search Best Practices" placeholder="Search materials" /></label><KindFilter value={kindFilter} onChange={setKindFilter} />{state.status === 'ready' && <span className="bp-result-count" role="status">{countLabel(items.length)}</span>}</div>
+      {state.status === 'loading' ? <div className="bp-skeletons"><i /><i /><i /></div> : state.status === 'error' ? <div className="bp-state">Your library could not be verified. Retry to load authorized materials.</div> : !items.length ? <div className="bp-empty"><span className="bp-empty-icon"><BookOpen size={22} /></span><strong>{state.items.length ? `No matching ${filterNoun(kindFilter)}` : 'Your library is clear'}</strong><span>{state.items.length ? 'Try a different search or filter.' : 'Published guidance assigned to you will appear here.'}</span></div> :
+        <div className="bp-card-grid">{items.map((item) => <article key={item.revisionId} className="bp-card">
+          <MaterialMedia item={item} store={thumbnails} />
+          <div className="bp-card-body"><div className="bp-item-title"><h2>{item.title}</h2><Status status={item.status} /></div><div className="bp-item-meta"><span>{LABELS[item.kind] || 'Resource'}</span>{item.updatedAt && <><i /><span>Updated {dateLabel(item.updatedAt)}</span></>}</div>{item.body && <p>{item.body.slice(0, 145)}{item.body.length > 145 ? '…' : ''}</p>}</div>
+          <div className="bp-card-footer"><button type="button" className="admin-button admin-button--secondary bp-open-button" disabled={opening === item.revisionId} onClick={() => void open(item)}>{opening === item.revisionId ? 'Opening…' : 'Open'}</button></div>
         </article>)}</div>}
     </section>
     {selected && <MaterialViewer key={selected.revisionId} item={selected} onClose={() => setSelected(null)} onProgress={updateProgress} />}

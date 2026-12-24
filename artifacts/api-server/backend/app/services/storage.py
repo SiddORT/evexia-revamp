@@ -115,6 +115,10 @@ def _validate_key(key: str) -> tuple[str, str]:
     if episode:
         # Separate records/namespace: generic file grants never resolve these.
         return episode.group(3), episode.group(2)
+    preview = re.fullmatch(rf"best-practices/thumbnails/({_UUID})\.jpg", key) if isinstance(key, str) else None
+    if preview:
+        # Only the authorized Best Practices thumbnail routes resolve these.
+        return "jpg", preview.group(1)
     best_practice = _BEST_PRACTICE_KEY.fullmatch(key) if isinstance(key, str) else None
     if best_practice:
         return best_practice.group(2), best_practice.group(1)

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Archive, BookOpen, Check, ChevronDown, FileText, Film, History, Link2, Pencil, Plus, Search, Upload, X } from 'lucide-react';
+import { Activity, Archive, BookOpen, Check, FileText, History, Pencil, Plus, Search, Upload, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
-import { bestPracticeActivity, createBestPractice, updateBestPractice, archiveBestPractice, listAdminBestPractices, listBestPracticeDoctorChoices, bestPracticeHistory, readBestPracticeRevisionFile, uploadBestPracticeFile } from '../../services/bestPractices.js';
+import { bestPracticeActivity, createBestPractice, updateBestPractice, archiveBestPractice, listAdminBestPractices, listBestPracticeDoctorChoices, bestPracticeHistory, readBestPracticeRevisionFile, uploadBestPracticeFile, readAdminBestPracticeThumbnail } from '../../services/bestPractices.js';
+import { KindFilter, MaterialMedia, countLabel, filterNoun, matchesKindFilter, useThumbnails } from '../../components/bestPractices/MaterialCards.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import './bestPractices.css';
 
@@ -227,6 +228,7 @@ export default function BestPractices() {
   const [activity, setActivity] = useState(null);
   const [history, setHistory] = useState(null);
   const [pending, setPending] = useState('');
+  const thumbnails = useThumbnails(readAdminBestPracticeThumbnail);
   const load = useCallback((signal) => listAdminBestPractices(signal), []);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -235,7 +237,7 @@ export default function BestPractices() {
       .catch((e) => { if (!ctrl.signal.aborted) setState({ status: 'error', items: [], error: e.message || 'Best Practices could not be loaded.' }); });
     return () => ctrl.abort();
   }, [attempt, load]);
-  const filtered = useMemo(() => state.items.filter((item) => (kindFilter === 'all' || item.kind === kindFilter)
+  const filtered = useMemo(() => state.items.filter((item) => matchesKindFilter(item.kind, kindFilter)
     && `${item.title} ${item.body || ''}`.toLowerCase().includes(query.toLowerCase().trim())), [state.items, query, kindFilter]);
   async function archive(item) {
     if (!await confirm(`Archive “${item.title}”? Doctors will no longer see this material.`, { actionLabel: 'Archive' })) return;
@@ -250,12 +252,12 @@ export default function BestPractices() {
        <section className="bp-overview" aria-label="Library summary"><div><BookOpen size={18} /><span><strong>{state.items.length}</strong><small>Total materials</small></span></div><div><Activity size={18} /><span><strong>{state.items.filter((x) => x.state === 'published').length}</strong><small>Published</small></span></div></section>
       {state.error && <div className="bp-alert" role="alert">{state.error}<button type="button" onClick={() => setAttempt((n) => n + 1)}>Reload</button></div>}
       <section className="bp-library">
-        <div className="bp-toolbar"><label className="bp-search"><Search size={16} /><input aria-label="Search materials" placeholder="Search title or content" value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="bp-filter"><span>Type</span><select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}><option value="all">All types</option>{KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select><ChevronDown size={14} /></label><button className="admin-button admin-button--secondary bp-refresh" onClick={() => setAttempt((n) => n + 1)}>Refresh</button></div>
-        {state.status === 'loading' ? <Skeletons /> : state.status === 'error' ? <div className="bp-state">Library unavailable. Use Reload to try again.</div> : filtered.length === 0 ? <div className="bp-empty"><span className="bp-empty-icon"><BookOpen size={22} /></span><strong>{state.items.length ? 'No matching material' : 'No materials yet'}</strong><span>{state.items.length ? 'Adjust the search or type filter.' : 'Add a clinical FAQ, trusted video or document to begin.'}</span>{!state.items.length && <button className="admin-button admin-button--secondary" onClick={() => setEditor({ mode: 'new' })}>Add material</button>}</div> :
-          <div className="bp-item-list">{filtered.map((item) => <article key={item.id} className="bp-item">
-            <div className="bp-item-icon">{item.kind === 'faq' ? <BookOpen /> : item.kind === 'pdf' ? <FileText /> : item.kind === 'video_upload' ? <Film /> : <Link2 />}</div>
-            <div className="bp-item-main"><div className="bp-item-title"><h2>{item.title}</h2><span className={`bp-state-tag bp-state-tag--${item.state}`}>{item.state}</span></div><div className="bp-item-meta"><span>{kindName(item.kind)}</span><i /> <span>{item.audienceAll ? 'All eligible Doctors' : `${item.doctorIds?.length || 0} selected Doctors`}</span><i /> <span>Updated {dateLabel(item.updatedAt)}</span></div>{item.body && <p>{item.body.slice(0, 150)}{item.body.length > 150 ? '…' : ''}</p>}</div>
-            <div className="bp-item-actions">{item.state !== 'archived' && <button className="bp-action" type="button" onClick={() => setEditor({ mode: 'edit', item })} aria-label={`Edit ${item.title}`}><Pencil size={16} /><span>Edit</span></button>}<button className="bp-action" type="button" onClick={() => setHistory(item)} aria-label={`View history for ${item.title}`}><History size={16} /><span>History</span></button>{item.state === 'published' && <button className="bp-action" type="button" onClick={() => setActivity(item)} aria-label={`View activity for ${item.title}`}><Activity size={16} /><span>Activity</span></button>}{item.state !== 'archived' && <button disabled={pending === item.id} className="bp-action bp-action--danger" type="button" onClick={() => void archive(item)} aria-label={`Archive ${item.title}`}><Archive size={16} /><span>{pending === item.id ? 'Archiving' : 'Archive'}</span></button>}</div>
+        <div className="bp-toolbar"><label className="bp-search"><Search size={16} /><input aria-label="Search materials" placeholder="Search title or content" value={query} onChange={(e) => setQuery(e.target.value)} /></label><KindFilter value={kindFilter} onChange={setKindFilter} />{state.status === 'ready' && <span className="bp-result-count" role="status">{countLabel(filtered.length)}</span>}<button className="admin-button admin-button--secondary bp-refresh" onClick={() => setAttempt((n) => n + 1)}>Refresh</button></div>
+        {state.status === 'loading' ? <Skeletons /> : state.status === 'error' ? <div className="bp-state">Library unavailable. Use Reload to try again.</div> : filtered.length === 0 ? <div className="bp-empty"><span className="bp-empty-icon"><BookOpen size={22} /></span><strong>{state.items.length ? `No matching ${filterNoun(kindFilter)}` : 'No materials yet'}</strong><span>{state.items.length ? 'Adjust the search or type filter.' : 'Add a clinical FAQ, trusted video or document to begin.'}</span>{!state.items.length && <button className="admin-button admin-button--secondary" onClick={() => setEditor({ mode: 'new' })}>Add material</button>}</div> :
+          <div className="bp-card-grid">{filtered.map((item) => <article key={item.id} className="bp-card">
+            <MaterialMedia item={item} store={thumbnails} />
+            <div className="bp-card-body"><div className="bp-item-title"><h2>{item.title}</h2><span className={`bp-state-tag bp-state-tag--${item.state}`}>{item.state}</span></div><div className="bp-item-meta"><span>{kindName(item.kind)}</span><i /> <span>{item.audienceAll ? 'All eligible Doctors' : `${item.doctorIds?.length || 0} selected Doctors`}</span><i /> <span>Updated {dateLabel(item.updatedAt)}</span></div>{item.body && <p>{item.body.slice(0, 150)}{item.body.length > 150 ? '…' : ''}</p>}</div>
+            <div className="bp-card-footer bp-item-actions">{item.state !== 'archived' && <button className="bp-action" type="button" onClick={() => setEditor({ mode: 'edit', item })} aria-label={`Edit ${item.title}`}><Pencil size={16} /><span>Edit</span></button>}<button className="bp-action" type="button" onClick={() => setHistory(item)} aria-label={`View history for ${item.title}`}><History size={16} /><span>History</span></button>{item.state === 'published' && <button className="bp-action" type="button" onClick={() => setActivity(item)} aria-label={`View activity for ${item.title}`}><Activity size={16} /><span>Activity</span></button>}{item.state !== 'archived' && <button disabled={pending === item.id} className="bp-action bp-action--danger" type="button" onClick={() => void archive(item)} aria-label={`Archive ${item.title}`}><Archive size={16} /><span>{pending === item.id ? 'Archiving' : 'Archive'}</span></button>}</div>
           </article>)}</div>}
       </section>
       {editor && <ItemEditor key={editor.item?.id || 'new'} item={editor.item} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setAttempt((n) => n + 1); }} />}
