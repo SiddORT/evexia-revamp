@@ -50,3 +50,6 @@ an inspector that could consume the entire document area.
 **How to apply:** Assert both no outer overflow and a positive usable document
 area with visible navigation. Overflow absence alone can conceal a collapsed
 preview. Keep authenticated-runtime claims separate from synthetic shell checks.
+
+A synthetic signed-in fixture must also answer the public portal-hostname lookup;
+otherwise every route stops at "Portal could not be determined".

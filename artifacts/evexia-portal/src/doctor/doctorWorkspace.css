@@ -951,3 +951,57 @@
     box-shadow: none !important;
   }
 }
+
+/* ==========================================================================
+   Full-width Doctor workspace. Every rule is scoped to .drw so the shared
+   MR, Admin, scheduling, Patient 360 and Best Practices styles stay as they
+   are; screen only so printed output does not change.
+   ========================================================================== */
+@media screen {
+  .drw { --drw-gutter: clamp(12px, 2.4vw, 32px); }
+  .drw .mrw-top__bar { max-width: none; padding-inline: var(--drw-gutter); }
+  .drw .mrw-main { max-width: none; grid-template-columns: minmax(0, 1fr); padding-inline: var(--drw-gutter); }
+  /* Keeps the flexible notes column readable; the table scrolls in its own box. */
+  .drw .fup-table { min-width: 1100px; }
+}
+
+@media screen and (max-width: 600px) {
+  /* Stacked headings: the shared 360px width basis would otherwise become a height. */
+  .drw .spot-head > div:first-child { flex: 0 0 auto; }
+  .drw .drw-patients-page .admin-page-head { align-items: flex-start; }
+}
+
+@media screen and (max-width: 700px) {
+  .drw .drw-table td.drw-col-sr { width: auto; }
+}
+
+@media screen and (min-width: 1280px) {
+  /* Dashboard: panels wrap without leaving holes when a section is unavailable */
+  .drw .dsh-grid { display: flex; flex-wrap: wrap; }
+  .drw .dsh-grid > .dsh-panel { flex: 1 1 calc(33.333% - 10px); }
+  .drw .dsh-grid > .dsh-panel--trend { flex: 2 1 calc(66.666% - 14px); }
+  .drw .dsh-grid > .dsh-panel--wide:not(.dsh-panel--trend) { flex-basis: 100%; }
+  .drw .dsh-patient-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); column-gap: 32px; }
+
+  .drw .drw-table .drw-col-code,
+  .drw .drw-table .drw-col-gender { width: 15%; }
+  .drw .drw-table .drw-col-status { width: 13%; }
+
+  /* Testimonial entry: four columns, with photo slots kept at a sensible size */
+  .drw .spot-form .spot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .drw .spot-form .spot-grid > .spot-span-2 { grid-column: span 2; }
+  .drw .spot-form .spot-grid > .spot-field:has(> #spot-text) { grid-column: 1 / span 2; }
+  .drw .spot-form .spot-grid > :is(.spt-form, .spot-help, .spot-slots) { grid-column: 1 / -1; }
+  .drw .spot-form .spot-grid > .spot-slots { max-width: 760px; }
+
+  .drw .p360-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .drw .p360-chart svg { max-height: 300px; }
+
+  .drw .dst-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drw .dst-profile { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media screen and (min-width: 1500px) {
+  .drw .dsh-metrics[data-count="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .drw .dsh-metrics[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
