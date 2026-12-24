@@ -1,0 +1,7 @@
+.demand-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; border-bottom: 1px solid var(--admin-border); }
+.demand-tab { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--admin-text-soft); padding: 12px 13px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.demand-tab[aria-selected="true"] { color: var(--admin-accent); border-bottom-color: var(--admin-accent); }
+.demand-tab:hover { color: var(--admin-text); }
+.demand-tab:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.report-page.demand .report-table .admin-table :is([data-col="name"], [data-col="category"], [data-col="zone"], [data-col="hq"], [data-col="area"]) { min-width: 110px; }
+.report-page.demand .report-table .admin-table :is(th, td).demand-count { white-space: nowrap; text-align: right; }

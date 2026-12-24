@@ -1,6 +1,6 @@
 // The one list of Admin reports, shared by the Reports page and the sidebar search.
 import {
-  AlarmClock, ArrowLeftRight, BadgePercent, BellRing, BookOpen, BookUser, Boxes, CalendarClock, ClipboardList,
+  AlarmClock, ArrowLeftRight, BadgePercent, BellRing, BookOpen, BookUser, Boxes, CalendarClock, CalendarDays, ClipboardList,
   FlaskConical, LayoutDashboard, PackageCheck, ReceiptText, Repeat, ShoppingCart, Stethoscope, Target,
   Trash2, TrendingDown, TrendingUp, Truck, UsersRound, Warehouse,
 } from 'lucide-react';
@@ -25,6 +25,7 @@ export const REPORT_CATEGORIES = [
   { id: 'sales-orders', label: 'Sales & Orders', reports: [
     report('order-details', 'Order Details', ClipboardList),
     report('kit-report', 'KIT Report', Boxes),
+    report('allergen-demand', 'Monthly Allergen Demand Report', CalendarDays, 'immunotherapy category territory'),
     report('mr-discount-report', 'MR Discount Report', BadgePercent),
     report('profit-loss', 'Profit & Loss Report', TrendingUp, 'profit and loss'),
     report('gst', 'GST Report', ReceiptText, 'sales purchase tax'),
