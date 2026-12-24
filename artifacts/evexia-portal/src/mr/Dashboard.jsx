@@ -17,6 +17,8 @@ import ReportingMRs from './ReportingMRs.jsx';
 import { useReportingAvailability } from './useReportingMRs.js';
 import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import './dashboard.css';
+import useDashboardEntrance from '../components/dashboard/useDashboardEntrance.js';
+import '../components/dashboard/surface.css';
 
 const PERIODS = [['all', 'Full year'], ['Q1', 'Q1'], ['Q2', 'Q2'], ['Q3', 'Q3'], ['Q4', 'Q4']];
 const STATUSES = [['Pending', Clock3, 'status'], ['In process', Loader, 'status'], ['Shipped', Truck, 'status'], ['Delivered', PackageCheck, 'status'], ['Rejected', CircleSlash, 'alert'], ['Returned', Undo2, 'alert']];
@@ -106,6 +108,8 @@ export default function Dashboard() {
   }, [tabGone]);
   const current = tabGone ? 'overview' : tab;
   const data = report.data;
+  // Each tab draws in once, on its first view with content.
+  const entering = useDashboardEntrance(current === 'payments' || current === 'reports' || Boolean(data), current);
   const id = mrDisplayIdentity(user);
   const selectedYear = year ?? data?.startYear ?? years.data?.currentYear;
   const choices = [...new Set([...(years.data?.items || []), selectedYear].filter((y) => y != null))].sort((a, b) => b - a);
@@ -123,10 +127,10 @@ export default function Dashboard() {
     e.preventDefault();
     select(TABS[(next + TABS.length) % TABS.length][0], true);
   };
-  const panel = (v) => ({ role: 'tabpanel', tabIndex: 0, id: `mrd-panel-${v}`, 'aria-labelledby': `mrd-tab-${v}`, hidden: current !== v, className: 'mrd-view', 'data-testid': `panel-tab-${v}` });
+  const panel = (v) => ({ role: 'tabpanel', tabIndex: 0, id: `mrd-panel-${v}`, 'aria-labelledby': `mrd-tab-${v}`, hidden: current !== v, className: `mrd-view${current === v && entering ? ' dbx-enter' : ''}`, 'data-testid': `panel-tab-${v}` });
 
-  return <div className="mrd">
-    <header className="mrd-head" aria-labelledby="mrw-greet">
+  return <div className="mrd dbx">
+    <header className={`mrd-head${current === 'overview' && entering ? ' dbx-enter' : ''}`} aria-labelledby="mrw-greet">
       <div className="mrd-head__id">
         <h1 id="mrw-greet" tabIndex={-1} data-testid="heading-mr-page">Hi, {user?.display_name?.trim() || 'there'}</h1>
         <p className="mrd-head__who" data-testid="text-mr-identity"><strong>{id.name}</strong><span>{id.account}</span></p>

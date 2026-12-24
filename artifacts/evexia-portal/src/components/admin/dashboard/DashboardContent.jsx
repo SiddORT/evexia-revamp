@@ -10,6 +10,8 @@ import useAdminDashboard from './useAdminDashboard.js';
 import { formatCount, formatINR, KINDS, STATUSES, TYPE_LABELS } from '../../../services/serverAdminDashboard.js';
 import { outstandingLocation } from '../../../services/adminOutstandingReport.js';
 import './dashboard.css';
+import useDashboardEntrance from '../../dashboard/useDashboardEntrance.js';
+import '../../dashboard/surface.css';
 
 const STATUS_ICONS = { Pending: CheckCircle2, 'In process': Loader, Shipped: Truck, Delivered: PackageCheck, Rejected: CircleSlash, Returned: Undo2 };
 const TYPE_OPTIONS = KINDS.map((k) => ({ value: k, label: TYPE_LABELS[k] }));
@@ -29,6 +31,7 @@ export default function DashboardContent({ inputs }) {
   const report = useAdminDashboard(inputs);
   const { data, draft, setDraft, applied, busy, error } = report;
   const [open, setOpen] = useState(false);
+  const entering = useDashboardEntrance(Boolean(data));
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
   const scope = data?.filters;
@@ -39,7 +42,7 @@ export default function DashboardContent({ inputs }) {
     scope.zoneId ? `Current Zone ${scope.zoneId}` : 'All Zones',
     scope.kind ? TYPE_LABELS[scope.kind] : 'All order types', scope.status || 'All statuses'] : [];
   const byType = data?.byType.map((row) => ({ ...row, type: TYPE_LABELS[row.kind] })) || [];
-  return <div className="dash" aria-busy={busy}>
+  return <div className={`dash dbx${entering ? ' dbx-enter' : ''}`} aria-busy={busy}>
     <div className="admin-page-head dash-head">
       <div><p className="admin-page-head__eyebrow">Super Admin overview</p><h1>Dashboard</h1>
         <p className="admin-page-head__description">Saved orders, configured sales and dashboard Due from one authorized snapshot.</p></div>

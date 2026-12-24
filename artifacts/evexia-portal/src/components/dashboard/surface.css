@@ -1,0 +1,162 @@
+/* Shared surface language for the Admin, MR and Doctor dashboards only.
+   Everything is scoped to .dbx so reused classes on other screens are untouched. */
+.dbx {
+  --dbx-radius: 12px;
+  --dbx-shadow-1: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .06);
+  --dbx-shadow-2: 0 2px 4px rgba(15, 23, 42, .06), 0 12px 28px rgba(15, 23, 42, .12);
+}
+.admin-shell[data-admin-appearance="dark"] .dbx {
+  --dbx-shadow-1: 0 1px 2px rgba(0, 0, 0, .32), 0 6px 18px rgba(0, 0, 0, .28);
+  --dbx-shadow-2: 0 2px 4px rgba(0, 0, 0, .36), 0 14px 32px rgba(0, 0, 0, .44);
+}
+
+/* Page background. Doctor keeps its own workspace aura. */
+.admin-content:has(.dash.dbx),
+.mrw.admin-shell:has(.mrd.dbx) {
+  background:
+    radial-gradient(900px 460px at 0% 0%, color-mix(in srgb, var(--admin-primary) 9%, transparent), transparent 70%),
+    radial-gradient(800px 440px at 100% 4%, color-mix(in srgb, var(--admin-secondary) 9%, transparent), transparent 70%),
+    color-mix(in srgb, var(--admin-secondary) 2%, var(--admin-canvas));
+}
+.admin-content:has(.dash.dbx) { min-height: calc(100dvh - 64px); }
+
+/* Elevation */
+.admin-shell .dash.dbx :is(.admin-panel, .dash-card),
+.mrd.dbx :is(.mrw-card, .mrd-card, .mrd-ach, .mrd-head) {
+  border-radius: var(--dbx-radius);
+  box-shadow: var(--dbx-shadow-1);
+}
+.mrd.dbx .mrd-head .mrd-filter-panel { box-shadow: none; }
+
+/* Headline figures first, then status counts, then directory figures */
+.dbx :is(.dash-card--business, .mrd-card--financial) {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--admin-primary) 8%, var(--admin-surface)), var(--admin-surface) 62%);
+}
+/* Money values get the full card width so figures do not break mid-number. */
+.dbx .dash-card--business { flex-wrap: wrap; align-content: flex-start; padding-block: 15px; row-gap: 10px; }
+.dbx .dash-card--business .dash-card__body { order: 1; flex: 0 0 100%; }
+.dbx .dash-card--business .dash-card__body strong { font-size: clamp(21px, 1.9vw, 27px); font-weight: 800; }
+.dbx .dash-card--business > .admin-info { margin-left: auto; }
+.dbx .mrd-card--financial > .admin-info { position: absolute; top: 12px; right: 12px; }
+.dbx .mrd-card--financial { flex-direction: column; gap: 10px; padding-right: 16px; }
+.dbx .mrd-card--financial .mrd-card__body { flex: 0 1 auto; width: 100%; }
+.dbx .dash-card--order .dash-card__body strong { font-size: 21px; }
+.dbx .dash-card--directory .dash-card__body strong { font-size: 18px; }
+.dbx .mrd-card--financial .mrd-card__body strong { font-size: clamp(22px, 2vw, 27px); font-weight: 800; letter-spacing: -.025em; }
+.dbx .mrd-card--directory .mrd-card__body strong { font-size: 20px; }
+
+/* Icon chips */
+.dbx :is(.dash-card__icon, .mrd-card__icon, .dsh-metric__icon) { width: 36px; height: 36px; border-radius: 10px; }
+.dbx :is(.dash-card__icon, .mrd-card__icon) { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
+
+/* Section headings */
+.dbx :is(.dash-group__title, .mrd-group__title, .dash-panel__head h2, .mrw-card h2, .dsh-panel__head h2, .dsh-details h2) {
+  position: relative;
+  padding-left: 11px;
+}
+.dbx :is(.dash-group__title, .mrd-group__title, .dash-panel__head h2, .mrw-card h2, .dsh-panel__head h2, .dsh-details h2)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: .2em;
+  width: 3px;
+  height: 1.05em;
+  border-radius: 3px;
+  background: var(--admin-accent);
+}
+.dbx :is(.dsh-panel__head h2, .dsh-details h2)::before { background: var(--drw-sky, var(--admin-primary)); }
+.dbx .dash-group__title { color: var(--admin-text); font-size: 13px; letter-spacing: 0; text-transform: none; }
+.dbx .dash-group__title small { color: var(--admin-text-soft); font-size: 11px; }
+
+/* Doctor: stay within the workspace glass style */
+.dsh.dbx .dsh-metric {
+  background: linear-gradient(160deg, var(--drw-sky-hover-bg), transparent 62%), var(--drw-glass-card);
+}
+.dsh.dbx .dsh-details { box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-lg); }
+
+/* Loading placeholders and empty states */
+.dash.dbx:not(:has(.dash-groups)) > .dash-scope[role="status"] {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--dbx-radius);
+  background: var(--admin-surface);
+  box-shadow: var(--dbx-shadow-1);
+  text-align: center;
+}
+.mrd.dbx :is(.mrd-skel__card, .mrd-skel__wide) {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--dbx-radius);
+  background: var(--admin-surface);
+  box-shadow: var(--dbx-shadow-1);
+}
+.mrd.dbx .mrd-skel__card { height: 92px; }
+.mrd.dbx .mrd-skel__wide { height: 180px; }
+.dsh.dbx .dsh-skeleton span,
+.dsh.dbx .dsh-skeleton__hero { box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-md); }
+
+/* Hover lift, interactive cards only */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .admin-shell .dbx .dash-card:is(.dash-card--order, :has(.admin-info__button)),
+  .dbx .mrd-card:is(.mrd-card--financial, :has(.mrd-card__info)),
+  .dsh.dbx .dsh-response-summary button {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .admin-shell .dbx .dash-card:is(.dash-card--order, :has(.admin-info__button)):hover,
+  .dbx .mrd-card:is(.mrd-card--financial, :has(.mrd-card__info)):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--dbx-shadow-2);
+  }
+  .dsh.dbx .dsh-response-summary button:hover { transform: translateY(-2px); box-shadow: var(--drw-shadow-hover); }
+}
+
+/* Entrance. Fill is "backwards" so no transform remains afterwards, which
+   would otherwise displace fixed popups and menus. */
+.drw .mrw-main > .dsh.dbx { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dbx-enter :is(.dash-head, .dash-filters, .mrd-head, .mrd-rsum, .mrd-scope, .admin-page-head, .dsh-custom-range, .dsh-period-bar) {
+    --dbx-base: 0ms;
+  }
+  .dbx-enter :is([aria-labelledby="dash-money"] .dash-card, .mrd-grid--financial > *, .dsh-metric) { --dbx-base: 40ms; }
+  .dbx-enter :is(.dash-group__title, [aria-labelledby="dash-directory"] .dash-card, .dash-grid--status > *,
+    .mrd-group__title, .mrd-grid--live > *, .mrd-grid--status > *) { --dbx-base: 100ms; }
+  .dbx-enter :is(.dash-panel, .dash > .admin-empty, .mrd-split > *, .mrd-ach, .mrd-charts > *, .mrd-pay, .mrd-restrictions, .mrd-panel,
+    .dsh-panel, .dsh-partial-notice, .dsh-unavailable, .dsh-content > .dsh-footnote) { --dbx-base: 180ms; }
+  .dbx-enter :is(.dash-head, .dash-filters, .dash-card, .dash-group__title, .dash-panel, .dash > .admin-empty,
+    .mrd-head, .mrd-rsum, .mrd-scope, .mrd-group__title, .mrd-card, .mrd-split > *, .mrd-ach, .mrd-charts > *, .mrd-pay, .mrd-restrictions, .mrd-panel,
+    .admin-page-head, .dsh-custom-range, .dsh-period-bar, .dsh-metric, .dsh-panel, .dsh-partial-notice, .dsh-unavailable, .dsh-content > .dsh-footnote) {
+    animation: dbx-rise 300ms cubic-bezier(.2, .7, .3, 1) backwards;
+    animation-delay: calc(var(--dbx-base, 0ms) + var(--dbx-step, 0ms));
+  }
+  .dbx-enter :is(.dash-card, .mrd-card, .mrd-ach, .dsh-metric, .dsh-panel, .dash-panel):nth-child(2) { --dbx-step: 25ms; }
+  .dbx-enter :is(.dash-card, .mrd-card, .mrd-ach, .dsh-metric, .dsh-panel, .dash-panel):nth-child(3) { --dbx-step: 50ms; }
+  .dbx-enter :is(.dash-card, .mrd-card, .mrd-ach, .dsh-metric, .dsh-panel):nth-child(4) { --dbx-step: 75ms; }
+  .dbx-enter :is(.dash-card, .mrd-card, .mrd-ach, .dsh-metric, .dsh-panel):nth-child(5) { --dbx-step: 100ms; }
+  .dbx-enter :is(.dash-card, .mrd-card, .mrd-ach, .dsh-metric, .dsh-panel):nth-child(n+6) { --dbx-step: 125ms; }
+
+  .mrd-head.dbx-enter { animation: dbx-rise 300ms cubic-bezier(.2, .7, .3, 1) backwards; }
+
+  /* Charts and progress bars draw in */
+  .dbx-enter :is(.dash-donut__svg circle[stroke-dasharray], .mrd-donut__seg, .dsh-donut__segment) {
+    animation: dbx-arc 600ms ease-out 200ms backwards;
+  }
+  .dbx-enter :is(.dash-trend__svg, .dsh-line-svg) { animation: dbx-wipe 600ms ease-out 200ms backwards; }
+  .dbx-enter .dsh-line-points { animation: dbx-fade 200ms ease-out 600ms backwards; }
+  .dbx-enter :is(.mrd-meter i, .mrd-fill, .dsh-bar-row__track i) {
+    transform-origin: left;
+    animation: dbx-grow-x 600ms ease-out 200ms backwards;
+  }
+  .dbx-enter :is(.mrd-bar, .dsh-trend__plot i) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: dbx-grow-y 600ms ease-out 200ms backwards;
+  }
+}
+@keyframes dbx-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes dbx-fade { from { opacity: 0; } }
+@keyframes dbx-arc { from { stroke-dasharray: 0 1000; } }
+@keyframes dbx-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes dbx-grow-x { from { transform: scaleX(0); } }
+@keyframes dbx-grow-y { from { transform: scaleY(0); } }

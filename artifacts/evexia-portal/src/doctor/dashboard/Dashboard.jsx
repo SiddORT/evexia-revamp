@@ -3,6 +3,8 @@ import { Link } from 'wouter';
 import { Activity, CalendarDays, ClipboardList, Package, RotateCcw, Stethoscope, Users } from 'lucide-react';
 import { getDoctorDashboard, getDoctorDashboardDetails } from '../myday/dashboardApi.js';
 import './dashboard.css';
+import useDashboardEntrance from '../../components/dashboard/useDashboardEntrance.js';
+import '../../components/dashboard/surface.css';
 
 const PERIODS = [
   ['30d', '30 days'],
@@ -416,6 +418,7 @@ export default function Dashboard({ authorized = true }) {
   useEffect(() => { setSelected(null); }, [applied.period, applied.start, applied.end]);
 
   const data = state.data;
+  const entering = useDashboardEntrance(Boolean(data));
   const coverage = data?.coverage || {};
   const summary = data?.summary || {};
   const periodLabel = data?.period?.label || PERIODS.find(([key]) => key === applied.period)?.[1];
@@ -482,7 +485,7 @@ export default function Dashboard({ authorized = true }) {
   const unavailableSections = COVERAGE_LABELS.filter(([key]) => coverage[key]?.available === false).map(([, label]) => label);
   const registrationTotal = number(summary.registrations?.current);
 
-  return <div className="dsh" data-testid="page-doctor-dashboard">
+  return <div className={`dsh dbx${entering ? ' dbx-enter' : ''}`} data-testid="page-doctor-dashboard">
     <div className="admin-page-head dsh-head">
       <div className="dsh-head__title">
         <p className="dsh-eyebrow">Practice overview</p>
