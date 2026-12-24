@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import { enterModal, isTopModal } from '../modalLayers.js';
 
-export default function Dialog({ title, eyebrow, description, titleInfo, onClose, children, footer, className = '', dismissDisabled = false, returnFocusRef }) {
+export default function Dialog({ title, eyebrow, description, titleInfo, onClose, children, footer, className = '', dismissDisabled = false, returnFocusRef, closeTitle }) {
   const id = useId();
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
@@ -69,7 +69,7 @@ export default function Dialog({ title, eyebrow, description, titleInfo, onClose
           <div>{eyebrow && <p className="admin-dialog__eyebrow">{eyebrow}</p>}
             {titleInfo ? <InfoDisclosure id={`${id}-help`} title={title} text={titleInfo} testId="button-zone-info"><h2 id={`${id}-title`}>{title}</h2></InfoDisclosure> : <h2 id={`${id}-title`}>{title}</h2>}
           </div>
-          <button type="button" ref={closeRef} className="admin-icon-button" aria-label="Close dialog" onClick={() => onCloseRef.current()} disabled={dismissDisabled} data-testid="button-close-dialog"><X size={18} aria-hidden="true" /></button>
+          <button type="button" ref={closeRef} className="admin-icon-button" aria-label="Close dialog" title={closeTitle} onClick={() => onCloseRef.current()} disabled={dismissDisabled} data-testid="button-close-dialog"><X size={18} aria-hidden="true" /></button>
         </div>
         {description && <p className="admin-dialog__description" id={`${id}-description`}>{description}</p>}
         {children}

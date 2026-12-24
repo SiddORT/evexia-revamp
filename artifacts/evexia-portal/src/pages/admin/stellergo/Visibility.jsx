@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { LoaderCircle, Save, X } from 'lucide-react';
 import Dialog from '../../../components/admin/Dialog.jsx';
 import { listZoneChoices, setTemplateVisibility } from '../../../services/stellergoTemplates.js';
 import ZoneSelect from './ZoneSelect.jsx';
@@ -26,14 +26,58 @@ export function VisibilityFields({ id, value, onChange, disabled, invalid }) {
       {value.mode === 'zones' && <>
         <ZoneSelect id={`${id}-zones`} label="Zones" multiple placeholder="Choose zones" loadChoices={listZoneChoices} disabled={disabled}
           invalid={invalid && !value.zones.length} selected={value.zones} onSelect={(zones) => onChange({ ...value, zones: zones.slice(0, 100) })} />
-        {!!value.zones.length && <ul className="stg-zone-chips">
-          {value.zones.map((z) => <li key={z.id} className={`stg-chip${z.eligible === false ? ' stg-chip--warn' : ''}`}>
-            <span>{z.name}{z.eligible === false ? ' (retired)' : ''}</span>
-            <button type="button" className="stg-zone-remove" aria-label={`Remove zone ${z.name}`}
-              onClick={() => onChange({ ...value, zones: value.zones.filter((x) => x.id !== z.id) })}><X size={12} aria-hidden="true" /></button>
-          </li>)}
-        </ul>}
+        <ZoneChips value={value} onChange={onChange} />
       </>}
+    </fieldset>
+  );
+}
+
+function ZoneChips({ value, onChange, tooltips }) {
+  if (!value.zones.length) return null;
+  return (
+    <ul className="stg-zone-chips">
+      {value.zones.map((z) => <li key={z.id} className={`stg-chip${z.eligible === false ? ' stg-chip--warn' : ''}`}>
+        <span>{z.name}{z.eligible === false ? ' (retired)' : ''}</span>
+        <button type="button" className="stg-zone-remove" aria-label={`Remove zone ${z.name}`} title={tooltips ? `Remove zone ${z.name}` : undefined}
+          onClick={() => onChange({ ...value, zones: value.zones.filter((x) => x.id !== z.id) })}><X size={12} aria-hidden="true" /></button>
+      </li>)}
+    </ul>
+  );
+}
+
+const MODE_HELP = {
+  all: 'Doctors and MRs can see it for every appointment, in any zone.',
+  zones: 'Doctors and MRs see it only when the appointment’s Doctor is in a chosen zone.',
+  hidden: 'Not offered to Doctors or MRs. Saved results that already use it keep it.',
+};
+const HINT_ID = 'template-visibility-hint';
+
+// Dialog-only layout; the new-template form keeps the compact VisibilityFields.
+function VisibilityOptions({ id, value, onChange, disabled }) {
+  const count = value.zones.length;
+  return (
+    <fieldset className="stg-visibility stg-vis-options" disabled={disabled}>
+      <legend className="sr-only">Visible to Doctors and MRs in</legend>
+      {MODES.map(([mode, label]) => (
+        <div key={mode} className="stg-vis-option" data-selected={value.mode === mode || undefined}>
+          <label>
+            <input type="radio" name={`${id}-mode`} value={mode} checked={value.mode === mode} aria-labelledby={`${id}-${mode}-label`} aria-describedby={`${id}-${mode}-help`}
+              onChange={() => onChange({ ...value, mode })} data-testid={`radio-${id}-${mode}`} />
+            <span>
+              <strong id={`${id}-${mode}-label`}>{label}</strong>
+              <span id={`${id}-${mode}-help`} className="stg-vis-option__help">{MODE_HELP[mode]}</span>
+            </span>
+          </label>
+          {mode === 'zones' && value.mode === 'zones' && <div className="stg-vis-option__zones">
+            <ZoneSelect id={`${id}-zones`} label="Zones" multiple placeholder="Choose zones" loadChoices={listZoneChoices} disabled={disabled}
+              selected={value.zones} onSelect={(zones) => onChange({ ...value, zones: zones.slice(0, 100) })} />
+            {count
+              ? <span className="stg-vis-option__count">{count} {count === 1 ? 'zone' : 'zones'} chosen</span>
+              : <span className="stg-vis-option__count" id={HINT_ID}>Choose at least one zone to save.</span>}
+            <ZoneChips value={value} onChange={onChange} tooltips />
+          </div>}
+        </div>
+      ))}
     </fieldset>
   );
 }
@@ -54,12 +98,17 @@ export function VisibilityDialog({ template, onSaved, onClose }) {
     }
   }
   return (
-    <Dialog title="Template visibility" eyebrow={template.name} onClose={onClose} dismissDisabled={state.saving} footer={<>
-      <button type="button" className="admin-button admin-button--secondary" disabled={state.saving} onClick={onClose}>Cancel</button>
-      <button type="button" className="admin-button" disabled={state.saving || !visibilityComplete(value)} onClick={save} data-testid="button-save-visibility">{state.saving ? 'Saving…' : 'Save visibility'}</button>
+    <Dialog title="Template visibility" eyebrow={template.name} className="admin-dialog--scroll stg-visibility-dialog" closeTitle="Close" onClose={onClose} dismissDisabled={state.saving} footer={<>
+      <button type="button" className="admin-button admin-button--secondary stg-icon-btn" aria-label="Cancel" title="Cancel" disabled={state.saving} onClick={onClose}><X size={18} aria-hidden="true" /></button>
+      <button type="button" className="admin-button stg-icon-btn" aria-label={state.saving ? 'Saving…' : 'Save visibility'} title={state.saving ? 'Saving…' : 'Save visibility'} aria-busy={state.saving || undefined}
+        aria-describedby={value.mode === 'zones' && !value.zones.length ? HINT_ID : undefined} disabled={state.saving || !visibilityComplete(value)} onClick={save} data-testid="button-save-visibility">
+        {state.saving ? <LoaderCircle size={18} className="stg-spin" aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
+      </button>
     </>}>
-      <VisibilityFields id="template-visibility" value={value} onChange={setValue} disabled={state.saving} />
-      {state.error && <div className="admin-feedback admin-feedback--error" role="alert">{state.error}</div>}
+      <div className="admin-dialog__body">
+        <VisibilityOptions id="template-visibility" value={value} onChange={setValue} disabled={state.saving} />
+        {state.error && <div className="admin-feedback admin-feedback--error" role="alert">{state.error}</div>}
+      </div>
     </Dialog>
   );
 }
