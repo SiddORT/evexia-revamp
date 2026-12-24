@@ -61,6 +61,7 @@ const destinations = [
     ...INVENTORY_REPORTS.map(([slug, label]) => [`reports/inventory/${slug}`, label, 'Reports']),
     ['reports/outstanding-payments', 'Outstanding Payments', 'Reports'],
     ['reports/gst', 'GST Report', 'Reports'],
+    ['reports/kit-report', 'KIT Report', 'Reports'],
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
     ['reports/upcoming-dosage', 'Upcoming Dosage Notifications', 'Reports'],

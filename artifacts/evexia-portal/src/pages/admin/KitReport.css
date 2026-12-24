@@ -1,0 +1,8 @@
+.report-page.kit .report-table .admin-table :is([data-col="order"], [data-col="kit"], [data-col="mr"], [data-col="doctor"]) { min-width: 108px; }
+.report-page.kit .report-table .admin-table [data-col="payments"] { min-width: 170px; }
+.kit-facts { display: grid; gap: 2px; margin: 0; }
+.kit-facts div { display: flex; flex-wrap: wrap; column-gap: 4px; }
+.kit-facts dt { color: var(--admin-text-soft); }
+.kit-facts dt::after { content: ":"; }
+.kit-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.kit-payment { border-top: 1px solid var(--admin-border); padding-top: 4px; margin-top: 2px; }
