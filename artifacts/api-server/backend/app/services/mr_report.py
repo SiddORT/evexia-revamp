@@ -20,7 +20,7 @@ from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard_financials import EVIDENCE_ERRORS
 from app.services.order_eligibility import ACTIVE
 from app.services.order_reporting import saved_bases
-from app.services.shipments import SOURCES, address_text, delivery_facts
+from app.services.shipments import SOURCES, address_text, delivery_facts, is_future_date
 
 UNAVAILABLE = base.UNAVAILABLE
 
@@ -109,6 +109,8 @@ def _shipping(status, saved):
     if not isinstance(shipment, dict):
         return None
     facts = delivery_facts(saved)
+    if is_future_date(facts["actualDeliveryDate"]):
+        facts["actualDeliveryDate"] = None
     state = ("Returned" if shipment.get("returnedAt") else
              "Delivered" if facts["actualDeliveryDate"] else
              "Shipped" if facts["shippedAt"] else status)

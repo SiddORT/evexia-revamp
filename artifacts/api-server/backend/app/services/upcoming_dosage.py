@@ -92,7 +92,7 @@ def contact(person):
 
 def candidate(row, saved):
     delivered = shipments.delivery_facts(saved)["actualDeliveryDate"]
-    if not delivered:
+    if not delivered or shipments.is_future_date(delivered):
         return None
     values = dosages(saved)
     listed, following = next_dose(values)

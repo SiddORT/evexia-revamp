@@ -21,14 +21,10 @@ function validate(mode, form, row) {
     else if (form.tracking.trim().length > 100) errors.tracking = 'Tracking ID must be 100 characters or fewer.';
     if (!form.expected) errors.expected = 'Enter the expected delivery date.';
     else if (form.expected < today) errors.expected = 'Expected delivery cannot be before shipment (today).';
-    if (form.actual) {
-      if (form.actual > today) errors.actual = 'Actual delivery cannot be in the future.';
-      else if (form.actual < today) errors.actual = 'Actual delivery cannot be before the shipment (today).';
-    }
+    if (form.actual && form.actual < today) errors.actual = 'Actual delivery cannot be before the shipment (today).';
   }
   if (mode === 'delivery') {
     if (!form.actual) errors.actual = 'Enter the actual delivery date.';
-    else if (form.actual > today) errors.actual = 'Actual delivery cannot be in the future.';
     else if (shippedOn && form.actual < shippedOn) errors.actual = 'Actual delivery cannot be before the shipment date.';
   }
   return errors;
@@ -89,7 +85,7 @@ export default function ShipmentActionDialog({ mode, row, onClose, onDone, forma
 
   return <Dialog title={copy.title} eyebrow={copy.eyebrow} className="shipment-dialog" onClose={locked ? () => {} : onClose} footer={footer}
     description={mode === 'return' ? `Mark ${row.number} as Returned. Courier, tracking and delivery details are kept. No stock, payment or clinical changes are made.`
-      : mode === 'delivered' ? `Confirm that ${row.number} reached Delivered. Its saved courier, tracking, shipment history and actual delivery date will be kept. This does not send another delivery notification or change inventory, financial or clinical data.`
+      : mode === 'delivered' ? `Confirm that ${row.number} reached Delivered. Its saved courier, tracking, shipment history and actual delivery date will be kept. A delivery notification held for a future date is sent now, subject to message settings; none is repeated. Inventory, financial and clinical data do not change.`
         : undefined}>
     <form id="shipment-action-form" className="shipment-dialog__form" onSubmit={submit} noValidate>
       <dl className="shipment-dialog__summary">
@@ -118,14 +114,14 @@ export default function ShipmentActionDialog({ mode, row, onClose, onDone, forma
           </label>
           <label className="kits-field shipment-dialog__field">
             <span>Actual delivery date <em>Optional until known</em></span>
-            <input type="date" value={form.actual} min={today} max={today} disabled={locked} aria-invalid={Boolean(errors.actual)} onChange={(e) => set({ actual: e.target.value })} data-testid="input-actual-delivery" />
+            <input type="date" value={form.actual} min={today} disabled={locked} aria-invalid={Boolean(errors.actual)} onChange={(e) => set({ actual: e.target.value })} data-testid="input-actual-delivery" />
             {errors.actual && <span className="shipment-error">{errors.actual}</span>}
           </label>
         </div>
       </>}
       {mode === 'delivery' && <label className="kits-field shipment-dialog__field">
         <span>Actual delivery date <em>Required</em></span>
-        <input type="date" value={form.actual} min={isoDatePart(row.shippedAt) || undefined} max={today} disabled={locked} aria-invalid={Boolean(errors.actual)} onChange={(e) => set({ actual: e.target.value })} data-testid="input-actual-delivery" />
+        <input type="date" value={form.actual} min={isoDatePart(row.shippedAt) || undefined} disabled={locked} aria-invalid={Boolean(errors.actual)} onChange={(e) => set({ actual: e.target.value })} data-testid="input-actual-delivery" />
         {errors.actual && <span className="shipment-error">{errors.actual}</span>}
         <span className="shipment-sub">Expected: {row.expectedDeliveryDate ? formatDate(row.expectedDeliveryDate) : 'Unavailable'}. The status stays Shipped.</span>
       </label>}

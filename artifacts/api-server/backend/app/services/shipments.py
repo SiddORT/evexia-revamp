@@ -180,15 +180,23 @@ def couriers(db, actor, *, search="", offset=0, limit=25):
     return transaction(db, actor, work, action="dispatch")
 
 
-def validate_actual(actual, shipped_at, today):
+def is_future_date(value):
+    """True while a saved delivery date has not arrived on the Asia/Kolkata calendar."""
+    try:
+        return date.fromisoformat(value) > utcnow().astimezone(ZoneInfo("Asia/Kolkata")).date()
+    except (TypeError, ValueError):
+        return False
+
+
+def validate_actual(actual, shipped_at):
     if actual is None:
         return
     if not shipped_at:
         raise ImmError("The historical shipment event date is unavailable. Actual delivery cannot be recorded without it.",
                        409, "shipment_event_unavailable")
     event_date = datetime.fromisoformat(shipped_at).astimezone(ZoneInfo("Asia/Kolkata")).date()
-    if actual > today or actual < event_date:
-        raise ImmError("Actual delivery must be on or after shipment and cannot be in the future.",
+    if actual < event_date:
+        raise ImmError("Actual delivery must be on or after shipment.",
                        422, "shipment_actual_date")
 
 
@@ -210,8 +218,11 @@ def validate_saved_actual(shipping, today):
     except (TypeError, ValueError, AttributeError):
         raise ImmError("A valid saved actual delivery date and shipment event are required before marking Delivered.",
                        409, "shipment_delivery_date") from None
-    if actual > today or actual < event_date:
+    if actual < event_date:
         raise ImmError("The saved actual delivery date is invalid for this shipment.",
+                       409, "shipment_delivery_date")
+    if actual > today:
+        raise ImmError(f"This order cannot be marked Delivered until its actual delivery date, {actual:%d %b %Y}.",
                        409, "shipment_delivery_date")
     return actual
 
@@ -244,7 +255,8 @@ def mutate(db, actor, kind, identity, body, operation):
                            409, "shipment_stale")
         snapshot = service.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         shipping = dict(snapshot.get("shipment") or {})
-        previously_delivered = bool(shipping.get("actualDeliveryDate"))
+        previously_announced = bool(shipping.get("actualDeliveryDate")) and not shipping.get("deliveryNoticeHeld")
+        announce_delivery = False
         now = utcnow()
         today = now.astimezone(ZoneInfo("Asia/Kolkata")).date()
         old_status = "In process" if row.status == "Approved" else row.status
@@ -258,7 +270,7 @@ def mutate(db, actor, kind, identity, body, operation):
                 raise ImmError("Choose an active saved Courier Partner.", 422, "shipment_courier")
             if body.expected_delivery_date < today:
                 raise ImmError("Expected delivery cannot precede shipment.", 422, "shipment_expected_date")
-            validate_actual(body.actual_delivery_date, now.isoformat(), today)
+            validate_actual(body.actual_delivery_date, now.isoformat())
             # Retain any prior evidence instead of overwriting it silently.
             if shipping:
                 snapshot["shipmentHistory"] = [*snapshot.get("shipmentHistory", []), shipping]
@@ -266,6 +278,11 @@ def mutate(db, actor, kind, identity, body, operation):
                 trackingId=body.tracking_id, expectedDeliveryDate=body.expected_delivery_date.isoformat(),
                 actualDeliveryDate=body.actual_delivery_date.isoformat() if body.actual_delivery_date else None,
                 shippedAt=now.isoformat(), shippedBy=str(current.user.id))
+            if body.actual_delivery_date:
+                if body.actual_delivery_date > today:
+                    shipping["deliveryNoticeHeld"] = True
+                else:
+                    announce_delivery = True
             if kind == "IT":
                 from app.services.finished_inventory import prepare_shipment
                 prepare_shipment(db, current, row, snapshot)
@@ -274,13 +291,20 @@ def mutate(db, actor, kind, identity, body, operation):
             if old_status != "Shipped":
                 raise ImmError("Only Shipped orders permit this action.", 409, "shipment_transition")
             if operation == "delivery":
-                validate_actual(body.actual_delivery_date, shipping.get("shippedAt"), today)
+                validate_actual(body.actual_delivery_date, shipping.get("shippedAt"))
                 snapshot["shipmentHistory"] = [*snapshot.get("shipmentHistory", []), dict(shipping)]
                 shipping["actualDeliveryDate"] = body.actual_delivery_date.isoformat()
                 shipping["deliveryRecordedAt"] = now.isoformat()
                 shipping["deliveryRecordedBy"] = str(current.user.id)
+                if not previously_announced:
+                    if body.actual_delivery_date > today:
+                        shipping["deliveryNoticeHeld"] = True
+                    else:
+                        shipping.pop("deliveryNoticeHeld", None)
+                        announce_delivery = True
             elif operation == "delivered":
                 validate_saved_actual(shipping, today)
+                announce_delivery = bool(shipping.pop("deliveryNoticeHeld", False))
                 row.status = "Delivered"
             else:
                 if kind == "IT":
@@ -304,11 +328,11 @@ def mutate(db, actor, kind, identity, body, operation):
         db.flush()
         from app.services.order_notifications import emit
         notification_kind = {"IT": "immunotherapy", "Kit": "kits", "SPT": "spt", "Lupin": "lupin"}[kind]
-        if operation != "delivered" and (operation != "delivery" or not previously_delivered):
+        if operation in {"ship", "return"}:
             emit(db, keys, notification_kind, row,
-                 {"ship": "order_shipped", "delivery": "order_delivered", "return": "order_returned"}[operation],
+                 {"ship": "order_shipped", "return": "order_returned"}[operation],
                  f"shipment:{operation}:{row.version}")
-        if operation == "ship" and shipping.get("actualDeliveryDate"):
+        if announce_delivery:
             emit(db, keys, notification_kind, row, "order_delivered", f"shipment:delivery:{row.version}")
         return result
     return transaction(db, actor, work, action={"ship": "dispatch", "delivery": "delivery",

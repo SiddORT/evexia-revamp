@@ -126,7 +126,7 @@ def test_ship_delivery_return_retry_and_saved_courier_label(store, kind):
     with pytest.raises(ImmError):
         shipments.mutate(db, actor, kind, identity,
             ShipmentDelivery(idempotency_key=uuid.uuid4(), expected_version=2,
-                             actual_delivery_date=date.today() + timedelta(days=1)), "delivery")
+                             actual_delivery_date=date.today() - timedelta(days=1)), "delivery")
     delivered = shipments.mutate(db, actor, kind, identity,
         ShipmentDelivery(idempotency_key=uuid.uuid4(), expected_version=2,
                          actual_delivery_date=date.today()), "delivery")
@@ -192,7 +192,7 @@ def test_explicit_delivered_transition_requires_saved_date_and_preserves_shipmen
     row.snapshot_ciphertext = source.seal(KEYS, "orders", row.id, invalid)
     db.commit()
     invalid_command = ShipmentCommand(idempotency_key=uuid.uuid4(), expected_version=recorded["version"])
-    with pytest.raises(ImmError, match="saved actual delivery date"):
+    with pytest.raises(ImmError, match="until its actual delivery date"):
         shipments.mutate(db, actor, kind, identity, invalid_command, "delivered")
     assert row.status == "Shipped" and row.version == recorded["version"]
     row.snapshot_ciphertext = source.seal(KEYS, "orders", row.id, before)
