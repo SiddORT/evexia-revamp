@@ -20060,14 +20060,115 @@ export interface FinishedMatches {
   notice: string;
 }
 
-export type FinishedPageItemsItem = { [key: string]: unknown };
+export interface FinishedFloorAllergen {
+  concentration: string | null;
+  name: string | null;
+}
+
+export type FinishedFloorBottleArrivedBy =
+  (typeof FinishedFloorBottleArrivedBy)[keyof typeof FinishedFloorBottleArrivedBy];
+
+export const FinishedFloorBottleArrivedBy = {
+  return: "return",
+  cancellation: "cancellation",
+} as const;
+
+export type FinishedFloorBottleState =
+  (typeof FinishedFloorBottleState)[keyof typeof FinishedFloorBottleState];
+
+export const FinishedFloorBottleState = {
+  available: "available",
+  expired: "expired",
+  used: "used",
+  disposal: "disposal",
+  disposed: "disposed",
+} as const;
+
+export interface FinishedFloorBottle {
+  actualCost: string | null;
+  allergens: FinishedFloorAllergen[];
+  arrivedAt: string | null;
+  arrivedBy: FinishedFloorBottleArrivedBy;
+  bottleNumber: string;
+  daysLeft: number;
+  expiryDate: string;
+  id: string;
+  mrp: string | null;
+  orderNumber: string;
+  state: FinishedFloorBottleState;
+  usedBottleNumber: string | null;
+  usedOrderNumber: string | null;
+  version: number;
+  volumeMl: string | null;
+}
+
+export interface FinishedFloorOlderBottle {
+  allergens: FinishedFloorAllergen[];
+  bottleNumber: string;
+}
+
+export interface FinishedFloorOlderReturn {
+  bottles: FinishedFloorOlderBottle[];
+  key: string;
+  orderNumber: string;
+  returnedAt: string | null;
+}
+
+export type FinishedFloorDetailState =
+  (typeof FinishedFloorDetailState)[keyof typeof FinishedFloorDetailState];
+
+export const FinishedFloorDetailState = {
+  available: "available",
+  expired: "expired",
+  used: "used",
+  disposal: "disposal",
+  disposed: "disposed",
+} as const;
+
+export interface FinishedFloorIngredient {
+  batchNo: string | null;
+  expiryDate: string | null;
+  locationName: string | null;
+  name: string | null;
+  quantityMl: string | null;
+}
+
+export interface FinishedFloorEvent {
+  at: string;
+  text: string;
+}
+
+export interface FinishedFloorDetail {
+  actualCost: string | null;
+  bottleNumber: string;
+  daysLeft: number;
+  expiryDate: string;
+  id: string;
+  ingredients: FinishedFloorIngredient[];
+  mrp: string | null;
+  orderNumber: string;
+  state: FinishedFloorDetailState;
+  timeline: FinishedFloorEvent[];
+  version: number;
+}
+
+export type ListFinishedInventoryArrived =
+  (typeof ListFinishedInventoryArrived)[keyof typeof ListFinishedInventoryArrived];
+
+export const ListFinishedInventoryArrived = {
+  "": "",
+  return: "return",
+  cancellation: "cancellation",
+} as const;
 
 export interface FinishedPage {
   asOf: string;
   filtered: number;
-  items: FinishedPageItemsItem[];
+  items: FinishedFloorBottle[];
   limit: number;
   offset: number;
+  olderReturnCount: number | null;
+  olderReturns: FinishedFloorOlderReturn[];
 }
 
 export type FinishedReviewBatch = { [key: string]: unknown };
@@ -20126,6 +20227,13 @@ export type ListFinishedInventoryParams = {
    * @maximum 100
    */
   limit?: number;
+  /**
+   * @maxLength 200
+   */
+  query?: string;
+  arrived?: ListFinishedInventoryArrived;
+  expiry_from?: string | null;
+  expiry_to?: string | null;
 };
 
 export type ListFinishedInventoryStatus =
@@ -20142,8 +20250,6 @@ export const ListFinishedInventoryStatus = {
 } as const;
 
 export type CommitFinishedDisposal200 = { [key: string]: unknown };
-
-export type GetFinishedInventory200 = { [key: string]: unknown };
 
 export type ImmRecordFinishedSelectionsItem = { [key: string]: unknown };
 

@@ -15303,8 +15303,7 @@
           },
           "items": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/FinishedFloorBottle"
             },
             "title": "Items",
             "type": "array"
@@ -15316,10 +15315,30 @@
           "offset": {
             "title": "Offset",
             "type": "integer"
+          },
+          "olderReturnCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Olderreturncount"
+          },
+          "olderReturns": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorOlderReturn"
+            },
+            "title": "Olderreturns",
+            "type": "array"
           }
         },
         "required": [
           "items",
+          "olderReturns",
+          "olderReturnCount",
           "filtered",
           "offset",
           "limit",
@@ -57389,6 +57408,414 @@
           "needsReview"
         ],
         "title": "MRDirectReportType",
+        "type": "object"
+      },
+      "FinishedFloorAllergen": {
+        "properties": {
+          "concentration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "name",
+          "concentration"
+        ],
+        "title": "FinishedFloorAllergen",
+        "type": "object"
+      },
+      "FinishedFloorBottle": {
+        "properties": {
+          "actualCost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actualcost"
+          },
+          "allergens": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorAllergen"
+            },
+            "title": "Allergens",
+            "type": "array"
+          },
+          "arrivedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrivedat"
+          },
+          "arrivedBy": {
+            "enum": [
+              "return",
+              "cancellation"
+            ],
+            "title": "Arrivedby",
+            "type": "string"
+          },
+          "bottleNumber": {
+            "title": "Bottlenumber",
+            "type": "string"
+          },
+          "daysLeft": {
+            "title": "Daysleft",
+            "type": "integer"
+          },
+          "expiryDate": {
+            "title": "Expirydate",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mrp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp"
+          },
+          "orderNumber": {
+            "title": "Ordernumber",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "available",
+              "expired",
+              "used",
+              "disposal",
+              "disposed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "usedBottleNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usedbottlenumber"
+          },
+          "usedOrderNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usedordernumber"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "volumeMl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volumeml"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "bottleNumber",
+          "orderNumber",
+          "state",
+          "expiryDate",
+          "daysLeft",
+          "mrp",
+          "actualCost",
+          "allergens",
+          "volumeMl",
+          "arrivedBy",
+          "arrivedAt",
+          "usedOrderNumber",
+          "usedBottleNumber"
+        ],
+        "title": "FinishedFloorBottle",
+        "type": "object"
+      },
+      "FinishedFloorDetail": {
+        "properties": {
+          "actualCost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actualcost"
+          },
+          "bottleNumber": {
+            "title": "Bottlenumber",
+            "type": "string"
+          },
+          "daysLeft": {
+            "title": "Daysleft",
+            "type": "integer"
+          },
+          "expiryDate": {
+            "title": "Expirydate",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorIngredient"
+            },
+            "title": "Ingredients",
+            "type": "array"
+          },
+          "mrp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp"
+          },
+          "orderNumber": {
+            "title": "Ordernumber",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "available",
+              "expired",
+              "used",
+              "disposal",
+              "disposed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorEvent"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "bottleNumber",
+          "orderNumber",
+          "state",
+          "expiryDate",
+          "daysLeft",
+          "mrp",
+          "actualCost",
+          "ingredients",
+          "timeline"
+        ],
+        "title": "FinishedFloorDetail",
+        "type": "object"
+      },
+      "FinishedFloorEvent": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "text"
+        ],
+        "title": "FinishedFloorEvent",
+        "type": "object"
+      },
+      "FinishedFloorIngredient": {
+        "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
+          "expiryDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expirydate"
+          },
+          "locationName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locationname"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantityMl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantityml"
+          }
+        },
+        "required": [
+          "name",
+          "quantityMl",
+          "batchNo",
+          "expiryDate",
+          "locationName"
+        ],
+        "title": "FinishedFloorIngredient",
+        "type": "object"
+      },
+      "FinishedFloorOlderBottle": {
+        "properties": {
+          "allergens": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorAllergen"
+            },
+            "title": "Allergens",
+            "type": "array"
+          },
+          "bottleNumber": {
+            "title": "Bottlenumber",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bottleNumber",
+          "allergens"
+        ],
+        "title": "FinishedFloorOlderBottle",
+        "type": "object"
+      },
+      "FinishedFloorOlderReturn": {
+        "properties": {
+          "bottles": {
+            "items": {
+              "$ref": "#/components/schemas/FinishedFloorOlderBottle"
+            },
+            "title": "Bottles",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "orderNumber": {
+            "title": "Ordernumber",
+            "type": "string"
+          },
+          "returnedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnedat"
+          }
+        },
+        "required": [
+          "key",
+          "orderNumber",
+          "returnedAt",
+          "bottles"
+        ],
+        "title": "FinishedFloorOlderReturn",
         "type": "object"
       }
     },
@@ -112045,6 +112472,66 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "arrived",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": [
+                "",
+                "return",
+                "cancellation"
+              ],
+              "title": "Arrived",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expiry_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expiry From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expiry_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expiry To"
+            }
           }
         ],
         "responses": {
@@ -112875,9 +113362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Getfinishedinventory",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FinishedFloorDetail"
                 }
               }
             },

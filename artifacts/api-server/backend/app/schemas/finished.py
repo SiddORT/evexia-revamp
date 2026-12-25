@@ -50,8 +50,66 @@ class FinishedMatches(BaseModel):
     notice: str
 
 
+class FinishedFloorAllergen(BaseModel):
+    name: str | None
+    concentration: str | None
+
+
+class FinishedFloorSummary(BaseModel):
+    id: uuid.UUID
+    version: int
+    bottleNumber: str
+    orderNumber: str
+    state: Literal["available", "expired", "used", "disposal", "disposed"]
+    expiryDate: str
+    daysLeft: int
+    mrp: str | None
+    actualCost: str | None
+
+
+class FinishedFloorBottle(FinishedFloorSummary):
+    allergens: list[FinishedFloorAllergen]
+    volumeMl: str | None
+    arrivedBy: Literal["return", "cancellation"]
+    arrivedAt: str | None
+    usedOrderNumber: str | None
+    usedBottleNumber: str | None
+
+
+class FinishedFloorOlderBottle(BaseModel):
+    bottleNumber: str
+    allergens: list[FinishedFloorAllergen]
+
+
+class FinishedFloorOlderReturn(BaseModel):
+    key: str
+    orderNumber: str
+    returnedAt: str | None
+    bottles: list[FinishedFloorOlderBottle]
+
+
+class FinishedFloorIngredient(BaseModel):
+    name: str | None
+    quantityMl: str | None
+    batchNo: str | None
+    expiryDate: str | None
+    locationName: str | None
+
+
+class FinishedFloorEvent(BaseModel):
+    at: str
+    text: str
+
+
+class FinishedFloorDetail(FinishedFloorSummary):
+    ingredients: list[FinishedFloorIngredient]
+    timeline: list[FinishedFloorEvent]
+
+
 class FinishedPage(BaseModel):
-    items: list[dict]
+    items: list[FinishedFloorBottle]
+    olderReturns: list[FinishedFloorOlderReturn]
+    olderReturnCount: int | None
     filtered: int
     offset: int
     limit: int

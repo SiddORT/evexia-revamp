@@ -1,41 +1,44 @@
-.finished-floor-page .admin-page-head { margin-bottom: 12px; }
-.finished-floor-page .admin-page-head > div { min-width: 0; max-width: 100%; }
-.finished-floor-page .admin-page-head h1 { font-size: 28px; overflow-wrap: anywhere; }
-.finished-floor-page .admin-page-head__eyebrow { margin-bottom: 5px; }
-.finished-floor-page .admin-page-head__description { margin-top: 6px; overflow-wrap: anywhere; }
-.finished-floor-page .finished-floor-panel { min-width: 0; max-width: 100%; }
-.finished-floor-page .finished-floor-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 12px; min-width: 0; }
-.finished-floor-page .finished-floor-filter { flex: 0 1 260px; min-width: 0; max-width: 100%; }
-.finished-floor-page .finished-floor-filter .admin-select { width: 100%; min-width: 0; max-width: 100%; height: auto; min-height: 40px; white-space: normal; }
-.finished-floor-page .finished-floor-disposal { margin-left: auto; }
-.finished-floor-page :is(.finished-floor-toolbar, .finished-floor-footer) .admin-button { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
-.finished-floor-page .finished-floor-panel > :is(p, div[role="alert"]) { margin: 12px; overflow-wrap: anywhere; }
-
-/* Neither schema has Stock Status's serial column. Keep both independent of
-   stock-list-table and contain their minimum widths in the labelled region. */
+/* Minimum table widths stay inside the labelled scroll region on narrow screens. */
 .finished-floor-page :is(.finished-floor-table, .finished-floor-table .admin-table-scroll) { min-width: 0; max-width: 100%; }
 .finished-floor-page .finished-floor-table .admin-table { table-layout: fixed; }
-.finished-floor-page .finished-floor-table .admin-table :is(th, td) { padding: 10px; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-.finished-floor-page .finished-floor-table .stock-sub { overflow-wrap: anywhere; }
-/* Original bottle, Source event, Eligibility cutoff, State, Last committed
-   destination, Actual cost, Actions: one complete seven-column allocation. */
-.finished-floor-page .finished-floor-table--bottles .admin-table { min-width: 1040px; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="source"] { width: 22%; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="return"] { width: 13%; font-variant-numeric: tabular-nums; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="expiry"] { width: 16%; font-variant-numeric: tabular-nums; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="status"] { width: 11%; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="destination"] { width: 15%; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="cost"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
-.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="actions"] { width: 13%; text-align: center; }
-.finished-floor-page .finished-floor-table .stock-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
-.finished-floor-page .finished-floor-table .stock-row-actions .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 34px; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
-/* Returned order and Reconciliation required: a separate two-column schema. */
-.finished-floor-page .finished-floor-table--evidence .admin-table { min-width: 640px; }
-.finished-floor-page .finished-floor-table--evidence .admin-table :is(th, td)[data-col="source"] { width: 32%; }
-.finished-floor-page .finished-floor-table--evidence .admin-table :is(th, td)[data-col="evidence"] { width: 68%; }
-.finished-floor-page .finished-floor-table--evidence td p { margin: 0; }
-.finished-floor-page .finished-floor-table--evidence td p + p { margin-top: 8px; }
+.finished-floor-page .finished-floor-table .admin-table :is(th, td) { padding: 10px 8px; line-height: 1.4; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: break-word; }
+.finished-floor-page .finished-floor-table .admin-table :is(th, td)[data-col="sr"] { width: 48px; text-align: center; }
+.finished-floor-page .finished-floor-table--bottles .admin-table { min-width: 1120px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="bottle"] { width: 116px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="allergens"] { width: 162px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="volume"] { width: 72px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="arrived"] { width: 118px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="expiry"] { width: 102px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="state"] { width: 106px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="used"] { width: 100px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):is([data-col="mrp"], [data-col="cost"]) { width: 94px; text-align: right; font-variant-numeric: tabular-nums; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td)[data-col="actions"] { width: 128px; text-align: center; }
+.finished-floor-page .finished-floor-table--older .admin-table { min-width: 640px; }
+.finished-floor-page .finished-floor-table--older .admin-table :is(th, td)[data-col="order"] { width: 22%; }
+.finished-floor-page .finished-floor-table--older .admin-table :is(th, td)[data-col="returned"] { width: 24%; }
+.finished-floor-page .finished-floor-list { margin: 0; padding: 0; list-style: none; }
+.finished-floor-page .finished-floor-list li + li { margin-top: 6px; }
+.finished-floor-page .finished-floor-expired { color: var(--admin-danger); font-weight: 700; }
+.finished-floor-page .stock-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.finished-floor-page .stock-row-actions .admin-button { max-width: 100%; height: auto; min-height: 34px; padding: 7px 9px; white-space: normal; }
+.finished-floor-page .finished-floor-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .finished-floor-page .finished-floor-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .finished-floor-page .finished-floor-filters { grid-template-columns: minmax(0, 1fr); } }
 
-.finished-floor-page .finished-floor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-top: 1px solid var(--admin-border); font-size: 12px; }
-.finished-floor-page .finished-floor-footer > span { min-width: 0; overflow-wrap: anywhere; }
-.finished-floor-page .finished-floor-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; margin-left: auto; }
+.po-activity-drawer.finished-drawer { width: min(560px, 100vw); }
+.finished-drawer > .po-activity-drawer__header { padding: 14px 18px; }
+.finished-drawer > .po-activity-drawer__header > div { min-width: 0; }
+.finished-drawer .finished-drawer__close { flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; }
+.finished-drawer > .po-activity-drawer__body { display: grid; gap: 18px; align-content: start; padding: 16px 18px 20px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.finished-drawer__body h3 { margin: 0 0 8px; font-size: 14px; }
+.finished-drawer__body h4 { margin: 0 0 6px; font-size: 13px; }
+.finished-drawer__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+.finished-drawer__facts dt { font-size: 12px; color: var(--admin-text-soft); }
+.finished-drawer__facts dd { margin: 0; font-weight: 600; }
+.finished-drawer__summary, .finished-drawer__item { border: 1px solid var(--admin-border); border-radius: 8px; padding: 12px; }
+.finished-drawer__summary { background: var(--admin-state-soft); }
+.finished-drawer__item + .finished-drawer__item { margin-top: 8px; }
+.finished-drawer__timeline { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.finished-drawer__timeline li { display: grid; gap: 2px; border-left: 2px solid var(--admin-border); padding-left: 10px; }
+.finished-drawer__timeline time { font-size: 12px; color: var(--admin-text-soft); }
+.finished-drawer__note { margin: 0; font-size: 12px; color: var(--admin-text-soft); }

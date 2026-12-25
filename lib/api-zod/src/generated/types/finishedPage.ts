@@ -5,12 +5,15 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { FinishedPageItemsItem } from './finishedPageItemsItem';
+import type { FinishedFloorBottle } from "./finishedFloorBottle";
+import type { FinishedFloorOlderReturn } from "./finishedFloorOlderReturn";
 
 export interface FinishedPage {
   asOf: string;
   filtered: number;
-  items: FinishedPageItemsItem[];
+  items: FinishedFloorBottle[];
   limit: number;
   offset: number;
+  olderReturnCount: number | null;
+  olderReturns: FinishedFloorOlderReturn[];
 }

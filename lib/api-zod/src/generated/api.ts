@@ -3519,9 +3519,15 @@ export const flushNearExpiryInventoryBodyReasonMax = 1000;
 export const reviewNearExpiryFlushBodyQuantityMax = 14;
 export const reviewNearExpiryFlushBodyReasonMin = 3;
 export const reviewNearExpiryFlushBodyReasonMax = 1000;
+
+export const listFinishedInventoryQueryQueryDefault = ``;
+export const listFinishedInventoryQueryQueryMax = 200;
+
+export const listFinishedInventoryQueryArrivedDefault = ``;
 export const listFinishedInventoryQueryOffsetDefault = 0;
 export const listFinishedInventoryQueryOffsetMin = 0;
 export const listFinishedInventoryQueryOffsetMax = 1000000;
+
 export const listFinishedInventoryQueryLimitDefault = 25;
 export const listFinishedInventoryQueryLimitMax = 100;
 export const commitFinishedDisposalBodyReasonMin = 3;
@@ -58634,6 +58640,9 @@ export const ReviewNearExpiryFlushResponse = zod.object({
   reviewToken: zod.string(),
 });
 
+/**
+ * @summary Finished List
+ */
 export const listFinishedInventoryQueryStatusDefault = ``;
 
 export const ListFinishedInventoryQueryParams = zod.object({
@@ -58660,14 +58669,65 @@ export const ListFinishedInventoryQueryParams = zod.object({
     .min(1)
     .max(listFinishedInventoryQueryLimitMax)
     .default(listFinishedInventoryQueryLimitDefault),
+  query: zod.coerce
+    .string()
+    .max(listFinishedInventoryQueryQueryMax)
+    .default(listFinishedInventoryQueryQueryDefault),
+  arrived: zod
+    .enum(["", "return", "cancellation"])
+    .default(listFinishedInventoryQueryArrivedDefault),
+  expiry_from: zod.union([zod.date(), zod.null()]).optional(),
+  expiry_to: zod.union([zod.date(), zod.null()]).optional(),
 });
 
 export const ListFinishedInventoryResponse = zod.object({
   asOf: zod.string(),
   filtered: zod.number().int(),
-  items: zod.array(zod.record(zod.string(), zod.unknown())),
+  items: zod.array(
+    zod.object({
+      actualCost: zod.union([zod.string(), zod.null()]),
+      allergens: zod.array(
+        zod.object({
+          concentration: zod.union([zod.string(), zod.null()]),
+          name: zod.union([zod.string(), zod.null()]),
+        }),
+      ),
+      arrivedAt: zod.union([zod.string(), zod.null()]),
+      arrivedBy: zod.enum(["return", "cancellation"]),
+      bottleNumber: zod.string(),
+      daysLeft: zod.number().int(),
+      expiryDate: zod.string(),
+      id: zod.string().uuid(),
+      mrp: zod.union([zod.string(), zod.null()]),
+      orderNumber: zod.string(),
+      state: zod.enum(["available", "expired", "used", "disposal", "disposed"]),
+      usedBottleNumber: zod.union([zod.string(), zod.null()]),
+      usedOrderNumber: zod.union([zod.string(), zod.null()]),
+      version: zod.number().int(),
+      volumeMl: zod.union([zod.string(), zod.null()]),
+    }),
+  ),
   limit: zod.number().int(),
   offset: zod.number().int(),
+  olderReturnCount: zod.union([zod.number().int(), zod.null()]),
+  olderReturns: zod.array(
+    zod.object({
+      bottles: zod.array(
+        zod.object({
+          allergens: zod.array(
+            zod.object({
+              concentration: zod.union([zod.string(), zod.null()]),
+              name: zod.union([zod.string(), zod.null()]),
+            }),
+          ),
+          bottleNumber: zod.string(),
+        }),
+      ),
+      key: zod.string(),
+      orderNumber: zod.string(),
+      returnedAt: zod.union([zod.string(), zod.null()]),
+    }),
+  ),
 });
 
 export const commitFinishedDisposalBodySourceKindDefault = `finished`;
@@ -58716,10 +58776,32 @@ export const GetFinishedInventoryParams = zod.object({
   identity: zod.coerce.string().uuid(),
 });
 
-export const GetFinishedInventoryResponse = zod.record(
-  zod.string(),
-  zod.unknown(),
-);
+export const GetFinishedInventoryResponse = zod.object({
+  actualCost: zod.union([zod.string(), zod.null()]),
+  bottleNumber: zod.string(),
+  daysLeft: zod.number().int(),
+  expiryDate: zod.string(),
+  id: zod.string().uuid(),
+  ingredients: zod.array(
+    zod.object({
+      batchNo: zod.union([zod.string(), zod.null()]),
+      expiryDate: zod.union([zod.string(), zod.null()]),
+      locationName: zod.union([zod.string(), zod.null()]),
+      name: zod.union([zod.string(), zod.null()]),
+      quantityMl: zod.union([zod.string(), zod.null()]),
+    }),
+  ),
+  mrp: zod.union([zod.string(), zod.null()]),
+  orderNumber: zod.string(),
+  state: zod.enum(["available", "expired", "used", "disposal", "disposed"]),
+  timeline: zod.array(
+    zod.object({
+      at: zod.string(),
+      text: zod.string(),
+    }),
+  ),
+  version: zod.number().int(),
+});
 
 export const UploadImmunotherapyPrescriptionQueryParams = zod.object({
   context_file_id: zod

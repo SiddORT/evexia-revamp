@@ -7,9 +7,9 @@ restocking. The shared expiry journal owns reviewed disposal request recovery.
 import uuid
 from copy import deepcopy
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select, text, func
-from sqlalchemy.orm import load_only
+from sqlalchemy.orm import aliased, load_only
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.finished_models import FinishedUnit as Unit, FinishedEvent as Event, FinishedReturn as Return
@@ -333,73 +333,213 @@ def matches(db, actor, body, offset=0, limit=10):
     return service.transaction(db, actor, work)
 
 
-def project(db, crypto, unit, *, history=False):
-    original = crypto.open(unit.id, "finished_original", unit.payload_ciphertext)
-    status = unit.status
-    expired = unit.expiry <= today()
-    result = dict(id=str(unit.id), sourceKind="finished", batchId=str(unit.id), version=unit.version,
-        status=status, expired=expired, expiryDate=unit.expiry.isoformat(),
-        returnedAt=unit.returned_at.isoformat() if unit.returned_at else None,
-        registeredAt=(unit.registered_at or unit.returned_at).isoformat() if (unit.registered_at or unit.returned_at) else None,
-        origin=unit.source_kind, sourceOrderId=str(unit.source_order_id),
-        sourceOrderNumber=original["sourceOrderNumber"], sourceSuborder=unit.source_suborder,
-        destinationOrderId=str(unit.destination_order_id) if unit.destination_order_id else None,
-        destinationSuborder=unit.destination_suborder, original=original, notice=NOTICE,
-        actualValue=original["actualValue"], costState=original["costState"])
-    if history:
-        events = inv.bounded(db, select(Event).where(Event.unit_id == unit.id).order_by(Event.version))
-        result["history"] = [crypto.open(e.id, "finished_event", e.payload_ciphertext) for e in events]
-    return result
+def _money(value):
+    """Saved amount shown to paise. A missing value stays missing, never zero."""
+    return None if value is None else format(Decimal(value).quantize(Decimal(".01"), rounding=ROUND_HALF_UP), "f")
 
 
-def listing(db, actor, status="", offset=0, limit=25):
+def _allergens(group):
+    return [dict(name=i["allergen"].get("name"), concentration=i["allergen"].get("concentration"))
+            for i in (group or {}).get("items", []) if i.get("allergen")]
+
+
+def _summary(unit, original, order_number):
+    day = today()
+    return dict(
+        id=str(unit.id), version=unit.version, bottleNumber=unit.source_suborder, orderNumber=order_number,
+        state="expired" if unit.status == "available" and unit.expiry <= day else unit.status,
+        expiryDate=unit.expiry.isoformat(), daysLeft=(unit.expiry - day).days,
+        mrp=_money((original.get("group") or {}).get("mrp")),
+        # A partly known cost is never shown as the bottle's cost.
+        actualCost=_money(original.get("actualValue")) if original.get("costState") == "complete" else None)
+
+
+def _row(unit, original, order_number, used_order_number):
+    arrived = unit.registered_at or unit.returned_at
+    return dict(
+        _summary(unit, original, order_number),
+        allergens=_allergens(original.get("group")),
+        volumeMl=(original.get("formulation") or {}).get("bottleVolumeMl"),
+        arrivedBy=unit.source_kind, arrivedAt=arrived.isoformat() if arrived else None,
+        usedOrderNumber=used_order_number, usedBottleNumber=unit.destination_suborder)
+
+
+def _matches(term, *values):
+    return any(term in value.casefold() for value in values if value)
+
+
+def _within_scan_limit(rows):
+    if len(rows) > inv.LIMIT:
+        raise inv.PRError(f"Search covers more than {inv.LIMIT} bottles. Choose a State or expiry dates first.",
+                          422, "inventory_scope")
+    return rows
+
+
+def _bottle_page(db, *, status, arrived, term, expiry_from, expiry_to, offset, limit):
+    from app.db.immunotherapy_models import ImmunotherapyOrder as Order
+    source, destination = aliased(Order), aliased(Order)
+    conditions = []
+    if status == "expired":
+        conditions = [Unit.status == "available", Unit.expiry <= today()]
+    elif status == "available":
+        conditions = [Unit.status == status, Unit.expiry > today()]
+    elif status:
+        conditions = [Unit.status == status]
+    if arrived:
+        conditions.append(Unit.source_kind == arrived)
+    if expiry_from:
+        conditions.append(Unit.expiry >= expiry_from)
+    if expiry_to:
+        conditions.append(Unit.expiry <= expiry_to)
+    statement = (select(Unit, source.number, destination.number)
+                 .join(source, source.id == Unit.source_order_id)
+                 .outerjoin(destination, destination.id == Unit.destination_order_id)
+                 .where(*conditions)
+                 .order_by(func.coalesce(Unit.registered_at, Unit.returned_at).desc(), Unit.id))
+    crypto, opened = crypto_for(db), {}
+
+    def original(unit):
+        if unit.id not in opened:
+            opened[unit.id] = crypto.open(unit.id, "finished_original", unit.payload_ciphertext)
+        return opened[unit.id]
+
+    if term:
+        # Allergen names exist only inside the encrypted bottle record; open it
+        # only when the number columns have not already matched.
+        found = [row for row in _within_scan_limit(db.execute(statement.limit(inv.LIMIT + 1)).all())
+                 if _matches(term, row[0].source_suborder, row[0].destination_suborder, row[1], row[2])
+                 or _matches(term, *(a["name"] for a in _allergens(original(row[0]).get("group"))))]
+        total, page = len(found), found[offset:offset + limit]
+    else:
+        total = db.scalar(select(func.count()).select_from(Unit).where(*conditions))
+        page = db.execute(statement.offset(offset).limit(limit)).all()
+    return [_row(unit, original(unit), number, used) for unit, number, used in page], total
+
+
+def _returns_without_bottle(db):
+    """Read-only. Never creates, registers or infers a bottle from an older return."""
+    from app.db.immunotherapy_models import ImmunotherapyOrder as Order
+    crypto = crypto_for(db)
+    entries = []
+    for r in inv.bounded(db, select(Return).order_by(Return.created_at.desc(), Return.order_id)):
+        saved = crypto.open(r.order_id, f"finished_return:{r.version}", r.payload_ciphertext)
+        bottles = [b["suborderId"] for b in saved["bottles"] if b["state"] == "unavailable"]
+        if bottles:
+            entries.append(dict(key=f"{r.order_id}:{r.version}", orderId=r.order_id,
+                number=saved["orderNumber"], returnedAt=saved.get("returnedAt"), bottles=bottles))
+    historical = inv.bounded(db, select(Order).where(
+        Order.status == "Returned",
+        ~select(Return.order_id).where(Return.order_id == Order.id).exists()
+    ).order_by(Order.id))
+    entries += [dict(key=str(o.id), orderId=o.id, number=o.number, returnedAt=None, bottles=None)
+                for o in historical]
+    return entries
+
+
+def _older_return_page(db, *, term, offset, limit):
+    from app.db.immunotherapy_models import ImmunotherapyOrder as Order
+    from app.services import immunotherapy as service
+    from app.services.directory_runtime import crypto_scope
+    entries = _returns_without_bottle(db)
+    if not entries:
+        return [], 0
+    with crypto_scope(db) as keys:
+        def display(entry):
+            order = db.get(Order, entry["orderId"])
+            saved = service.unseal(keys, "orders", order.id, order.snapshot_ciphertext)
+            groups = {g["id"]: g for g in saved["groups"]}
+            numbers = entry["bottles"] if entry["bottles"] is not None else list(groups)
+            return dict(key=entry["key"], orderNumber=entry["number"],
+                returnedAt=entry["returnedAt"] or (saved.get("shipment") or {}).get("returnedAt"),
+                bottles=[dict(bottleNumber=n, allergens=_allergens(groups.get(n))) for n in numbers])
+
+        if not term:
+            return [display(e) for e in entries[offset:offset + limit]], len(entries)
+        found = []
+        for entry in _within_scan_limit(entries):
+            row = display(entry)
+            if _matches(term, row["orderNumber"], *(b["bottleNumber"] for b in row["bottles"]),
+                        *(a["name"] for b in row["bottles"] for a in b["allergens"])):
+                found.append(row)
+        return found[offset:offset + limit], len(found)
+
+
+def listing(db, actor, status="", offset=0, limit=25, query="", arrived="", expiry_from=None, expiry_to=None):
     from app.services import purchase_received as receipts
     def work(_, __):
-        crypto = crypto_for(db)
+        term = query.strip().casefold()
+        items, older, older_count = [], [], None
         if status == "unavailable":
-            rows = inv.bounded(db, select(Return).order_by(Return.created_at.desc(), Return.order_id))
-            results = [crypto.open(r.order_id, f"finished_return:{r.version}", r.payload_ciphertext) for r in rows]
-            results = [r for r in results if any(b["state"] == "unavailable" for b in r["bottles"])]
-            from app.services import immunotherapy as service
-            from app.services.directory_runtime import crypto_scope
-            # Read-only historical uncertainty, not an import, registration or
-            # availability backfill. Never infer units from a Returned label.
-            historical = inv.bounded(db, select(service.Order).where(
-                service.Order.status == "Returned",
-                ~select(Return.order_id).where(Return.order_id == service.Order.id).exists()
-            ).order_by(service.Order.id))
-            with crypto_scope(db) as keys:
-                for order in historical:
-                    saved = service.unseal(keys, "orders", order.id, order.snapshot_ciphertext)
-                    results.append(dict(orderId=str(order.id), orderNumber=order.number,
-                        returnVersion=None, returnedAt=(saved.get("shipment") or {}).get("returnedAt"),
-                        bottles=[dict(state="unavailable", suborderId=g["id"],
-                            reason="Historical return: no registered physical unit. Contents, preparation and batches require reconciliation; no available stock inferred.")
-                            for g in saved["groups"]]))
+            # Older returns are all returns and have no recorded bottle expiry.
+            total = 0
+            if arrived != "cancellation" and not expiry_from and not expiry_to:
+                older, total = _older_return_page(db, term=term, offset=offset, limit=limit)
         else:
-            conditions = []
-            if status == "expired":
-                conditions = [Unit.status == "available", Unit.expiry <= today()]
-            elif status == "available":
-                conditions = [Unit.status == status, Unit.expiry > today()]
-            elif status:
-                conditions = [Unit.status == status]
-            total = db.scalar(select(func.count()).select_from(Unit).where(*conditions))
-            rows = db.scalars(select(Unit).where(*conditions).order_by(func.coalesce(Unit.registered_at, Unit.returned_at).desc(), Unit.id).offset(offset).limit(limit))
-            results = [project(db, crypto, u) for u in rows]
-            return dict(items=results, filtered=total, offset=offset, limit=limit, asOf=utcnow().isoformat())
-        return dict(items=results[offset:offset + limit], filtered=len(results),
-                    offset=offset, limit=limit, asOf=utcnow().isoformat())
+            items, total = _bottle_page(db, status=status, arrived=arrived, term=term,
+                expiry_from=expiry_from, expiry_to=expiry_to, offset=offset, limit=limit)
+            if not (status or term or arrived or expiry_from or expiry_to):
+                older_count = len(_returns_without_bottle(db))
+        return dict(items=items, olderReturns=older, olderReturnCount=older_count,
+                    filtered=total, offset=offset, limit=limit, asOf=utcnow().isoformat())
     return receipts.transaction(db, actor, work, capability=("finished_floor", None))
 
 
+def _staff_names(db, ids):
+    from app.db.staff_models import StaffProfile
+    from app.services.record_updates import actor_labels
+    from app.services.staff_crypto import StaffCrypto
+    names = actor_labels(db, ids)
+    profiles = db.execute(select(StaffProfile.id, StaffProfile.user_id, StaffProfile.name_ciphertext)
+                          .where(StaffProfile.user_id.in_(ids))).all()
+    if profiles:
+        crypto = StaffCrypto(get_settings())
+        for profile in profiles:
+            names[profile.user_id] = crypto.decrypt(profile.id, "name", profile.name_ciphertext)
+    return names
+
+
+def _sentence(event, name, own_order, numbers):
+    operation = event["operation"]
+    cancelled = numbers.get(event.get("cancellationOrderId"), own_order)
+    if operation == "returned":
+        return f"Came to Finished Floor when order {event.get('returnOrderNumber') or own_order} was returned. Saved by {name}."
+    if operation == "cancellation_prepared":
+        return f"Came to Finished Floor when order {cancelled} was cancelled. Saved by {name}."
+    if operation == "cancellation_released":
+        return f"Came back to Finished Floor when order {cancelled} was cancelled. Saved by {name}."
+    if operation == "used":
+        return f"Used in order {event.get('destinationOrderNumber')} by {name}."
+    if operation == "pushed_to_disposal":
+        return f"Bottle from order {own_order} moved to Disposal by {name}."
+    if operation == "disposed":
+        return f"Bottle from order {own_order} disposed by {name}."
+    return f"Bottle from order {own_order} updated by {name}."
+
+
 def detail(db, actor, identity):
+    from app.db.immunotherapy_models import ImmunotherapyOrder as Order
     from app.services import purchase_received as receipts
     def work(_, __):
         unit = db.get(Unit, identity)
         if not unit:
             raise inv.PRError("Finished bottle not found.", 404, "finished_missing")
-        return project(db, crypto_for(db), unit, history=True)
+        crypto = crypto_for(db)
+        original = crypto.open(unit.id, "finished_original", unit.payload_ciphertext)
+        rows = inv.bounded(db, select(Event).where(Event.unit_id == unit.id).order_by(Event.version))
+        events = [(e, crypto.open(e.id, "finished_event", e.payload_ciphertext)) for e in rows]
+        order_ids = {uuid.UUID(data["cancellationOrderId"]) for _, data in events if data.get("cancellationOrderId")}
+        order_ids.add(unit.source_order_id)
+        numbers = {str(i): n for i, n in db.execute(select(Order.id, Order.number).where(Order.id.in_(order_ids)))}
+        own = numbers[str(unit.source_order_id)]
+        names = _staff_names(db, {e.actor_id for e, _ in events})
+        return dict(
+            _summary(unit, original, own),
+            ingredients=[dict(name=s.get("name"), quantityMl=s.get("quantityMl"), batchNo=s.get("batchNo"),
+                              expiryDate=s.get("expiryDate"), locationName=s.get("locationName"))
+                         for s in original.get("sources", [])],
+            timeline=[dict(at=e.created_at.isoformat(),
+                           text=_sentence(data, names.get(e.actor_id, "a staff member"), own, numbers))
+                      for e, data in events])
     return receipts.transaction(db, actor, work, capability=("finished_floor", None))
 
 

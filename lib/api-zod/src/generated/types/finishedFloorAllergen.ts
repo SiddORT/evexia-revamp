@@ -6,4 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetFinishedInventory200 = { [key: string]: unknown };
+export interface FinishedFloorAllergen {
+  concentration: string | null;
+  name: string | null;
+}

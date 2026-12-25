@@ -5,18 +5,26 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ListFinishedInventoryStatus } from './listFinishedInventoryStatus';
+import type { ListFinishedInventoryArrived } from "./listFinishedInventoryArrived";
+import type { ListFinishedInventoryStatus } from "./listFinishedInventoryStatus";
 
 export type ListFinishedInventoryParams = {
-status?: ListFinishedInventoryStatus;
-/**
- * @minimum 0
- * @maximum 1000000
- */
-offset?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
+  status?: ListFinishedInventoryStatus;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  offset?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @maxLength 200
+   */
+  query?: string;
+  arrived?: ListFinishedInventoryArrived;
+  expiry_from?: Date | null;
+  expiry_to?: Date | null;
 };

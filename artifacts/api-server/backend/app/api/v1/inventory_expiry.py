@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -13,18 +14,20 @@ from app.services import inventory_expiry as service
 
 router = APIRouter(prefix="/admin/inventory/expiry", tags=["Inventory expiry"])
 
-from app.schemas.finished import FinishedPage, FinishedReview, FinishedAction, FinishedCommit
+from app.schemas.finished import FinishedPage, FinishedFloorDetail, FinishedReview, FinishedAction, FinishedCommit
 from app.services import finished_inventory as finished
 
 
 @router.get("/finished", response_model=FinishedPage, operation_id="listFinishedInventory")
 def finished_list(status: Literal["", "available", "expired", "used", "disposal", "disposed", "unavailable"] = "",
                   offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
+                  query: str = Query("", max_length=200), arrived: Literal["", "return", "cancellation"] = "",
+                  expiry_from: date | None = None, expiry_to: date | None = None,
                   actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
-    return finished.listing(db, actor, status, offset, limit)
+    return finished.listing(db, actor, status, offset, limit, query, arrived, expiry_from, expiry_to)
 
 
-@router.get("/finished/{identity}", response_model=dict, operation_id="getFinishedInventory")
+@router.get("/finished/{identity}", response_model=FinishedFloorDetail, operation_id="getFinishedInventory")
 def finished_detail(identity: uuid.UUID, actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     return finished.detail(db, actor, identity)
 

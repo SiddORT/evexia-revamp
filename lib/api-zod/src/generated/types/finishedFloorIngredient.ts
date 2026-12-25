@@ -6,4 +6,10 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type FinishedPageItemsItem = { [key: string]: unknown };
+export interface FinishedFloorIngredient {
+  batchNo: string | null;
+  expiryDate: string | null;
+  locationName: string | null;
+  name: string | null;
+  quantityMl: string | null;
+}

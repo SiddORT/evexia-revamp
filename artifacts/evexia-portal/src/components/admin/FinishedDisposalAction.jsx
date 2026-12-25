@@ -4,6 +4,7 @@ import Dialog from './Dialog.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { inr, newKey, journaledExpiry, reviewFinishedDisposal, saveFinishedDisposal } from '../../services/serverInventory.js';
+import { moneyText } from '../../services/finishedFloorText.js';
 
 /** Uses the same owner-bound expiry request journal and recovery UI as raw disposal. */
 export default function FinishedDisposalAction({ row, operation, blocked, onClose, onDone, onUncertain }) {
@@ -24,7 +25,9 @@ export default function FinishedDisposalAction({ row, operation, blocked, onClos
     try {
       const review = await reviewFinishedDisposal(body);
       const b = review.batch;
-      const ok = await confirm(`${operation === 'push' ? 'Move to pending disposal' : 'Confirm physical disposal of'} one expired finished IT bottle, ${b.batchNo}. Saved actual cost: ${inr(b.expiredValue)}. Reason: ${b.reason}. No raw ingredients will be restored. ${operation === 'flush' ? 'This is permanent.' : 'The bottle will remain in the pending disposal list until explicitly flushed.'}`,
+      const ok = await confirm(operation === 'push'
+        ? `Move expired bottle ${row.bottleNumber} of order ${row.orderNumber} to Disposal? Actual cost: ${moneyText(row.actualCost)}. Reason: ${b.reason}. It stays on the Disposal list until it is disposed.`
+        : `Confirm physical disposal of one expired finished IT bottle, ${b.batchNo}. Saved actual cost: ${inr(b.expiredValue)}. Reason: ${b.reason}. No raw ingredients will be restored. This is permanent.`,
         { title: operation === 'push' ? 'Push to Disposal' : 'Flush finished bottle', actionLabel: operation === 'push' ? 'Push to Disposal' : 'Confirm physical disposal', destructive: true });
       if (!ok) { setBusy(false); return; }
       const key = newKey();
@@ -37,7 +40,7 @@ export default function FinishedDisposalAction({ row, operation, blocked, onClos
     }
   }
   return <Dialog title={operation === 'push' ? 'Push to Disposal' : 'Flush finished bottle'} eyebrow="Inventory / Disposal"
-    description="Review one exact expired physical unit. Used units cannot be disposed. Actual valuation is retained without counting loss twice."
+    description={operation === 'push' ? 'Say why this expired bottle is going to Disposal.' : 'Review one exact expired physical unit. Used units cannot be disposed. Actual valuation is retained without counting loss twice.'}
     onClose={busy ? () => {} : onClose} dismissDisabled={busy}
     footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={onClose}>Cancel</button>
       <button type="submit" form="finished-disposal" className="admin-button admin-button--danger" disabled={busy || blocked}>{busy ? 'Working…' : 'Review'}</button></>}>

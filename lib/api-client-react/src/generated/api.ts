@@ -8,9 +8,9 @@ import type {
   FinishedAction,
   FinishedCommit,
   FinishedMatches,
+  FinishedFloorDetail,
   FinishedPage,
   FinishedReview,
-  GetFinishedInventory200,
   ImmFinishedMatchInput,
   ListFinishedInventoryParams,
   MatchReturnedImmunotherapyParams,
@@ -53858,8 +53858,8 @@ export const getGetFinishedInventoryUrl = (identity: string) => {
 export const getFinishedInventory = async (
   identity: string,
   options?: Parameters<typeof customFetch>[1],
-): Promise<GetFinishedInventory200> => {
-  return customFetch<GetFinishedInventory200>(
+): Promise<FinishedFloorDetail> => {
+  return customFetch<FinishedFloorDetail>(
     getGetFinishedInventoryUrl(identity),
     {
       ...options,
