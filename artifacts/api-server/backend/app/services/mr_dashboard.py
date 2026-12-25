@@ -108,7 +108,8 @@ def report(db, actor, start_year=None, period="all"):
                        known=mr_sales.ZERO, unavailable=0, total=0) for i in range(12)]
         by_month = {row["month"]: row for row in months}
         from app.services.order_reporting import project, achievement_rows
-        projection = project(db, full_start, full_end, mr_ids=[mr_id])
+        evidence = {}  # This request only: the selected period lies inside the year.
+        projection = project(db, full_start, full_end, mr_ids=[mr_id], reuse=evidence)
         achievement_rows(projection, full_start, full_end)  # Reject unlocated scan failures.
         for family in projection.values():
             for event in family["events"]:
@@ -133,7 +134,7 @@ def report(db, actor, start_year=None, period="all"):
 
         history = mr_sales.achievement_history.latest(db, mr_id, year)
         from app.services.mr_dashboard_financials import financial_cards
-        financial = financial_cards(db, mr_id, start, end)
+        financial = financial_cards(db, mr_id, start, end, reuse=evidence)
         return dict(mrId=str(mr_id), startYear=year, currentYear=mr_sales.current_year(), period=period,
                     dateFrom=start.isoformat(), dateTo=end.isoformat(),
                     directory=dict(doctors=doctor_count, patients=patient_count),

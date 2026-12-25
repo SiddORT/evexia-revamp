@@ -188,3 +188,4 @@
 - [Stale test baseline](stale-test-baseline.md) — compare role, permission, cleanup and sync test failures with an untouched copy before blaming a change.
 - [Talk to Data policy](talk-to-data-policy.md) — read-only fixed lookups, no patient/doctor/contact data; delete only hides from the owner.
 - [API read concurrency](read-concurrency.md) — GETs are lock-free snapshots; classify writing GETs; CPU-bound bursts do not speed up in one process.
+- [Settlement read cost](settlement-read-cost.md) — filters trust plain columns matching snapshots; MR money cards need stored totals (approval) to get much faster.

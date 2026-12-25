@@ -63,13 +63,17 @@ def saved_bases(kind, saved):
 
 
 def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=None,
-            manifest_filters=None):
+            manifest_filters=None, reuse=None):
     """One bounded batched projection for self, direct reports and Admin.
 
     Caller owns authorization, financial lock and (for dashboards) snapshot.
     Only minimal numbers/identifiers survive decryption. `kinds` limits the
     families read; `manifest_filters` checks many owners' SPT payment batches
     at once instead of one manifest query set per `mr_ids` owner.
+
+    `reuse` is a caller-local dict, never kept beyond one request: a first call
+    fills it, and a second call with the same owners for a period inside the
+    first one reads from it instead of decrypting the same orders again.
     """
     from app.services.admin_dashboard_scope import clauses as admin_clauses, normalized, selected
     budget = budget or read_budget()
@@ -106,80 +110,98 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
                 if kind == "Kit":
                     from app.services.free_kits import chargeable_clause
                     scope.append(chargeable_clause(model))
-                expected = db.scalar(select(func.count()).select_from(model).where(*scope))
-                scanned += expected
-                if scanned > mr_sales.SCAN_LIMIT:
-                    raise ImmError("Financial reporting exceeds 20,000 orders. Narrow the period.",
-                                   422, "order_reporting_limit")
-                rows = db.execute(select(model.id, model.number, model.mr_id, model.date,
-                    model.status, model.snapshot_ciphertext).where(*scope).order_by(model.id)
-                    .limit(mr_sales.SCAN_LIMIT + 1).execution_options(yield_per=200))
-                evidence = []
-                count = 0
-                try:
-                    for row in rows:
-                        budget()
-                        count += 1
-                        if count > expected:
-                            raise ValueError("Incomplete order scan")
-                        if row.status in EXCLUDED:
-                            continue
-                        normalized(row.status)
-                        if row.status not in ACTIVE:
-                            raise ValueError("Unknown obligation status")
-                        saved = None
-                        try:
-                            saved = SOURCES[kind].unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-                            if saved.get("mrId") != str(row.mr_id) or saved.get("status") != row.status:
-                                raise ValueError("Saved owner/lifecycle mismatch")
-                        except EVIDENCE_ERRORS:
+                held = reuse.get(kind) if reuse is not None else None
+                if held:
+                    evidence, credits, history = held[:3]
+                    if kind == "SPT":
+                        # Payment or credit dates can place an older order here.
+                        inside = set(db.scalars(select(model.id).where(*scope)))
+                        evidence = [r for r in evidence if r[0] in inside]
+                    else:
+                        evidence = [r for r in evidence if start <= r[3] <= end]
+                else:
+                    credits, history = None, None
+                    expected = db.scalar(select(func.count()).select_from(model).where(*scope))
+                    scanned += expected
+                    if scanned > mr_sales.SCAN_LIMIT:
+                        raise ImmError("Financial reporting exceeds 20,000 orders. Narrow the period.",
+                                       422, "order_reporting_limit")
+                    rows = db.execute(select(model.id, model.number, model.mr_id, model.date,
+                        model.status, model.snapshot_ciphertext).where(*scope).order_by(model.id)
+                        .limit(mr_sales.SCAN_LIMIT + 1).execution_options(yield_per=200))
+                    evidence = []
+                    count = 0
+                    try:
+                        for row in rows:
+                            budget()
+                            count += 1
+                            if count > expected:
+                                raise ValueError("Incomplete order scan")
+                            if row.status in EXCLUDED:
+                                continue
+                            normalized(row.status)
+                            if row.status not in ACTIVE:
+                                raise ValueError("Unknown obligation status")
                             saved = None
-                        from app.services.free_kits import is_free
-                        if kind == "Kit" and saved is not None and is_free(saved):
-                            continue
-                        # Resolve each field separately; Parking must survive a
-                        # corrupt invoice and vice versa.
-                        bases = [None, None, None]
-                        for pos in range(3):
                             try:
-                                if kind == "Kit":
-                                    bases[pos] = (mr_sales.achievement_amount(kind, saved) if pos != 1
-                                                  else settlements.saved_total(kind, saved))
-                                else:
-                                    bases[pos] = saved_bases(kind, saved)[pos]
+                                saved = SOURCES[kind].unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+                                if saved.get("mrId") != str(row.mr_id) or saved.get("status") != row.status:
+                                    raise ValueError("Saved owner/lifecycle mismatch")
                             except EVIDENCE_ERRORS:
-                                pass
-                        try:
-                            payable = settlements.saved_total(kind, saved)
-                        except EVIDENCE_ERRORS:
-                            payable = None
-                        evidence.append((row.id, row.number, row.mr_id, row.date,
-                                         row.status, bases, payable, saved is not None))
-                finally:
-                    rows.close()
-                if count != expected:
-                    raise ValueError("Incomplete order scan")
+                                saved = None
+                            from app.services.free_kits import is_free
+                            if kind == "Kit" and saved is not None and is_free(saved):
+                                continue
+                            # Resolve each field separately; Parking must survive a
+                            # corrupt invoice and vice versa.
+                            bases = [None, None, None]
+                            if kind == "Kit":
+                                for pos in range(3):
+                                    try:
+                                        bases[pos] = (mr_sales.achievement_amount(kind, saved) if pos != 1
+                                                      else settlements.saved_total(kind, saved))
+                                    except EVIDENCE_ERRORS:
+                                        pass
+                            else:
+                                # One saved breakdown yields all three together.
+                                try:
+                                    bases = list(saved_bases(kind, saved))
+                                except EVIDENCE_ERRORS:
+                                    pass
+                            try:
+                                payable = settlements.saved_total(kind, saved)
+                            except EVIDENCE_ERRORS:
+                                payable = None
+                            evidence.append((row.id, row.number, row.mr_id, row.date,
+                                             row.status, bases, payable, saved is not None))
+                    finally:
+                        rows.close()
+                    if count != expected:
+                        raise ValueError("Incomplete order scan")
                 # Separate credit and receipt reads: corrupt cash cannot erase
                 # independently valid Parking, invoices or credit deductions.
                 from app.services import credit_notes
-                credits, history = None, None
-                try:
-                    with db.begin_nested():
-                        credits = credit_notes.history(db, keys, {kind: [r[0] for r in evidence]})
-                except (*EVIDENCE_ERRORS, SQLAlchemyError):
-                    pass
-                try:
-                    with db.begin_nested():
-                        history = settlements.history(db, keys, {kind: [r[0] for r in evidence]},
-                                                      require_complete=True)
-                        ids = [r[0] for r in evidence]
-                        if ids and db.scalar(select(Entry.id).join(Batch).join(
-                            model, model.id == Entry.order_id).where(Entry.kind == kind,
-                            Entry.order_id.in_(ids), Batch.mr_id != model.mr_id).limit(1)):
-                            raise ValueError("Conflicting receipt owner")
-                except (*EVIDENCE_ERRORS, SQLAlchemyError):
-                    history = None
-                if kind == "SPT":
+                # A read that failed for the wider period is repeated for
+                # this one: evidence outside it must not blank its figures.
+                if credits is None:
+                    try:
+                        with db.begin_nested():
+                            credits = credit_notes.history(db, keys, {kind: [r[0] for r in evidence]})
+                    except (*EVIDENCE_ERRORS, SQLAlchemyError):
+                        pass
+                if history is None:
+                    try:
+                        with db.begin_nested():
+                            history = settlements.history(db, keys, {kind: [r[0] for r in evidence]},
+                                                          require_complete=True)
+                            ids = [r[0] for r in evidence]
+                            if ids and db.scalar(select(Entry.id).join(Batch).join(
+                                model, model.id == Entry.order_id).where(Entry.kind == kind,
+                                Entry.order_id.in_(ids), Batch.mr_id != model.mr_id).limit(1)):
+                                raise ValueError("Conflicting receipt owner")
+                    except (*EVIDENCE_ERRORS, SQLAlchemyError):
+                        history = None
+                if kind == "SPT" and not (held and held[3]):
                     try:
                         with db.begin_nested():
                             if filters or manifest_filters:
@@ -196,6 +218,8 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
                             complete[field] = False
                         achievement_ok = False
                         month_ok = dict.fromkeys(months, False)
+                if reuse is not None and held is None:
+                    reuse[kind] = (evidence, credits, history, manifest_ok)
                 for identity, number, owner, order_date, status, bases, payable, readable in evidence:
                     budget()
                     approved = status in mr_sales.APPROVED  # Returned never sells.

@@ -63,7 +63,9 @@ def obligations(db, keys, mr_id, *, exclude=None, doctor_id=None):
             clauses.append(chargeable_clause(source.Order))
         if doctor_id:
             clauses.append(source.Order.doctor_id == doctor_id)
-        rows = list(db.scalars(select(source.Order).where(*clauses).order_by(source.Order.id)
+        model = source.Order
+        rows = list(db.execute(select(model.id, model.number, model.date, model.status, model.doctor_id,
+                                      model.snapshot_ciphertext).where(*clauses).order_by(model.id)
                                .limit(settlements.SCAN_LIMIT + 1)))
         scanned += len(rows)
         if scanned > settlements.SCAN_LIMIT:
@@ -204,9 +206,12 @@ def dashboard(db, actor, *, offset=0, limit=25):
         doctors = list(db.scalars(select(DoctorDirectory).where(
             DoctorDirectory.id.in_(identities), DoctorDirectory.mrId == current.mr.id,
             DoctorDirectory.deleted_at.is_(None)).order_by(DoctorDirectory.id)))
+        by_doctor = defaultdict(list)
+        for record in records:
+            by_doctor[record[0].doctor_id].append(record)
         blocked = []
         for doctor in doctors:
-            position = doctor_position(records, doctor.id, policy.doctorDaysLimit, business_date)
+            position = doctor_position(by_doctor[doctor.id], doctor.id, policy.doctorDaysLimit, business_date)
             if position.pop("blocked"):
                 blocked.append(dict(doctorId=str(doctor.id), doctorName=doctor.name, **position))
         return dict(paymentLimit=settlements.fmt(policy.paymentLimit), doctorDaysLimit=policy.doctorDaysLimit,

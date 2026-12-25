@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.security import utcnow
 from app.db.models import AuditEvent
@@ -131,13 +131,22 @@ def history(db, keys, candidates, *, require_complete=False, expected_mr_id=None
         if count > HISTORY_LIMIT:
             fail("Payment history exceeds the safe search size. Narrow the order dates or order type.",
                  422, "settlement_history_limit")
-        rows = db.execute(select(Entry, Batch).join(Batch, Batch.id == Entry.batch_id)
-                          .where(*conditions).order_by(Batch.date, Batch.created_at, Entry.id)
-                          .limit(HISTORY_LIMIT + 1))
+        rows = db.execute(select(
+            Entry.id, Entry.batch_id, Entry.order_id, Entry.verified_at, Entry.verified_by,
+            Entry.payload_ciphertext, Batch.mr_id, Batch.date, Batch.created_at, Batch.actor_id,
+            Batch.payload_ciphertext.label("batch_ciphertext"))
+            .join(Batch, Batch.id == Entry.batch_id)
+            .where(*conditions).order_by(Batch.date, Batch.created_at, Entry.id)
+            .limit(HISTORY_LIMIT + 1))
         seen, allocations = set(), set()
-        for entry, batch in rows:
+        # One batch covers many entries; open it once, for this call only.
+        batches = {}
+        for entry in rows:
             receipt = unseal(keys, "entries", entry.id, entry.payload_ciphertext)
-            data = unseal(keys, "batches", batch.id, batch.payload_ciphertext)
+            data = batches.get(entry.batch_id)
+            if data is None:
+                data = batches[entry.batch_id] = unseal(
+                    keys, "batches", entry.batch_id, entry.batch_ciphertext)
             amount = exact(receipt["amount"])
             if amount <= 0:
                 fail("A saved transaction is unreadable.", 503, "settlement_saved_value")
@@ -146,27 +155,27 @@ def history(db, keys, candidates, *, require_complete=False, expected_mr_id=None
                 # join, repeated allocation or inconsistent verification pair.
                 # Keep this stricter read local to reporting; posting, verifying
                 # and the other settlement projections retain their contracts.
-                allocation = (entry.batch_id, entry.kind, entry.order_id)
+                allocation = (entry.batch_id, kind, entry.order_id)
                 if (entry.id in seen or allocation in allocations
                         or len(seen) >= expected
-                        or (expected_mr_id is not None and batch.mr_id != expected_mr_id)
+                        or (expected_mr_id is not None and entry.mr_id != expected_mr_id)
                         or (entry.verified_at is None) != (entry.verified_by is None)):
                     fail("Payment history is incomplete or inconsistent.",
                          503, "settlement_history_incomplete")
                 result = data["result"]
                 matches = [item for item in result["entries"]
                            if item["kind"] == kind and item["id"] == str(entry.order_id)]
-                if (result["id"] != str(batch.id) or result["date"] != batch.date.isoformat()
+                if (result["id"] != str(entry.batch_id) or result["date"] != entry.date.isoformat()
                         or len(matches) != 1 or exact(matches[0]["amount"]) != amount):
                     fail("Committed payment evidence is inconsistent.",
                          503, "settlement_history_incomplete")
                 seen.add(entry.id)
                 allocations.add(allocation)
             output[(kind, entry.order_id)].append(dict(
-                id=str(entry.id), batchId=str(batch.id), date=batch.date.isoformat(),
+                id=str(entry.id), batchId=str(entry.batch_id), date=entry.date.isoformat(),
                 mode=data["result"]["mode"], amount=fmt(amount),
                 verification="Verified" if entry.verified_at and entry.verified_by else "Not verified",
-                createdAt=batch.created_at.isoformat(), actorId=str(batch.actor_id),
+                createdAt=entry.created_at.isoformat(), actorId=str(entry.actor_id),
                 reference=data["result"].get("reference"),
                 verifiedAt=entry.verified_at.isoformat() if entry.verified_at else None,
                 verifiedBy=str(entry.verified_by) if entry.verified_by else None))
@@ -190,8 +199,9 @@ def credited(receipts, kind, identity):
     return active_total(receipts.credits[(kind, identity)])
 
 
-def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
-    from app.services.credit_notes import active_total, saved_invoice
+def position(kind, row, saved, receipts, credits):
+    """Exact total, cash, credit and payment status of one saved order."""
+    from app.services.credit_notes import active_total
     total = saved_total(kind, saved)
     paid = sum((exact(item["amount"]) for item in receipts), ZERO)
     credit = active_total(credits)
@@ -205,12 +215,23 @@ def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
             fail("Cancelled order has unresolved financial evidence. No zero exposure can be inferred.",
                  409, "settlement_cancellation_evidence")
         payment_status = "Cancelled"
+    return total, paid, credit, payment_status
+
+
+def payable(row, total, paid, credit):
+    return row.status in PAYABLE_STAGES and total is not None and total > paid + credit
+
+
+def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
+    from app.services.credit_notes import saved_invoice
+    total, paid, credit, payment_status = position(kind, row, saved, receipts, credits)
+    cancelled = row.status == "Cancelled"
     verification = ("No transactions" if not receipts else
                     "Verified" if all(t["verification"] == "Verified" for t in receipts) else "Not verified")
     return dict(key=f"{kind}:{row.id}", kind=kind, id=str(row.id), number=row.number,
                 date=row.date.isoformat(), version=row.version,
                 status="In process" if row.status == "Approved" else row.status,
-                payable=row.status in PAYABLE_STAGES and total is not None and total > paid + credit,
+                payable=payable(row, total, paid, credit),
                 paymentStatus=payment_status,
                 doctor=person(saved.get("doctor"), mask_contacts=mr_scope),
                 mr=person(saved.get("mr")), patients=people(saved, mask_contacts=mr_scope),
@@ -224,7 +245,13 @@ def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
 
 
 def candidate_orders(db, *, kind="All", order_from=None, order_to=None, all_saved=False,
-                      payable_only=False, order_status="All", cash_only=True):
+                      payable_only=False, order_status="All", cash_only=True,
+                      narrow=None, ciphertext=True):
+    """Authorized candidates as (kind, source, plain-column row).
+
+    The scan limit counts the unnarrowed scope; `narrow(kind, model)` only
+    reduces what is read, using saved plain columns.
+    """
     candidates, scanned = [], 0
     for label, source in SOURCES.items():
         if cash_only and label == "Lupin":
@@ -252,13 +279,78 @@ def candidate_orders(db, *, kind="All", order_from=None, order_to=None, all_save
         if scanned > SCAN_LIMIT:
             fail("Settlement search exceeds 20,000 candidate orders. Narrow the order dates or type.",
                  422, "settlement_scan_limit")
-        rows = list(db.scalars(select(model).where(*clauses)
+        columns = [model.id, model.number, model.date, model.status, model.version,
+                   model.doctor_id, model.mr_id]
+        if hasattr(model, "patient_id"):
+            columns.append(model.patient_id)
+        if ciphertext:
+            columns.append(model.snapshot_ciphertext)
+        if narrow:
+            clauses.extend(narrow(label, model))
+        rows = list(db.execute(select(*columns).where(*clauses)
                               .order_by(model.date.desc(), model.id.desc()).limit(SCAN_LIMIT + 1)))
         if len(candidates) + len(rows) > SCAN_LIMIT:
             fail("Settlement search grew beyond 20,000 orders. Narrow the order dates or type.",
                  422, "settlement_scan_limit")
         candidates.extend((label, source, row) for row in rows)
     return candidates
+
+
+def patient_members(label):
+    """Membership table and patient columns for multi-patient order kinds."""
+    if label == "SPT":
+        from app.db.spt_models import SptMembership as Member
+        return Member, (Member.master_patient_id, Member.spt_patient_id)
+    from app.db.lupin_models import LupinPatient as Member
+    return Member, (Member.patient_id,)
+
+
+def narrowing(*, doctor_id, mr_id, patient_id, verification, payment_from, payment_to):
+    """Listing filters that saved plain columns answer exactly, without decryption."""
+    def clauses(label, model):
+        output = []
+        if doctor_id:
+            output.append(model.doctor_id == doctor_id)
+        if mr_id:
+            output.append(model.mr_id == mr_id)
+        if patient_id:
+            if hasattr(model, "patient_id"):
+                output.append(model.patient_id == patient_id)
+            else:
+                member, columns = patient_members(label)
+                output.append(select(member.order_id).where(
+                    member.order_id == model.id, or_(*(c == patient_id for c in columns))).exists())
+        linked = (Entry.kind == label, Entry.order_id == model.id)
+        receipt = select(Entry.id).where(*linked)
+        unverified = receipt.where(or_(Entry.verified_at.is_(None), Entry.verified_by.is_(None))).exists()
+        if verification == "No transactions":
+            output.append(~receipt.exists())
+        elif verification == "Verified":
+            output.extend((receipt.exists(), ~unverified))
+        elif verification == "Not verified":
+            output.append(unverified)
+        if payment_from or payment_to:
+            # One receipt must satisfy both bounds; its date is the batch date.
+            dated = receipt.join(Batch, Batch.id == Entry.batch_id)
+            if payment_from:
+                dated = dated.where(Batch.date >= payment_from)
+            if payment_to:
+                dated = dated.where(Batch.date <= payment_to)
+            output.append(dated.exists())
+        return output
+    return clauses
+
+
+def matches_search(label, row, saved, query):
+    """Search only authorized, projected facts; never hidden contacts,
+    encrypted operational identifiers or internal UUIDs."""
+    searchable = [row.number, row.date.isoformat(),
+                  "In process" if row.status == "Approved" else row.status, label]
+    for value in [person(saved.get("doctor")), person(saved.get("mr")), *people(saved)]:
+        if value:
+            searchable.extend(str(value.get(field) or "") for field in
+                              ("name", "code", "qualification"))
+    return query in " ".join(searchable).casefold()
 
 
 def listing(db, actor, *, kind="All", order_from=None, order_to=None,
@@ -279,48 +371,76 @@ def listing(db, actor, *, kind="All", order_from=None, order_to=None,
                 fail("Choose one order type to find orders for a noncash credit.", 422, "invalid_request")
         if current.role == "mr" and mr_id and mr_id != current.mr.id:
             fail("The MR filter is fixed to your signed-in identity.", 403, "access_denied")
-        candidates = candidate_orders(db, kind=kind, order_from=order_from, order_to=order_to,
-                                      all_saved=True, payable_only=payable_only,
-                                      order_status=order_status, cash_only=not credit_candidates)
-        scoped = defaultdict(list)
-        for label, _, row in candidates:
-            scoped[label].append(row.id)
-        receipts = history(db, keys, scoped)
-        items = []
+        from app.services.free_kits import is_free
+        query = search.strip().casefold()
+        # Only these filters need facts inside the encrypted order.
+        needs_position = payable_only or payment_status != "All"
+
+        def read(narrowed_by_content):
+            return candidate_orders(
+                db, kind=kind, order_from=order_from, order_to=order_to, all_saved=True,
+                payable_only=payable_only, order_status=order_status,
+                cash_only=not credit_candidates, ciphertext=narrowed_by_content,
+                narrow=narrowing(doctor_id=doctor_id, mr_id=mr_id, patient_id=patient_id,
+                                 verification=verification, payment_from=payment_from,
+                                 payment_to=payment_to))
+
+        def receipts_for(chosen):
+            scoped = defaultdict(list)
+            for label, _, row, *_ in chosen:
+                scoped[label].append(row.id)
+            return history(db, keys, scoped)
+
+        def newest(item):
+            label, _, row, *_ = item
+            return row.date, label, str(row.id)
+
+        def opened(label, source, row):
+            return source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+
+        def records(page, receipts):
+            return [projection(label, row, saved, receipts[(label, row.id)],
+                               credits=receipts.credits[(label, row.id)], mr_scope=current.role == "mr")
+                    for label, _, row, saved in page]
+
+        if not query and not needs_position:
+            # Plain columns settle filtering, count and order: open one page only.
+            candidates = sorted(read(False), key=newest, reverse=True)
+            chosen = candidates[offset:offset + limit]
+            ciphertexts = {}
+            for kind_label, source in SOURCES.items():
+                identities = [row.id for label, _, row in chosen if label == kind_label]
+                if identities:
+                    model = source.Order
+                    ciphertexts.update(db.execute(select(model.id, model.snapshot_ciphertext)
+                                                  .where(model.id.in_(identities))).all())
+            page = [(label, source, row, source.unseal(keys, "orders", row.id, ciphertexts[row.id]))
+                    for label, source, row in chosen]
+            # A Free kit missing its quota row would distort the count; scan instead.
+            if not any(label == "Kit" and is_free(saved) for label, _, _, saved in page):
+                return dict(items=records(page, receipts_for(page)), total=len(candidates),
+                            offset=offset, limit=limit)
+        candidates = read(True)
+        receipts = receipts_for(candidates) if needs_position else None
+        matched = []
         for label, source, row in candidates:
-            if doctor_id and row.doctor_id != doctor_id or mr_id and row.mr_id != mr_id:
-                continue
-            saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-            from app.services.free_kits import is_free
+            saved = opened(label, source, row)
             if label == "Kit" and is_free(saved):
                 continue
-            record = projection(label, row, saved, receipts[(label, row.id)],
-                                credits=receipts.credits[(label, row.id)], mr_scope=current.role == "mr")
-            if payable_only and not record["payable"]:
+            if needs_position:
+                total, paid, credit, state = position(
+                    label, row, saved, receipts[(label, row.id)], receipts.credits[(label, row.id)])
+                if payable_only and not payable(row, total, paid, credit):
+                    continue
+                if payment_status != "All" and state != payment_status:
+                    continue
+            if query and not matches_search(label, row, saved, query):
                 continue
-            if payment_status != "All" and record["paymentStatus"] != payment_status:
-                continue
-            # Search only authorized, projected facts; never hidden contacts,
-            # encrypted operational identifiers or internal UUIDs.
-            searchable = [record["number"], record["date"], record["status"], record["kind"]]
-            for value in [record["doctor"], record["mr"], *record["patients"]]:
-                if value:
-                    searchable.extend(str(value.get(field) or "") for field in
-                                      ("name", "code", "qualification"))
-            if search.strip().casefold() not in " ".join(searchable).casefold():
-                continue
-            if patient_id and not any(p["id"] == str(patient_id) for p in record["patients"]):
-                continue
-            if verification != "All" and record["verification"] != verification:
-                continue
-            if (payment_from or payment_to) and not any(
-                (not payment_from or receipt["date"] >= payment_from.isoformat()) and
-                (not payment_to or receipt["date"] <= payment_to.isoformat())
-                for receipt in record["transactions"]):
-                continue
-            items.append(record)
-        items.sort(key=lambda r: (r["date"], r["kind"], r["id"]), reverse=True)
-        return dict(items=items[offset:offset + limit], total=len(items), offset=offset, limit=limit)
+            matched.append((label, source, row, saved))
+        matched.sort(key=newest, reverse=True)
+        page = matched[offset:offset + limit]
+        return dict(items=records(page, receipts_for(page) if receipts is None else receipts), total=len(matched),
+                    offset=offset, limit=limit)
     return transaction(db, actor, work, resource="credit_note" if credit_candidates else "settlement",
                        action="create" if credit_candidates else None)
 
@@ -332,7 +452,27 @@ def references(db, actor, kind, *, search="", offset=0, limit=25):
         found = {}
         # Shared with the protected credit-note MR filter. Saved reference
         # labels do not make Lupin a cash candidate or authorize a posting.
-        for label, source, row in candidate_orders(db, all_saved=True, cash_only=False):
+        candidates = candidate_orders(db, all_saved=True, cash_only=False)
+        # Saved identities also held in plain columns: an order can add an
+        # option only while one of them is still unlisted.
+        members = defaultdict(set)
+        if kind == "patients":
+            for label in ("Lupin", "SPT"):
+                identities = [row.id for item, _, row in candidates if item == label]
+                if identities:
+                    member, columns = patient_members(label)
+                    for order_id, *values in db.execute(select(member.order_id, *columns)
+                                                        .where(member.order_id.in_(identities))):
+                        members[order_id].update(str(v) for v in values if v)
+        for label, source, row in candidates:
+            if kind == "patients":
+                patient = getattr(row, "patient_id", None)
+                plain = members[row.id] | ({str(patient)} if patient else set())
+            else:
+                identity = row.doctor_id if kind == "doctors" else row.mr_id
+                plain = {str(identity)} if identity else set()
+            if plain <= found.keys():
+                continue
             saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
             values = people(saved) if kind == "patients" else [person(saved.get("doctor" if kind == "doctors" else "mr"))]
             for value in values:

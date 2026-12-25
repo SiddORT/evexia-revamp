@@ -25,10 +25,10 @@ def combined_totals(amounts):
     return {field: combined([value[field] for value in amounts]) for field in FIELDS}
 
 
-def financial_cards(db, mr_id, start, end):
+def financial_cards(db, mr_id, start, end, *, reuse=None):
     from app.services.order_reporting import project
     configured = {k: p["totals"] for k, p in
-                  project(db, start, end, mr_ids=[mr_id]).items()}
+                  project(db, start, end, mr_ids=[mr_id], reuse=reuse).items()}
     totals = combined_totals(configured.values())
     return dict(scope="configured-subtotal", totals=totals, contributions=[
         dict(kind=kind, state="configured", totals=configured[kind])

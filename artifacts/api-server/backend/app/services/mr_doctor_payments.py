@@ -37,7 +37,9 @@ def report(db, actor, *, search="", offset=0, limit=25):
             # decryption. MR-supply orders, drafts and other MRs never enter.
             for kind, source in SOURCES.items():
                 from app.services.free_kits import chargeable_clause
-                rows = list(db.scalars(select(source.Order).where(
+                model = source.Order
+                rows = list(db.execute(select(model.id, model.date, model.status, model.doctor_id,
+                                              model.snapshot_ciphertext).where(
                     source.Order.mr_id == current.mr.id,
                     source.Order.doctor_id.in_(identities),
                     *([chargeable_clause(source.Order)] if kind == "Kit" else []),
