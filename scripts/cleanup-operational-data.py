@@ -95,6 +95,9 @@ PARTIAL_DELETE_TABLES: frozenset[str] = frozenset({
 # Operational, master, directory, clinical, order, financial, inventory, staff,
 # custom role, session, and log tables completely cleared during cleanup.
 DELETE_TABLES: frozenset[str] = frozenset({
+    # Talk to Data chats and usage log
+    "talk_exchanges",
+    "talk_chats",
     # Master-dependent settings tied to deleted categories / allergens / locations
     "immunotherapy_dilution_material",
     "immunotherapy_extract_settings",

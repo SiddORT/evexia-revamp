@@ -42,6 +42,10 @@ export const ADMIN_PERMISSION_MODULES = [
       labels: { view: 'View / Preview', download: 'Download PDF' },
       hints: { view: 'Existing authored public reference guides only. Not permission to read business records, private attachments or issue unapproved order documents.' } },
   ] },
+  { key: 'talk-to-data', label: 'Talk to Data', resources: [
+    { key: 'talk_to_data', label: 'Talk to Data', actions: ['use'],
+      hints: { use: 'Ask an AI service questions about saved data. Each answer still needs the matching data permission, such as Dashboard or Stock Status. Questions are sent to an outside AI service and usage is logged.' } },
+  ] },
   { key: 'learning-library', label: 'Learning Library', resources: [
     { key: 'best_practices', label: 'Best Practices', actions: ['manage'],
       labels: { manage: 'Manage Best Practices' } },

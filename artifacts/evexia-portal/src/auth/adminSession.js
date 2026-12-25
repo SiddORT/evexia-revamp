@@ -855,6 +855,59 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   return data;
 }
 
+// Talk to Data chats (permitted staff) and its Super Admin usage log. Questions
+// are never replayed: a lost reply may already be saved in the chat history.
+export async function talkToDataRequest(path, { params = {}, body, signal } = {}) {
+  const id = '[0-9a-f-]{36}';
+  const log = path === '/log' || path === '/log/users';
+  const allowed = body === undefined
+    ? log || new RegExp(`^/(?:status|chats|chats/${id})$`).test(path)
+    : new RegExp(`^/(?:questions|chats/${id}/(?:archive|delete))$`).test(path);
+  if (!allowed) throw new SessionError('Unsupported Talk to Data operation.');
+  const epoch = generation;
+  const owner = state.user?.id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in again before retrying.', 401);
+    }
+    if (log ? !isSuperAdminIdentity(state.user) : !hasCapability(state.user, 'talk_to_data', 'use')) {
+      throw new SessionError('Talk to Data permission is not granted.', 403);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value !== '' && value != null) search.set(key, String(value)); });
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/admin/talk-to-data${path}${search.size ? `?${search}` : ''}`, {
+      method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
+    });
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new SessionError(path === '/questions'
+      ? 'The reply was not received. Check chat history before asking again.'
+      : 'Talk to Data could not be loaded. Retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry.'
+      : response.status === 403 ? 'Talk to Data permission is not granted.'
+      : typeof data?.error?.code === 'string' && data.error.code.startsWith('talk_') && typeof data.error.message === 'string'
+        && response.status < 500 ? data.error.message
+      : 'Talk to Data is temporarily unavailable. Please try again.', response.status);
+  }
+  return data;
+}
+
 // Super Admin Upcoming Dosage Notifications report: one read and one file export.
 export async function upcomingDosageRequest({ params = {}, signal, exportDisplay } = {}) {
   const download = Boolean(params.format);

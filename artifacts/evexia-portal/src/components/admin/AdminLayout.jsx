@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Activity, Boxes, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, History, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
+import { Activity, Boxes, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, History, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, MessagesSquare, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
 import BrandMark from '../BrandMark.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { MASTER_CATALOGUE, isStaffIdentity, isSuperAdminIdentity, canReadResource, hasCapability, staffPathAllowed } from '../../auth/capabilities.js';
@@ -11,6 +11,7 @@ import { useAdminPreferences } from './adminPreferences.js';
 import '../../admin.css';
 import { recordPageVisit, flushActivityBeforeExit } from '../../activity/activityTracker.js';
 import NotificationBell from '../notifications/NotificationBell.jsx';
+import TalkToData from '../talk/TalkToData.jsx';
 import ActivityRecordingStatus from '../../activity/ActivityRecordingStatus.jsx';
 import { ORDER_DESTINATIONS } from '../../config/orders.js';
 import PortalBreadcrumbs from '../navigation/PortalBreadcrumbs.jsx';
@@ -116,6 +117,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   useEffect(() => {
     if (active) recordPageVisit(location);
   }, [active, location, user?.id]);
+  const showTalk = hasCapability(user, 'talk_to_data', 'use');
   const profileName = staff ? user?.staff_name || 'Staff name not available' : user?.display_name || 'Super Admin';
   const profileAccount = user?.username || 'Account ID not available';
   const profileDesignation = user?.staff_designation || 'Designation not available';
@@ -316,7 +318,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   }, [compact, drawerOpen]);
 
   return (
-    <div className={`admin-shell${isCollapsed ? ' admin-shell--collapsed' : ''}`} data-admin-page={title} data-admin-theme={theme} data-admin-appearance={appearance}>
+    <div className={`admin-shell${isCollapsed ? ' admin-shell--collapsed' : ''}${showTalk ? ' admin-shell--talk' : ''}`} data-admin-page={title} data-admin-theme={theme} data-admin-appearance={appearance}>
       {drawerOpen && compact && <button type="button" className="admin-backdrop" aria-label="Close navigation" tabIndex={-1} onClick={() => closeDrawer()} data-testid="button-close-navigation-backdrop" />}
       <aside ref={sidebarRef} id="admin-navigation" className={`admin-sidebar${drawerOpen ? ' admin-sidebar--open' : ''}`} aria-label="Admin navigation" aria-hidden={compact && !drawerOpen} inert={compact && !drawerOpen ? true : undefined} role={compact && drawerOpen ? 'dialog' : undefined} aria-modal={compact && drawerOpen ? true : undefined}>
         <div className="admin-sidebar__brand">
@@ -462,6 +464,9 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
                   {canReadResource(user, 'email_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
                     <Mail size={15} aria-hidden="true" /> Email Logs
                   </DropdownMenu.Item>}
+                  {!staff && isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/talk-to-data-log')} data-testid="link-admin-talk-to-data-log">
+                    <MessagesSquare size={15} aria-hidden="true" /> Talk to Data Log
+                  </DropdownMenu.Item>}
                   {!staff && <DropdownMenu.Separator className="admin-dropdown__separator" />}
                   <DropdownMenu.Item className="admin-dropdown__item admin-dropdown__item--danger" onSelect={() => void signOut()} data-testid="link-admin-sign-out">
                     <LogOut size={15} aria-hidden="true" /> Log Out
@@ -480,6 +485,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           </AdminPageMetaContext.Provider>
         </main>
       </div>
+      {showTalk && active && <TalkToData key={user.id} user={user} onOpenPath={go} />}
     </div>
   );
 }

@@ -144,6 +144,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0164_talk_to_data"]:
+            from app.services.talk_to_data import ready as talk_ready
+            talk_ready(db)
+            revisions = ["0163_template_toggles"]
         if revisions == ["0163_template_toggles"]:
             db.execute(text("SELECT enabled FROM email_templates LIMIT 0"))
             db.execute(text("SELECT enabled,version FROM inventory_expiry_templates LIMIT 0"))

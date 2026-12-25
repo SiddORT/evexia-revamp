@@ -131,6 +131,7 @@ from app.api.v1.kit_report import router as kit_report_router
 from app.api.v1.territory_sales_report import router as territory_sales_report_router
 from app.api.v1.allergen_demand_report import router as allergen_demand_report_router
 from app.api.v1.order_drafts import router as order_drafts_router
+from app.api.v1.talk_to_data import router as talk_to_data_router
 from app.api.v1.inventory_expiry import router as inventory_expiry_router
 
 
@@ -594,6 +595,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_dashboard_router, prefix="/api/v1")
     app.include_router(order_notifications_router, prefix="/api/v1")
     app.include_router(order_drafts_router, prefix="/api/v1")
+    app.include_router(talk_to_data_router, prefix="/api/v1")
     app.include_router(roles_router, prefix="/api/v1")
     app.include_router(role_urls_router, prefix="/api/v1")
     app.include_router(communication_router, prefix="/api/v1")

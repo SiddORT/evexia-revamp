@@ -50,6 +50,7 @@ const destinations = [
     ['roles-permissions', 'Roles & Permissions', 'User Management'],
     ['shipments', 'Shipments'], ['documents', 'Documents'],
     ['activity-logs', 'Sessions & Activity Logs'], ['download-logs', 'Download Logs'],
+    ['talk-to-data-log', 'Talk to Data Log'],
     ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
     ...REPORTS.map(({ slug, name }) => [`reports/${slug}`, name, 'Reports']),
     ['accounts/settlements', 'Settlements', 'Accounts'],

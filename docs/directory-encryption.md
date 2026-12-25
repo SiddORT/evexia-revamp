@@ -489,6 +489,10 @@ but still belongs in the restricted operator change record.
 
 ## Final-schema rotation and verification (separate approval required)
 
+**Talk to Data chats are not rotated.** `talk_chats` and `talk_exchanges` use the
+directory keyring but are outside this tool's inventory. Keep every directory
+key that was active while chats were saved; retiring one makes them unreadable.
+
 `app.services.directory_rotation` is an offline operator command, not an API,
 startup migration or deployment action. It requires exactly one revision row at
 `0030_directory_crypto_retirement`, `0031_role_hostnames`,

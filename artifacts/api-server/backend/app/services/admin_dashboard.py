@@ -51,6 +51,28 @@ def transaction(db, actor, work):
         raise
 
 
+def order_counts(db, filters, start, end):
+    """Orders by type, and by presented status. Caller owns authorization."""
+    status = filters["status"]
+    counts = dict.fromkeys(KINDS, 0)
+    statuses = {s: dict.fromkeys(KINDS, 0) for s in STATUSES}
+    for family in KINDS:
+        if not selected(family, filters):
+            continue
+        model = SOURCES[family].Order
+        # Detect unsupported statuses BEFORE filtering by a normalized label.
+        broad = {**filters, "status": None}
+        grouped = list(db.execute(select(model.status, func.count()).where(
+            *clauses(model, broad, start, end)).group_by(model.status)))
+        for saved_status, total in grouped:
+            label = normalized(saved_status)
+            if status and label != status:
+                continue
+            counts[family] += total
+            statuses[label][family] += total
+    return counts, statuses
+
+
 def report(db, actor, year=None, mr_id=None, zone_id=None, kind=None, status=None,
            search="", offset=0, limit=25):
     def work():
@@ -60,22 +82,7 @@ def report(db, actor, year=None, mr_id=None, zone_id=None, kind=None, status=Non
         start, end = mr_sales.bounds(start_year, "all")
         filters = dict(startYear=start_year, mrId=str(mr_id) if mr_id else None,
                        zoneId=str(zone_id) if zone_id else None, kind=kind, status=status)
-        counts = dict.fromkeys(KINDS, 0)
-        statuses = {s: dict.fromkeys(KINDS, 0) for s in STATUSES}
-        for family in KINDS:
-            if not selected(family, filters):
-                continue
-            model = SOURCES[family].Order
-            # Detect unsupported statuses BEFORE filtering by a normalized label.
-            broad = {**filters, "status": None}
-            grouped = list(db.execute(select(model.status, func.count()).where(
-                *clauses(model, broad, start, end)).group_by(model.status)))
-            for saved_status, total in grouped:
-                label = normalized(saved_status)
-                if status and label != status:
-                    continue
-                counts[family] += total
-                statuses[label][family] += total
+        counts, statuses = order_counts(db, filters, start, end)
         directory = {}
         for label, model in (("products", ComboProduct), ("doctors", DoctorDirectory),
                              ("patients", PatientDirectory), ("mrs", MRDirectory)):

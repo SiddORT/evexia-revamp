@@ -112,6 +112,7 @@ const ExpiryInventory = lazyRoute(() => import('./pages/admin/ExpiryInventory.js
 const FinishedFloor = lazyRoute(() => import('./pages/admin/FinishedFloor.jsx'));
 const ActivityLogs = lazyRoute(() => import('./pages/admin/ActivityLogs.jsx'));
 const DownloadLogs = lazyRoute(() => import('./pages/admin/DownloadLogs.jsx'));
+const TalkToDataLog = lazyRoute(() => import('./pages/admin/TalkToDataLog.jsx'));
 const EmailLogs = lazyRoute(() => import('./pages/admin/EmailLogs.jsx'));
 const StellergoTemplates = lazyRoute(() => import('./pages/admin/StellergoTemplates.jsx'));
 const BestPractices = lazyRoute(() => import('./pages/admin/BestPractices.jsx'));
@@ -168,6 +169,7 @@ function App() {
       <Route path="/admin/documents" component={Documents} />
       <Route path="/admin/activity-logs" component={ActivityLogs} />
       <Route path="/admin/download-logs" component={DownloadLogs} />
+      <Route path="/admin/talk-to-data-log" component={TalkToDataLog} />
       <Route path="/admin/email-logs" component={EmailLogs} />
       <Route path="/admin/stellergo-kit-test">{() => <StellergoTemplates mode="list" />}</Route>
       <Route path="/admin/stellergo-kit-test/allergens">{() => <StellergoTemplates mode="allergens" />}</Route>

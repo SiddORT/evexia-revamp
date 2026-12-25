@@ -26,4 +26,5 @@ ADMIN_RESOURCE_ACTIONS = {
     "in_house_stock": ("view", "add", "export", "transfer", "convert"),
     "pricing_rule": ("view", "edit", "status", "history", "import", "export"),
     "best_practices": ("manage",),
+    "talk_to_data": ("use",),
 }

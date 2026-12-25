@@ -1266,6 +1266,11 @@ are prepared, not applied. Source/diff review and offline contract generation on
 no tests/builds/typechecks, regression/release or validation wrappers,
 runtime/browser probes, service starts/restarts, live writes, migrations or deployment.
 
+## Talk to Data
+
+Read-only admin data chat, off until the operator sets an AI provider and key.
+Setup, permissions and limits: `docs/talk-to-data.md`.
+
 ## Assets
 
 ### Connected Patient 360

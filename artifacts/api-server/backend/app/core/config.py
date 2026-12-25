@@ -88,6 +88,29 @@ class Settings(BaseSettings):
     # Resolved only by authorized setup requests, never at startup.
     stellergo_seed_dir: str | None = None
 
+    # Talk to Data: an outside AI service, off until a provider and key are set.
+    # The key stays on the server and is never returned to any client.
+    talk_to_data_provider: str | None = None  # "openai" or "anthropic"
+    talk_to_data_model: str | None = None
+    talk_to_data_api_key: SecretStr | None = None
+    # Kept below the packaged web proxy's 60 second response timeout.
+    talk_to_data_timeout_seconds: int = 50
+    talk_to_data_daily_limit: int = 100  # questions per user in any 24 hours
+
+    @field_validator("talk_to_data_timeout_seconds")
+    @classmethod
+    def bounded_talk_timeout(cls, value: int) -> int:
+        if not 10 <= value <= 55:
+            raise ValueError("TALK_TO_DATA_TIMEOUT_SECONDS must be between 10 and 55 seconds")
+        return value
+
+    @field_validator("talk_to_data_daily_limit")
+    @classmethod
+    def bounded_talk_limit(cls, value: int) -> int:
+        if not 1 <= value <= 1000:
+            raise ValueError("TALK_TO_DATA_DAILY_LIMIT must be between 1 and 1000 questions")
+        return value
+
     @field_validator("app_env")
     @classmethod
     def valid_environment(cls, value: str) -> str:

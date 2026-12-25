@@ -185,3 +185,5 @@
 - [Profit & Loss policy](profit-loss-sale-policy.md) — proportional GST removal for Sale; actual cost only; unknown orders leave all totals.
 - [Inventory report basis](inventory-report-basis.md) — purchases at saved PO rate; other figures actual cost only; no double counting of dilutions or restored use.
 - [Message on/off switch](message-switch-policy.md) — every template send honours it; switching on never releases earlier work; readiness ignores it.
+- [Stale test baseline](stale-test-baseline.md) — compare role, permission, cleanup and sync test failures with an untouched copy before blaming a change.
+- [Talk to Data policy](talk-to-data-policy.md) — read-only fixed lookups, no patient/doctor/contact data; delete only hides from the owner.

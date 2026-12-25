@@ -58,7 +58,7 @@ export const ACTION_LABELS = Object.freeze({
   delivery: 'Delivery', return: 'Return', verify: 'Verify', revert: 'Reverse',
   ledger: 'Ledger', consumption: 'Order use', adjustment_edit: 'Edit manual adjustment', consumption_edit: 'Edit manual consumption',
   separate: 'Separate', cost: 'Cost',
-  flush: 'Flush', transfer: 'Transfer', convert: 'Convert', default: 'Default', download: 'Download',
+  use: 'Use', flush: 'Flush', transfer: 'Transfer', convert: 'Convert', default: 'Default', download: 'Download',
 });
 export const PERMISSION_MODULES = Object.freeze([
   { key: 'masters', label: 'Masters', info: 'Master grants do not delegate Product Assemble, protected account operations or manual stock adjustments.',
