@@ -16,7 +16,8 @@ import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import {
-  createSymptom, downloadSymptomFile, editSymptom, exportSymptoms, listSymptoms,
+  createSymptom, decideWaitingSymptom, downloadSymptomFile, editSymptom, exportSymptoms, listSymptoms,
+  listWaitingSymptoms,
 } from '../../services/serverSymptoms.js';
 import '../../mr.css';
 import '../../allergen.css';
@@ -154,6 +155,7 @@ function Workspace() {
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-symptom-feedback">{feedback}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-symptom-error">{actionError}</div>}
+    <WaitingSymptoms revision={revision} onStart={() => setFeedback('')} onDecided={(msg) => { setFeedback(msg); retry(); }} onClosed={retry} />
     <section className="admin-panel admin-allergen-panel" aria-label="Symptom list">
       <div className="admin-toolbar master-filter-toolbar">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => { retry(); setActionError(''); }} data-testid="button-refresh-symptoms">Refresh</button>
@@ -179,6 +181,76 @@ function Workspace() {
     {editing && <SymptomForm record={editing === 'new' ? null : editing} canSave={editing === 'new' ? can.add : can.edit} onClose={() => { setEditing(null); retry(); }} onSaved={(msg) => { setEditing(null); setFeedback(msg); retry(); }} />}
     {confirming && <ConfirmationDialog pending={pending} blocked={blocked || !can.edit} title={`${actionName} symptom?`} description={`${actionName} ${confirming.name}? Saved episodes keep their wording.`} actionLabel={actionName} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
   </AdminLayout>;
+}
+
+function WaitingSymptoms({ revision, onStart, onDecided, onClosed }) {
+  const can = useResourceActions('symptom');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [choice, setChoice] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const guard = reportingIdentityGuard();
+    setError(''); setData(null);
+    listWaitingSymptoms({ limit: pageSize, offset: (page - 1) * pageSize }, controller.signal)
+      .then((r) => {
+        guard();
+        if (!r || !Array.isArray(r.items) || !Number.isSafeInteger(r.total)) throw new Error('invalid');
+        const last = Math.max(1, Math.ceil(r.total / pageSize));
+        if (page > last) setPage(last); else setData(r);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return; try { guard(); } catch { return; }
+        setError('Waiting symptoms could not be loaded.');
+      });
+    return () => controller.abort();
+  }, [page, pageSize, revision, attempt]);
+
+  const approving = choice?.action === 'approve';
+  const allowed = approving ? can.add : can.edit;
+  function ask(item, action) { onStart(); setActionError(''); setBlocked(false); setChoice({ item, action }); }
+  async function decide() {
+    if (pending || blocked || !allowed) return;
+    const { item } = choice;
+    const guard = reportingIdentityGuard();
+    setPending(true); setActionError('');
+    try {
+      await decideWaitingSymptom(item, choice.action); guard();
+      setChoice(null);
+      onDecided(approving ? `${item.name} added to Symptom Master.` : `${item.name} declined.`);
+    } catch (cause) {
+      try { guard(); } catch { return; }
+      setActionError(cause?.ambiguous ? explain(cause) : cause?.message || 'Request failed.');
+      setBlocked(isBlocking(cause));
+    } finally { setPending(false); }
+  }
+  return <section className="admin-panel admin-allergen-panel" aria-labelledby="symptom-waiting-title" style={{ marginBottom: 16 }} data-testid="section-symptom-waiting">
+    <div className="admin-toolbar"><h2 id="symptom-waiting-title" style={{ margin: 0, fontSize: 16 }}>Waiting for approval{data?.total ? ` (${data.total})` : ''}</h2></div>
+    {error ? <div className="admin-empty" role="alert"><p>{error}</p><button type="button" className="admin-button" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-waiting">Retry</button></div>
+      : !data ? <p className="admin-empty" role="status">Loading waiting symptoms…</p>
+      : !data.total ? <p className="admin-empty" data-testid="status-waiting-empty">No symptoms waiting.</p>
+      : <>
+        <ul style={{ listStyle: 'none', margin: 0, padding: '0 16px' }} aria-label="Symptoms waiting for approval">
+          {data.items.map((item) => <li key={item.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 0', borderTop: '1px solid var(--admin-border)' }} data-testid={`row-waiting-symptom-${item.id}`}>
+            <strong style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{item.name}</strong>
+            <span style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="admin-button" disabled={!can.add} aria-label={`Approve ${item.name}`} onClick={() => ask(item, 'approve')} data-testid={`button-approve-symptom-${item.id}`}>Approve</button>
+              <button type="button" className="admin-button admin-button--secondary" disabled={!can.edit} aria-label={`Decline ${item.name}`} onClick={() => ask(item, 'decline')} data-testid={`button-decline-symptom-${item.id}`}>Decline</button>
+            </span>
+          </li>)}
+        </ul>
+        {data.total > 25 && <TablePagination page={page} pageSize={pageSize} pageCount={Math.max(1, Math.ceil(data.total / pageSize))} filtered={data.total} total={data.total} label="waiting symptoms" onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} testId="text-waiting-symptom-count" />}
+      </>}
+    {choice && <ConfirmationDialog pending={pending} blocked={blocked || !allowed} title={approving ? 'Approve symptom?' : 'Decline symptom?'}
+      description={approving ? `Add ${choice.item.name} to Symptom Master as Active. All doctors can then select it.` : `${choice.item.name} will not be added to Symptom Master. Doctors who entered it keep it in their own list.`}
+      actionLabel={approving ? 'Approve' : 'Decline'} onConfirm={decide} onClose={() => { setChoice(null); onClosed(); }} error={actionError} />}
+  </section>;
 }
 
 function SymptomForm({ record, canSave, onClose, onSaved }) {

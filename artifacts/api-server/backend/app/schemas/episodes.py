@@ -46,6 +46,23 @@ class SymptomPage(Strict):
     offset: int
 
 
+class WaitingSymptom(Strict):
+    id: uuid.UUID
+    name: str
+
+
+class WaitingSymptomPage(Strict):
+    items: list[WaitingSymptom]
+    total: int
+    limit: int
+    offset: int
+
+
+class WaitingSymptomDecision(Strict):
+    name: str
+    decision: Literal["approved", "declined"]
+
+
 class SymptomReviewValues(Strict):
     name: str
     status: str

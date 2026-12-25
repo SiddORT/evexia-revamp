@@ -132,6 +132,7 @@ DELETE_TABLES: frozenset[str] = frozenset({
     "languages",
     "language_changes",
     "symptoms",
+    "custom_symptom_decisions",
     # Non-Super-Admin staff & custom roles
     "custom_roles",
     "staff_login_identifiers",

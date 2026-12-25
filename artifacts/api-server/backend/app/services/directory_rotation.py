@@ -82,7 +82,7 @@ def _fields(db):
     # This does NOT relax _lock's independently reviewed schema admission. The
     # consent-era operator boundary remains fail-closed pending its own review.
     current_revisions = set(db.scalars(text("SELECT version_num FROM alembic_version")))
-    if current_revisions in ({VENDOR_SPLIT_ADDRESS_REVISION}, {"0150_allergen_remark"}, {"0151_manual_consumption"}, {"0152_movement_edit"}, {"0153_adjustment_consumption_edits"}, {"0154_pricing_same_date_revisions"}, {"0155_allergy_appointment_rejection"}, {"0156_best_practices_library"}, {"0157_best_practice_publication"}, {"0158_doctor_my_day"}, {"0159_readable_it_document_folders"}, {"0160_doctor_custom_symptoms"}, {"0161_stellergo_visibility"}, {"0162_notification_events"}, {"0163_template_toggles"}, {"0164_talk_to_data"}):
+    if current_revisions in ({VENDOR_SPLIT_ADDRESS_REVISION}, {"0150_allergen_remark"}, {"0151_manual_consumption"}, {"0152_movement_edit"}, {"0153_adjustment_consumption_edits"}, {"0154_pricing_same_date_revisions"}, {"0155_allergy_appointment_rejection"}, {"0156_best_practices_library"}, {"0157_best_practice_publication"}, {"0158_doctor_my_day"}, {"0159_readable_it_document_folders"}, {"0160_doctor_custom_symptoms"}, {"0161_stellergo_visibility"}, {"0162_notification_events"}, {"0163_template_toggles"}, {"0164_talk_to_data"}, {"0165_custom_symptom_review"}):
         return VENDOR_SPLIT_FIELDS
     if current_revisions == {WEBSITE_REVISION}:
         return WEBSITE_FIELDS

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { ImagePlus, RotateCcw, Trash2, X } from 'lucide-react';
+import { ImagePlus, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -109,6 +109,7 @@ export default function Episodes({ onSaved }) {
   const [preselectedId, setPreselectedId] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [term, setTerm] = useState('');
+  const [custom, setCustom] = useState(null); // open "Add custom symptom" box: { name, error, checking }
   const [errors, setErrors] = useState({});
   const [today, setToday] = useState(kolkataDay);
   const [phase, setPhase] = useState('editing'); // editing | submitting | uncertain | checking
@@ -128,6 +129,9 @@ export default function Episodes({ onSaved }) {
   const fileInput = useRef(null);
   const title = useRef(null);
   const release = useRef(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const customCheck = useRef(0);
   const locked = phase !== 'editing';
   const base = emptyDraft();
   const patientDirty = Boolean(draft.patient && draft.patient.id !== preselectedId);
@@ -211,14 +215,43 @@ export default function Episodes({ onSaved }) {
     setErrors((e) => ({ ...e, patient: undefined, it: undefined, photos: undefined }));
     setSaved(null);
   }
+  const normSymptom = (v) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   function addSymptom(entry) {
-    if (draft.symptoms.length >= MAX_SYMPTOMS) { setErrors((e) => ({ ...e, symptoms: `Up to ${MAX_SYMPTOMS} symptoms.` })); return; }
-    const key = symptomKey(entry);
-    if (draft.symptoms.some((s) => symptomKey(s) === key)) { setErrors((e) => ({ ...e, symptoms: 'Already added.' })); return; }
-    set('symptoms', [...draft.symptoms, entry]);
+    const selected = draftRef.current.symptoms;
+    if (selected.length >= MAX_SYMPTOMS) { setErrors((e) => ({ ...e, symptoms: `Up to ${MAX_SYMPTOMS} symptoms.` })); return; }
+    // Compare names too: one name must not be selected as both a master and a custom entry.
+    if (selected.some((s) => symptomKey(s) === symptomKey(entry) || normSymptom(s.name) === normSymptom(entry.name))) { setErrors((e) => ({ ...e, symptoms: 'Already added.' })); return; }
+    set('symptoms', [...selected, entry]);
+  }
+  function closeCustom() { customCheck.current += 1; setCustom(null); }
+  async function addCustom() {
+    if (!custom || custom.checking || locked || frozen.current) return;
+    const name = custom.name.trim().replace(/\s+/g, ' ');
+    const invalid = name.length > MAX_SYMPTOM_NAME ? `Custom symptom max ${MAX_SYMPTOM_NAME} characters.`
+      : !/[\p{L}\p{N}]/u.test(name) ? 'Use meaningful text.' : '';
+    if (invalid) { setCustom({ name: custom.name, error: invalid }); return; }
+    const run = ++customCheck.current;
+    setCustom({ name: custom.name, checking: true });
+    setErrors((e) => ({ ...e, symptoms: undefined }));
+    try {
+      // A name already in the list is selected as that entry, never added again.
+      let match = null;
+      let cursor = null;
+      do {
+        const page = await searchSymptoms(name, cursor, undefined);
+        if (!alive.current || customCheck.current !== run) return;
+        match = page.items.find((s) => normSymptom(s.name) === normSymptom(name));
+        cursor = page.nextCursor;
+      } while (!match && cursor);
+      if (frozen.current) return;
+      addSymptom(match ? { masterId: match.isCustom ? null : match.id, name: match.name } : { masterId: null, name });
+      closeCustom();
+    } catch (e) {
+      if (!alive.current || customCheck.current !== run) return;
+      setCustom({ name: custom.name, error: errorText(e, 'The symptom list could not be checked. Select Add to retry.') });
+    }
   }
   // One control: master and saved custom matches plus a synthetic "Add custom" choice. Never creates a master.
-  const normSymptom = (v) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   const typed = term.trim().replace(/\s+/g, ' ');
   const typedTooLong = typed.length > MAX_SYMPTOM_NAME;
   const typedOk = typed && !typedTooLong && /[\p{L}\p{N}]/u.test(typed)
@@ -277,7 +310,7 @@ export default function Episodes({ onSaved }) {
     setSaved(item); setPhase('editing'); setNotice('');
     clearPhotos();
     setDraft((d) => ({ ...emptyDraft(), patient: d.patient }));
-    setTerm(''); setRevision((n) => n + 1);
+    setTerm(''); closeCustom(); setRevision((n) => n + 1);
     // Only a matched, confirmed save may release the draft's navigation guard.
     release.current?.();
     onSaved?.(item);
@@ -338,7 +371,7 @@ export default function Episodes({ onSaved }) {
     if (busy.current) return;
     if (await confirm(frozen.current ? 'This episode may already be saved. Discard its retry identity anyway?' : 'Discard this episode draft?', { actionLabel: 'Discard draft' })) {
       frozen.current = null; everUncertain.current = false; clearPhotos(); setPhase('editing'); setNotice(''); setErrors({});
-      setDraft((d) => ({ ...emptyDraft(), patient: d.patient })); setTerm('');
+      setDraft((d) => ({ ...emptyDraft(), patient: d.patient })); setTerm(''); closeCustom();
     }
   }
   const err = (k) => errors[k] ? <p className="spot-err" id={`epi-err-${k}`}>{errors[k]}</p> : null;
@@ -387,6 +420,19 @@ export default function Episodes({ onSaved }) {
               feedback={typedTooLong ? `Custom symptom max ${MAX_SYMPTOM_NAME} characters.` : listFeedback(symptoms, 'symptoms')}
               action={symptoms.error ? { label: 'Retry', run: symptoms.retry } : symptoms.cursor ? { label: 'Load more', run: symptoms.more, pending: symptoms.loading } : undefined}
               testId="select-episode-symptom" />
+            {custom ? <div className="epi-custom">
+              <label className="spot-label" htmlFor="epi-custom-symptom">Custom symptom name</label>
+              <div className="epi-row">
+                <input id="epi-custom-symptom" className="spot-input" autoFocus autoComplete="off" maxLength={MAX_SYMPTOM_NAME + 1} value={custom.name} readOnly={custom.checking}
+                  onChange={(e) => setCustom({ name: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCustom(); } else if (e.key === 'Escape') closeCustom(); }}
+                  aria-invalid={Boolean(custom.error)} aria-describedby={custom.error ? 'epi-custom-error' : undefined} data-testid="input-custom-symptom" />
+                <button type="button" className="admin-button" disabled={custom.checking || draft.symptoms.length >= MAX_SYMPTOMS} onClick={() => void addCustom()} data-testid="button-add-custom-symptom">{custom.checking ? 'Adding…' : 'Add'}</button>
+                <button type="button" className="admin-button admin-button--secondary" onClick={closeCustom} data-testid="button-cancel-custom-symptom">Cancel</button>
+              </div>
+              {custom.error && <p className="spot-err" id="epi-custom-error" role="alert">{custom.error}</p>}
+            </div> : <button type="button" className="admin-button admin-button--secondary epi-custom-open" disabled={locked || draft.symptoms.length >= MAX_SYMPTOMS}
+              onClick={() => setCustom({ name: '' })} data-testid="button-open-custom-symptom"><Plus size={14} aria-hidden="true" /> Add custom symptom</button>}
             {symptoms.error && <p className="spot-err" role="alert">{symptoms.error} <button type="button" className="spot-inline-link" onClick={symptoms.retry}>Retry symptoms</button></p>}
             <p className="spot-help" id="epi-symptom-help">{draft.symptoms.length}/{MAX_SYMPTOMS}. Custom entries save as typed.</p>
             {draft.symptoms.length > 0 && <ul className="epi-chips" aria-label="Selected symptoms">{draft.symptoms.map((s) => <li key={symptomKey(s)} className="epi-chip">

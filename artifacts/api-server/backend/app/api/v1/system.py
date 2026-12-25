@@ -144,6 +144,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0165_custom_symptom_review"]:
+            from app.services.symptoms import ready_review
+            ready_review(db)
+            revisions = ["0164_talk_to_data"]
         if revisions == ["0164_talk_to_data"]:
             from app.services.talk_to_data import ready as talk_ready
             talk_ready(db)

@@ -8,6 +8,7 @@ from app.api.v1.designations import UPLOAD, read_file as read_master_file
 from app.db.session import get_db
 from app.schemas.episodes import (
     SymptomCreate, SymptomEdit, SymptomImportResult, SymptomPage, SymptomRecord, SymptomReview,
+    WaitingSymptomDecision, WaitingSymptomPage,
 )
 from app.services import symptom_transfer, symptoms
 from app.services.designations import DesignationError
@@ -54,6 +55,22 @@ def listing(query: str = Query("", max_length=200), status: Literal["All", "Acti
             limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
             actor=Depends(manager), db: Session = Depends(get_db)):
     return symptoms.transaction(db, lambda: symptoms.listing(db, actor, query, status, limit, offset))
+
+
+@router.get("/waiting", response_model=WaitingSymptomPage, operation_id="listWaitingSymptoms")
+def waiting_symptoms(limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
+                     actor=Depends(manager), db: Session = Depends(get_db)):
+    return symptoms.transaction(db, lambda: symptoms.waiting_listing(db, actor, limit, offset))
+
+
+@router.post("/waiting/{record_id}/approve", response_model=WaitingSymptomDecision, operation_id="approveWaitingSymptom")
+def approve_symptom(record_id: uuid.UUID, actor=Depends(manager), db: Session = Depends(get_db)):
+    return symptoms.transaction(db, lambda: symptoms.decide(db, actor, record_id, "approved"))
+
+
+@router.post("/waiting/{record_id}/decline", response_model=WaitingSymptomDecision, operation_id="declineWaitingSymptom")
+def decline_symptom(record_id: uuid.UUID, actor=Depends(manager), db: Session = Depends(get_db)):
+    return symptoms.transaction(db, lambda: symptoms.decide(db, actor, record_id, "declined"))
 
 
 @router.get("/sample", operation_id="downloadSymptomSample", responses=BINARY)

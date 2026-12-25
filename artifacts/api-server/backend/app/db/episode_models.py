@@ -136,6 +136,18 @@ class DoctorCustomSymptom(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class CustomSymptomDecision(Base):
+    """Admin decision for one doctor-entered name; a name without a row is waiting."""
+    __tablename__ = "custom_symptom_decisions"
+    __table_args__ = (
+        CheckConstraint("decision IN ('approved','declined')", name="ck_custom_symptom_decisions_decision"),
+    )
+    normalized_name: Mapped[str] = mapped_column(String(200), primary_key=True)
+    decision: Mapped[str] = mapped_column(String(8), nullable=False)
+    decided_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class DoctorEpisode(Base):
     __tablename__ = "doctor_episodes"
     __table_args__ = (

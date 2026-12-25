@@ -143,7 +143,16 @@ unchanged; retain every referenced Directory decryption key in backups.
 
 The symptom master is nonclinical catalogue data, not generated from episodes.
 Only active master choices can be newly saved. Edits/deactivation never rewrite
-an episode's symptom snapshot. Custom symptoms remain episode-local.
+an episode's symptom snapshot.
+
+A doctor's custom symptom is saved to that doctor's own list and waits for Admin
+approval on Symptom Master (`symptom.add` approves, `symptom.edit` declines).
+Names differing only in case or spacing are one decision, stored in
+`custom_symptom_decisions`; a name without a decision is waiting. Approval adds
+an Active master entry unless one already exists (an Inactive match blocks
+approval until activated). A declined name stays in the entering doctor's list
+and is not listed again. No doctor, patient or episode identity is shown, and
+saved episodes never change.
 
 IT lookup scopes database rows to the current Patient and literal `Delivered`
 status before decrypting saved snapshots. It emits only `orderId`,

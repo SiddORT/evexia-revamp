@@ -22,6 +22,9 @@ export const editSymptom = (record, values) => symptomRequest(`/${record.id}/edi
   body: { name: values.name.trim(), status: values.status, expectedVersion: record.version },
 });
 
+export const listWaitingSymptoms = (params, signal) => symptomRequest('/waiting', { params, signal });
+export const decideWaitingSymptom = (record, action) => symptomRequest(`/waiting/${record.id}/${action}`, { body: {} });
+
 export const sampleSymptoms = (format, signal) => symptomRequest('/sample', {
   params: { format },
   download: true,

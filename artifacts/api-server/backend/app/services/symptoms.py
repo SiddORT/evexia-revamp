@@ -4,9 +4,9 @@ import uuid
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
-from app.db.episode_models import Symptom
+from app.db.episode_models import CustomSymptomDecision, DoctorCustomSymptom, Symptom
 from app.db.models import AuditEvent
-from app.schemas.episodes import SymptomRecord
+from app.schemas.episodes import SymptomRecord, WaitingSymptom
 from app.services.master_policy import authorize_master
 from app.services.file_policy import FileError
 
@@ -90,6 +90,87 @@ def save(db, actor, body, identity=None):
     result = projection(row)
     db.commit()
     return result
+
+
+def ready_review(db):
+    db.execute(select(*CustomSymptomDecision.__table__.c).limit(0))
+
+
+def _spacing_free(column):
+    # Same key as the stored doctor_custom_symptoms.normalized_name.
+    return func.lower(func.btrim(func.regexp_replace(column, r"\s+", " ", "g")))
+
+
+def waiting_listing(db, actor, limit, offset):
+    """Names only: no doctor, patient or episode identity leaves this query."""
+    authorize_master(db, actor, "symptom", error=SymptomError)
+    name_key = DoctorCustomSymptom.normalized_name
+    conditions = (
+        name_key.not_in(select(CustomSymptomDecision.normalized_name)),
+        name_key.not_in(select(_spacing_free(Symptom.name)).where(Symptom.status == "Active")),
+    )
+    total = db.scalar(select(func.count(func.distinct(name_key))).where(*conditions))
+    # The earliest saved spelling represents every doctor who entered the name.
+    rows = db.execute(select(DoctorCustomSymptom.id, DoctorCustomSymptom.name).where(*conditions)
+                      .distinct(name_key)
+                      .order_by(name_key, DoctorCustomSymptom.created_at, DoctorCustomSymptom.id)
+                      .limit(limit).offset(offset)).all()
+    result = dict(items=[WaitingSymptom(id=row.id, name=row.name).model_dump(mode="json") for row in rows],
+                  total=total, limit=limit, offset=offset)
+    db.commit()
+    return result
+
+
+def decide(db, actor, identity, decision):
+    """Approve or decline one name for every doctor. Repeating a decision is harmless."""
+    approve = decision == "approved"
+    current = authorize_master(db, actor, "symptom", "add" if approve else "edit", error=SymptomError)
+    source = db.get(DoctorCustomSymptom, identity)
+    if not source:
+        raise SymptomError("Waiting symptom not found.", 404, "not_found")
+    key = source.normalized_name
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope,0))"),
+               dict(scope=f"symptom-review:{key}"))
+    # The first saved spelling, whichever doctor's row the caller named.
+    name = " ".join(db.scalar(select(DoctorCustomSymptom.name)
+                              .where(DoctorCustomSymptom.normalized_name == key)
+                              .order_by(DoctorCustomSymptom.created_at, DoctorCustomSymptom.id)
+                              .limit(1)).split())
+    previous = db.get(CustomSymptomDecision, key, populate_existing=True)
+    if previous:
+        if previous.decision != decision:
+            raise SymptomError(f"This symptom was already {previous.decision}. Refresh the list.",
+                               409, "symptom_review_decided")
+        db.commit()
+        return dict(name=name, decision=decision)
+    now = utcnow()
+
+    def audit(action, resource_type, resource_id):
+        db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id, action=action,
+            resource_type=resource_type, resource_id=resource_id, outcome="success",
+            request_id=db.info.get("request_id"), created_at=now))
+
+    if approve:
+        existing = db.scalars(select(Symptom).where(_spacing_free(Symptom.name) == key)
+                              .with_for_update().execution_options(populate_existing=True)).all()
+        if existing and not any(row.status == "Active" for row in existing):
+            raise SymptomError(
+                f"{existing[0].name} is already in Symptom Master but is Inactive. Activate it there, or decline.",
+                409, "symptom_review_inactive")
+        if not existing:
+            request_id = uuid.uuid4()
+            row = Symptom(id=uuid.uuid4(), request_id=request_id, name=name, status="Active", version=1,
+                creation_payload=json.dumps(dict(name=name, requestId=str(request_id), status="Active"),
+                                            sort_keys=True, separators=(",", ":")),
+                created_by=current.user.id, updated_by=current.user.id, created_at=now, updated_at=now)
+            db.add(row)
+            db.flush()
+            audit("symptom_create", "symptom", row.id)
+    db.add(CustomSymptomDecision(normalized_name=key, decision=decision,
+                                 decided_by=current.user.id, decided_at=now))
+    audit("symptom_custom_approve" if approve else "symptom_custom_decline", "symptom_custom", identity)
+    db.commit()
+    return dict(name=name, decision=decision)
 
 
 DEFAULT_SYMPTOMS = (
