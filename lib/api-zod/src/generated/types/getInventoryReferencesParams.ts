@@ -20,7 +20,7 @@ export type GetInventoryReferencesParams = {
   offset?: number;
   /**
    * @minimum 1
-   * @maximum 100
+   * @maximum 5000
    */
   limit?: number;
   unallocated?: boolean;

@@ -13,6 +13,7 @@ import '../../inventoryServer.css';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 
 const BASE = '/admin/masters/products';
+const LOT_LIMIT = 5000; // The server rebuilds the lot list per request, so ask once.
 const validDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 import { displayQuantity } from '../../services/quantities.js';
 const fmt = (n) => displayQuantity(`${n / 1000n}.${String(n % 1000n).padStart(3, '0')}`);
@@ -65,7 +66,7 @@ export default function ProductAssemblyPage() {
     try {
       const all = []; let filtered = 0;
       do {
-        const d = await listReference('lots', { source_id: id, offset: all.length, limit: 100 });
+        const d = await listReference('lots', { source_id: id, offset: all.length, limit: LOT_LIMIT });
         if (mine !== seq.current) return;
         all.push(...d.items); filtered = d.filtered;
         if (!d.items.length) break;

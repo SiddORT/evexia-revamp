@@ -58,7 +58,7 @@ def listing(response: Response, view: View = "zone", date_from: date | None = No
             area_id: str | None = Query(None, pattern=AREA_KEY),
             mr_id: uuid.UUID | None = None, search: str = Query("", max_length=100),
             sort: Sort = "territory", direction: Direction = "asc",
-            offset: int = Query(0, ge=0, le=20000), limit: int = Query(10, ge=1, le=25),
+            offset: int = Query(0, ge=0, le=20000), limit: int = Query(10, ge=1, le=500),
             actor=Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     filters = dict(view=view, date_from=date_from, date_to=date_to, order_type=order_type,

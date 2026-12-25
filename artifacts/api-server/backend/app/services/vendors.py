@@ -96,17 +96,18 @@ def search_records(db, query="", status="all", state="", city=""):
     ct = city.strip().casefold()
 
     def matches(row):
-        if q and not encrypted.match(q, *(getattr(row, field) for field in SEARCH_FIELDS)):
-            return False
         if st and (row.state or "").strip().casefold() != st:
             return False
         if ct and (row.city or "").strip().casefold() != ct:
             return False
-        return True
+        # One field at a time, so a match stops further decryption. Name and GST
+        # number come first and are not encrypted.
+        return not q or any(encrypted.match(q, getattr(row, field)) for field in SEARCH_FIELDS)
 
     try:
-        rows = encrypted.complete(db, Vendor, predicates("", status),
-            matches, result_limit=encrypted.EXPORT_SCAN_LIMIT)
+        with encrypted.crypto_scope(db):
+            rows = encrypted.complete(db, Vendor, predicates("", status),
+                matches, result_limit=encrypted.EXPORT_SCAN_LIMIT, authenticate=False)
     except encrypted.ExportLimitError:
         raise VendorError("Search exceeds the secure scan limit. Narrow status filters; no partial results returned.",
                           409, "vendor_search_limit") from None

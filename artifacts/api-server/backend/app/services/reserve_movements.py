@@ -53,6 +53,35 @@ def balances(db, record):
     return amounts
 
 
+def balances_for(db, records):
+    """`balances` for many reserves with grouped reads: {record id: {location: amount}}."""
+    from app.services.inventory import LIMIT, PRError, quantity
+    from app.services.quantity_precision import checkpoints
+    identities = [uuid.UUID(record["id"]) for record in records]
+    baselines, postings = {}, {}
+    for start in range(0, len(identities), 500):
+        part = identities[start:start + 500]
+        for row in checkpoints(db, "reserve", part):
+            baselines.setdefault(str(row["owner_id"]), {})[row["location_key"]] = Decimal(row["normalized"])
+        for posting in db.scalars(select(InHousePosting).where(InHousePosting.reserve_id.in_(part))
+                                  .order_by(InHousePosting.id)):
+            postings.setdefault(str(posting.reserve_id), []).append(posting)
+    result = {}
+    for record in records:
+        key = str(uuid.UUID(record["id"]))
+        checkpoint = baselines.get(key)
+        amounts = dict(checkpoint) if checkpoint is not None else {record["locationId"]: quantity(record["quantity"])}
+        applied = [p for p in postings.get(key, ()) if checkpoint is None or p.precision_epoch == 2]
+        if len(applied) > LIMIT:
+            raise PRError(f"Inventory scope exceeds {LIMIT} records. Narrow the scope; no partial inventory is returned.",
+                          422, "inventory_scope")
+        for posting in applied:
+            location = str(posting.location_id)
+            amounts[location] = amounts.get(location, Decimal(0)) + posting.delta
+        result[record["id"]] = amounts
+    return result
+
+
 def availability(db, record):
     from app.services.inventory import q
     from app.services.expiry_policy import usable
@@ -75,12 +104,14 @@ def choices(db, crypto, source_id, extra_amounts=None):
     from app.services.inventory import bounded, q
     extras = extra_amounts or {}
     result = []
-    for row in bounded(db, select(InHouseStock).order_by(InHouseStock.id)):
-        record = crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)
-        from app.services.expiry_policy import usable
-        if not usable(record):
-            continue
-        amount = balances(db, record).get(str(source_id), Decimal(0)) + extras.get(str(row.id), Decimal(0))
+    from app.services.expiry_policy import usable
+    rows = bounded(db, select(InHouseStock).order_by(InHouseStock.id))
+    crypto.prefetch("in_house_reserve", [row.id for row in rows])
+    records = ((row, crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)) for row in rows)
+    held = [(row, record) for row, record in records if usable(record)]
+    amounts = balances_for(db, [record for _, record in held])
+    for row, record in held:
+        amount = amounts[record["id"]].get(str(source_id), Decimal(0)) + extras.get(str(row.id), Decimal(0))
         if amount > 0:
             meta = metadata(record)
             result.append(dict(**meta, id=str(row.id), available=q(amount),

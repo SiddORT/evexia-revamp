@@ -103,8 +103,12 @@ class ExportLimitError(DirectoryCryptoError):
         self.status, self.code = 409, "directory_export_limit"
 
 
-def complete(db, model, clauses, matcher, *, result_limit=5000, prepare=None):
-    """Every matching record or explicit rejection; never a partial export."""
+def complete(db, model, clauses, matcher, *, result_limit=5000, prepare=None, authenticate=True):
+    """Every matching record or explicit rejection; never a partial export.
+
+    `authenticate=False` leaves fields the matcher never reads undecrypted; each
+    one that is read, or later shown, is still authenticated when it is.
+    """
     start = time.monotonic()
     rows = list(db.scalars(select(model).where(*clauses).order_by(model.id).limit(EXPORT_SCAN_LIMIT + 1)))
     if len(rows) > EXPORT_SCAN_LIMIT:
@@ -115,7 +119,7 @@ def complete(db, model, clauses, matcher, *, result_limit=5000, prepare=None):
     for row in rows:
         if time.monotonic() - start > 30:
             raise ExportLimitError()
-        for field in FIELDS.get(model.__tablename__, ()):
+        for field in FIELDS.get(model.__tablename__, ()) if authenticate else ():
             getattr(row, field)
         if matcher(row):
             selected.append(row)

@@ -289,10 +289,13 @@ def initialization(offset: int = Query(0, ge=0, le=1000000), limit: int = Query(
 @router.get("/references/{kind}", response_model=InventoryReferencePage, response_model_exclude_none=True, operation_id="getInventoryReferences")
 def references(kind: Literal["locations", "staff", "lots", "movement-sources", "movement-destinations", "movement-allergens", "movement-categories"], query: str = Query("", max_length=200),
                source_id: uuid.UUID | None = None, offset: int = Query(0, ge=0, le=1000000),
-               limit: int = Query(25, ge=1, le=100), unallocated: bool = False,
+               limit: int = Query(25, ge=1, le=5000), unallocated: bool = False,
                purpose: Literal["movement", "opening_stock"] = "movement",
                edit_movement_id: uuid.UUID | None = None,
                actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    # Every page of lots rebuilds the whole list, so lots may be read at once.
+    if limit > 100 and kind != "lots":
+        raise service.PRError("Choose a page of up to 100 choices.", 422, "inventory_filter")
     return service.references(db, actor, kind, query, offset, limit, source_id, unallocated, purpose=purpose, edit_movement_id=edit_movement_id)
 
 

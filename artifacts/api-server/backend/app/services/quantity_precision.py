@@ -11,11 +11,29 @@ def source_digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def ciphertext(db, purpose, identity, original, decoder=None):
-    row = db.execute(text("""
-        SELECT original_digest,original_ciphertext,normalized_ciphertext FROM quantity_precision_snapshots
-        WHERE purpose=:purpose AND record_id=:identity
-    """), {"purpose": purpose, "identity": identity}).mappings().one_or_none()
+def snapshots(db, purpose, identities):
+    """One lookup for many records: {str(id): boundary snapshot or None}."""
+    found = dict.fromkeys(str(i) for i in identities)
+    keys = list(found)
+    query = text("""
+        SELECT record_id,original_digest,original_ciphertext,normalized_ciphertext
+        FROM quantity_precision_snapshots WHERE purpose=:purpose AND record_id IN :identities
+    """).bindparams(bindparam("identities", expanding=True))
+    for start in range(0, len(keys), 1000):
+        for row in db.execute(query, {"purpose": purpose, "identities": keys[start:start + 1000]}).mappings():
+            found[str(row["record_id"])] = row
+    return found
+
+
+def ciphertext(db, purpose, identity, original, decoder=None, known=None):
+    """`known` is an earlier `snapshots` result of the same read-only request."""
+    if known is not None and str(identity) in known:
+        row = known[str(identity)]
+    else:
+        row = db.execute(text("""
+            SELECT original_digest,original_ciphertext,normalized_ciphertext FROM quantity_precision_snapshots
+            WHERE purpose=:purpose AND record_id=:identity
+        """), {"purpose": purpose, "identity": identity}).mappings().one_or_none()
     # Later deliberate writes cease matching their original boundary snapshot.
     # The original archive stays immutable, never updated during reads.
     same_source = row and (row["original_digest"] == source_digest(original)

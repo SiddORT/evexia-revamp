@@ -16,6 +16,7 @@ class PRError(Exception):
 class ReceiptCrypto:
     def __init__(self, settings, db=None):
         self.db = db
+        self.prefetched = {}
         try:
             raw = json.loads(settings.pr_encryption_keys.get_secret_value())
             self.active = settings.pr_encryption_key_id
@@ -43,11 +44,17 @@ class ReceiptCrypto:
         encrypted = AESGCM(self.keys[self.active]).encrypt(nonce, encoded, f"evexia:pr:v1:{record_id}:{field}".encode())
         return f"v1:{self.active}:{base64.b64encode(nonce + encrypted).decode()}"
 
+    def prefetch(self, field, identities):
+        """Read the precision boundary for many records at once, for one read."""
+        from app.services.quantity_precision import snapshots
+        self.prefetched.setdefault(field, {}).update(snapshots(self.db, field, identities))
+
     def open(self, record_id, field, value, *, original=False):
         if not original and self.db is not None and field in ("receipt", "inventory:product", "inventory:opening", "inventory:in_house_reserve", "inventory:lot", "inventory:batch_cost"):
             from app.services.quantity_precision import ciphertext
             value = ciphertext(self.db, field, record_id, value,
-                               lambda token: ReceiptCrypto.open(self, record_id, field, token, original=True))
+                               lambda token: ReceiptCrypto.open(self, record_id, field, token, original=True),
+                               known=self.prefetched.get(field))
         try:
             version, key, encoded = value.split(":")
             if version != "v1":

@@ -101,18 +101,65 @@ def _directory(db, ids):
             db.scalar(patients))
 
 
+def _year_achieved(db, ids, periods, single, budget):
+    """{kind: [achievement per quarter]} from one reading of the whole year.
+
+    A kind is left out when the year's reading cannot speak for each quarter on
+    its own, so that the caller reads that kind quarter by quarter.
+    """
+    start, end = periods[0]["start"], periods[-1]["end"]
+    try:
+        projection = project(db, start, end, mr_ids=ids, budget=budget,
+                             manifest_filters=dict(mrId=single, zoneId=None, kind=None, status=None))
+    except ImmError as error:
+        if error.code != "order_reporting_limit":
+            raise
+        return {}  # A year can exceed a limit that each quarter is within.
+    result = {}
+    for kind in KINDS:
+        family = projection[kind]
+        # An unknown order amount stays with its own quarter. Unread credits, a
+        # failed reading or doubtful SPT payment evidence could be year-wide.
+        if family["failed"] or not family["credits_read"] or (kind == "SPT" and (
+                not family["manifest"] or not family["achieved"]["complete"])):
+            continue
+        figures = []
+        for period in periods:
+            first, last = period["start"].isoformat(), period["end"].isoformat()
+            orders = {}
+            for event in family["events"]:
+                if first <= event["date"] <= last:
+                    orders.setdefault((event["owner"], event["key"]), []).append(event["amount"])
+            figure = dict.fromkeys(ids, ZERO)
+            for (owner, _), amounts in orders.items():
+                if any(amount is None for amount in amounts):
+                    figure[owner] = None
+                elif figure[owner] is not None:
+                    figure[owner] += Decimal(settlements.fmt(sum(amounts, ZERO)))
+            figures.append(_sum(figure.values()))
+        result[kind] = figures
+    return result
+
+
 def _quarters(db, ids, year, budget):
     single = str(ids[0]) if len(ids) == 1 else None
+    periods = [targets.resolve_period(dict(year=year, period=quarter.upper())) for quarter in QUARTERS]
+    achieved, target_rows, history_rows = {}, {}, {}
+    if ids:
+        # One year of targets, history and orders serves all four quarters.
+        target_rows = targets._target_rows(db, ids, periods[0])
+        history_rows = targets._history_rows(db, ids, periods[0])
+        achieved = _year_achieved(db, ids, periods, single, budget)
     result = []
-    for quarter in QUARTERS:
-        period = targets.resolve_period(dict(year=year, period=quarter.upper()))
-        saved = [v for v in targets._targets(db, ids, period).values() if v is not None] if ids else []
+    for index, (quarter, period) in enumerate(zip(QUARTERS, periods)):
+        saved = [v for v in targets._targets(db, ids, period, target_rows).values() if v is not None] if ids else []
         by_kind = dict.fromkeys(KINDS, ZERO)
         historical = ZERO
         if ids:
             for kind in KINDS:
-                by_kind[kind] = _sum(targets._achieved(db, ids, period, (kind,), single, budget).values())
-            historical = sum(targets._history(db, ids, period, None)[0].values(), ZERO)
+                by_kind[kind] = achieved[kind][index] if kind in achieved else _sum(
+                    targets._achieved(db, ids, period, (kind,), single, budget).values())
+            historical = sum(targets._history(db, ids, period, None, history_rows)[0].values(), ZERO)
         result.append(dict(key=quarter, target=sum(saved, ZERO) if saved else None,
                            by_kind=by_kind, historical=historical))
     return result
@@ -122,7 +169,7 @@ def collect(db, filters):
     """Every card figure for one financial year and territory selection."""
     year = filters.get("year") or mr_sales.current_year()
     start, end = mr_sales.bounds(year, "all")
-    ids = [entry["row"].id for entry in targets.matching_mrs(db, filters)]
+    ids = [entry["row"].id for entry in targets.assigned_mrs(db, filters)]
     owners = ids if any(filters.get(key) for key in FILTER_KEYS) else None
     budget = base._budget()
     money, orders = _sales(db, dict(mrId=None, zoneId=None, kind=None, status=None, mrIds=owners),

@@ -86,15 +86,26 @@ def projection(db, row):
 
 
 def operational_line(db, line):
+    saved = db.execute(text("""
+        SELECT original_digest,normalized_ciphertext FROM quantity_precision_snapshots
+        WHERE purpose='po_line' AND record_id=:id
+    """), {"id": line.id}).mappings().one_or_none()
+    return _operational(line, saved)
+
+
+def operational_lines(db, lines):
+    """`operational_line` for many lines with one boundary lookup: {line id: snapshot}."""
+    from app.services.quantity_precision import snapshots
+    saved = snapshots(db, "po_line", [line.id for line in lines])
+    return {line.id: _operational(line, saved[str(line.id)]) for line in lines}
+
+
+def _operational(line, saved):
     import json
     from app.services.quantity_precision import source_digest
     from app.services.inventory import InventoryCrypto
     from app.core.config import get_settings
     raw = json.dumps(line.snapshot, sort_keys=True, separators=(",", ":"))
-    saved = db.execute(text("""
-        SELECT original_digest,normalized_ciphertext FROM quantity_precision_snapshots
-        WHERE purpose='po_line' AND record_id=:id
-    """), {"id": line.id}).mappings().one_or_none()
     if saved and saved["original_digest"] == source_digest(raw):
         return InventoryCrypto(get_settings()).open(line.id, "po_line", saved["normalized_ciphertext"])
     return line.snapshot

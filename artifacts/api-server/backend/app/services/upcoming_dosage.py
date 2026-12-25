@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import get_args
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import ARRAY, Uuid, any_, func, literal, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.immunotherapy_models import ImmunotherapyOrder as Order
@@ -216,6 +216,22 @@ def report(db, actor, *, search="", zone_id=None, mr_ids=None, mr_id=None, next_
                 search=search, zone_id=zone_id if admin else None, next_dosage=next_dosage,
                 from_date=from_date, to_date=to_date, category=category,
                 audience=audience, manager_view=(audience == "mr" and len(team) > 1))
+            # Only the rows going into this page or file need their payments read.
+            total = len(matches)
+            if not complete:
+                matches = matches[offset:offset + limit]
+            elif keys_selected is not None:
+                # The row limit applies to what goes in the file, not what was searched.
+                wanted = {str(key) for key in keys_selected}
+                matches = [entry for entry in matches if entry[2]["id"] in wanted]
+                if len(matches) != len(wanted):
+                    raise ImmError("Some selected notifications are no longer in the report. No file was created. "
+                                   "Clear the selection and select again.", 409, "dosage_report_selection")
+            if complete and len(matches) > EXPORT_LIMIT:
+                raise ImmError("Export exceeds 5,000 matching patients. Narrow the filters; no file was prepared.",
+                               422, "dosage_report_export_limit")
+            _payment_status(db, keys, [entry for entry in matches if not entry[2]["paymentStatus"]])
+            matches = [_public_record(record) for _, _, record in matches]
         db.commit()
     except SQLAlchemyError:
         db.rollback()
@@ -224,20 +240,10 @@ def report(db, actor, *, search="", zone_id=None, mr_ids=None, mr_id=None, next_
         db.rollback()
         raise
     if complete:
-        if keys_selected is not None:
-            # The row limit applies to what goes in the file, not what was searched.
-            wanted = {str(key) for key in keys_selected}
-            matches = [record for record in matches if record["id"] in wanted]
-            if len(matches) != len(wanted):
-                raise ImmError("Some selected notifications are no longer in the report. No file was created. "
-                               "Clear the selection and select again.", 409, "dosage_report_selection")
-        if len(matches) > EXPORT_LIMIT:
-            raise ImmError("Export exceeds 5,000 matching patients. Narrow the filters; no file was prepared.",
-                           422, "dosage_report_export_limit")
         return dict(items=matches, total=len(matches),
                     scope=dict(mrId=str(current.mr.id) if current.mr else None,
                                manager=len(team) > 1, team=[str(x) for x in team]))
-    return dict(items=matches[offset:offset + limit], total=len(matches),
+    return dict(items=matches, total=total,
                 scope=dict(mrId=str(current.mr.id) if current.mr else None,
                            manager=len(team) > 1, team=[str(x) for x in team]))
 
@@ -269,13 +275,37 @@ def _matches(db, keys, *, current, scoped_mrs, search, zone_id, next_dosage,
                 ))] if zone_id is not None else []),
         )),
     ]
-    if db.scalar(select(func.count()).select_from(Order).where(*conditions)) > SCAN_LIMIT:
+    candidates = list(db.scalars(select(Order.id).where(*conditions).limit(SCAN_LIMIT + 1)))
+    if len(candidates) > SCAN_LIMIT:
         raise ImmError("The report exceeds 20,000 candidate orders. Narrow by Zone or MR.",
                        422, "dosage_report_scan_limit")
-    rows = []
     live_at = datetime.now(KOLKATA)
     visible_after = live_at.date() + timedelta(days=30)
-    for row in db.scalars(select(Order).where(*conditions).limit(SCAN_LIMIT + 1)):
+    # Stop history alone rules many orders out, so it is applied before any
+    # order is decrypted. Audit rows are the only durable source of that history;
+    # no patient or directory record is changed. An event is tied to its order.
+    stops = _stop_events(db, candidates)
+    states = {}
+    for identity in candidates:
+        events = stops.get(identity, [])
+        has_stop = bool(events and events[-1].action == STOP_ACTION)
+        active_stop = _active_stop(events, None, live_at)
+        state = "open"
+        if category == "reengagement":
+            if (audience == "mr" and not manager_view) or not has_stop or active_stop is not None:
+                continue
+            state = "reengagement_due"
+        elif has_stop and active_stop is None and (audience == "admin" or manager_view):
+            # Expired stops remain separate from the active Super Admin and
+            # Manager category, even though they reappear for their own MR.
+            continue
+        elif active_stop is not None:
+            continue
+        # After the calendar interval, the MR sees the same open booster again
+        # and can Stop it once more.
+        states[identity] = state
+    rows = []
+    for row in db.scalars(select(Order).where(Order.id == _among(states))):
         saved = immunotherapy.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         record = candidate(row, saved)
         if record is None or (next_dosage and record["nextDosage"] != next_dosage):
@@ -294,29 +324,9 @@ def _matches(db, keys, *, current, scoped_mrs, search, zone_id, next_dosage,
     if owner_ids:
         mr_records = {record.id: record for record in db.scalars(
             select(MRDirectory).where(MRDirectory.id.in_(owner_ids)))}
-    # Audit rows are the only durable source of Stop history; no patient or
-    # directory record is changed. The event is tied to the source order.
-    stop_ids = [row.id for row, _, _ in rows]
-    stops = _stop_events(db, stop_ids)
-    keep = []
+    keep, mr_names = [], {}
     for row, saved, record in rows:
-        events = stops.get(row.id, [])
-        has_stop = bool(events and events[-1].action == STOP_ACTION)
-        active_stop = _active_stop(events, row, live_at)
-        if category == "reengagement":
-            if (audience == "mr" and not manager_view) or not has_stop or active_stop is not None:
-                continue
-            record["state"] = "reengagement_due"
-        elif has_stop and active_stop is None and (audience == "admin" or manager_view):
-            # Expired stops remain separate from the active Super Admin and
-            # Manager category, even though they reappear for their own MR.
-            continue
-        elif active_stop is not None:
-            continue
-        elif has_stop and audience == "mr":
-            # After the calendar interval, the MR sees the same open booster
-            # again and can Stop it once more.
-            record["state"] = "open"
+        record["state"] = states[row.id]
         owner = current_owners.get(row.patient_id)
         record["canStop"] = bool(audience == "mr" and owner == current.mr.id)
         if audience == "mr":
@@ -326,11 +336,28 @@ def _matches(db, keys, *, current, scoped_mrs, search, zone_id, next_dosage,
         # Open boosters follow the patient's current MR, not the source order's
         # historical MR snapshot.
         if owner:
-            mr = mr_records.get(owner)
-            record["mr"] = dict(name=read_name(mr, "mr_directory") if mr else "", phone="")
+            if owner not in mr_names:
+                mr = mr_records.get(owner)
+                mr_names[owner] = read_name(mr, "mr_directory") if mr else ""
+            record["mr"] = dict(name=mr_names[owner], phone="")
         keep.append((row, saved, record))
     rows = keep
-    # Payment status comes from the settlement projection used elsewhere.
+    term = search.strip().casefold()
+    if term:
+        # A search can match the payment status, so every row needs it first.
+        _payment_status(db, keys, rows)
+        rows = [entry for entry in rows if term in searchable(entry[2])]
+    rows.sort(key=lambda e: (e[2]["dueDate"], e[2]["patient"]["name"].casefold(), e[2]["id"]))
+    return rows
+
+
+def _among(identities):
+    """Many ids as one array value; thousands of separate parameters are slow to send."""
+    return any_(literal(list(identities), ARRAY(Uuid)))
+
+
+def _payment_status(db, keys, rows):
+    """Payment status comes from the settlement projection used elsewhere."""
     for start in range(0, len(rows), 500):
         batch = rows[start:start + 500]
         receipts = settlements.history(db, keys, {"IT": [row.id for row, _, _ in batch]})
@@ -338,10 +365,6 @@ def _matches(db, keys, *, current, scoped_mrs, search, zone_id, next_dosage,
             record["paymentStatus"] = settlements.projection(
                 "IT", row, saved, receipts[("IT", row.id)],
                 credits=receipts.credits[("IT", row.id)])["paymentStatus"]
-    term = search.strip().casefold()
-    matches = [record for _, _, record in rows if not term or term in searchable(record)]
-    matches.sort(key=lambda r: (r["dueDate"], r["patient"]["name"].casefold(), r["id"]))
-    return [_public_record(record) for record in matches]
 
 
 def _public_record(record):
@@ -354,7 +377,7 @@ def _stop_events(db, source_ids):
     count = db.scalar(select(func.count()).select_from(AuditEvent).where(
         AuditEvent.action.in_((STOP_ACTION, STOP_ENDED_ACTION)),
         AuditEvent.resource_type == STOP_RESOURCE,
-        AuditEvent.resource_id.in_(source_ids),
+        AuditEvent.resource_id == _among(source_ids),
     ))
     if count > SCAN_LIMIT:
         raise ImmError("Stop history exceeds the safe report size. Narrow the filters; no partial list is shown.",
@@ -363,7 +386,7 @@ def _stop_events(db, source_ids):
     for event in db.scalars(select(AuditEvent).where(
         AuditEvent.action.in_((STOP_ACTION, STOP_ENDED_ACTION)),
         AuditEvent.resource_type == STOP_RESOURCE,
-        AuditEvent.resource_id.in_(source_ids),
+        AuditEvent.resource_id == _among(source_ids),
     ).order_by(AuditEvent.created_at, AuditEvent.id)):
         events.setdefault(event.resource_id, []).append(event)
     return events

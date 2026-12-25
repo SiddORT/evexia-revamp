@@ -98,7 +98,7 @@ def territory_path(zones, headquarters, areas):
 def _paths(db):
     """Group path per current MR, and the names of the saved territories in them."""
     paths = {}
-    for entry in targets.matching_mrs(db, {}):
+    for entry in targets.assigned_mrs(db, {}):
         assigned = entry["assigned"]
         paths[entry["row"].id] = territory_path(assigned["zoneIds"], assigned["hqIds"], assigned["areaIds"])
     names = []

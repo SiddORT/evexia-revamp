@@ -101,8 +101,8 @@ def _labels(db, model, ids):
     return result
 
 
-def matching_mrs(db, filters, *, include_deleted=False):
-    """Non-deleted MRs whose current saved assignments match every filter."""
+def assigned_mrs(db, filters, *, include_deleted=False):
+    """`matching_mrs` without territory or personal names, for id-only callers."""
     query = select(MRDirectory)
     if not include_deleted:  # Historical order reports keep deleted MRs' orders.
         query = query.where(MRDirectory.deleted_at.is_(None))
@@ -123,6 +123,12 @@ def matching_mrs(db, filters, *, include_deleted=False):
             result.append(dict(row=row, zones=zones, headquarters=headquarters, areas=areas,
                                assigned=dict(zoneIds=[str(v) for v in zones], hqIds=[str(v) for v in headquarters],
                                              areaIds=[str(v) for v in areas])))
+    return result
+
+
+def matching_mrs(db, filters, *, include_deleted=False):
+    """Non-deleted MRs whose current saved assignments match every filter."""
+    result = assigned_mrs(db, filters, include_deleted=include_deleted)
     for key, model in (("zones", Zone), ("headquarters", Headquarter), ("areas", HeadquarterArea)):
         labels = _labels(db, model, {identity for entry in result for identity in entry[key]})
         for entry in result:
@@ -135,24 +141,36 @@ def matching_mrs(db, filters, *, include_deleted=False):
 
 # --- figures -----------------------------------------------------------------
 
-def _targets(db, ids, period):
-    """Own active target per MR; None unless every touched year has one."""
+def _target_rows(db, ids, period):
     years = sorted({year for year, _, _ in period["quarters"]})
-    rows = {(r.mrId, r.startYear): r for r in db.scalars(select(SalesTarget).where(
+    return {(r.mrId, r.startYear): r for r in db.scalars(select(SalesTarget).where(
         SalesTarget.mrId.in_(ids), SalesTarget.startYear.in_(years),
         SalesTarget.deleted_at.is_(None), SalesTarget.status == "active"))}
+
+
+def _targets(db, ids, period, rows=None):
+    """Own active target per MR; None unless every touched year has one."""
+    years = sorted({year for year, _, _ in period["quarters"]})
+    if rows is None:
+        rows = _target_rows(db, ids, period)
     return {identity: None if any((identity, year) not in rows for year in years) else
             sum((getattr(rows[(identity, year)], quarter) for year, quarter, _ in period["quarters"]), ZERO)
             for identity in ids}
 
 
-def _history(db, ids, period, order_type):
-    """History net per MR, and the note to show when saved history is left out."""
+def _history_rows(db, ids, period):
+    """The latest saved history per MR and financial year."""
     years = sorted({year for year, _, _ in period["quarters"]})
     latest = db.scalars(select(History).where(History.mr_id.in_(ids), History.start_year.in_(years))
                         .distinct(History.mr_id, History.start_year)
                         .order_by(History.mr_id, History.start_year, History.version.desc()))
-    rows = {(r.mr_id, r.start_year): r for r in latest}
+    return {(r.mr_id, r.start_year): r for r in latest}
+
+
+def _history(db, ids, period, order_type, rows=None):
+    """History net per MR, and the note to show when saved history is left out."""
+    if rows is None:
+        rows = _history_rows(db, ids, period)
     net, omitted = dict.fromkeys(ids, ZERO), False
     for identity in ids:
         for year, quarter, whole in period["quarters"]:

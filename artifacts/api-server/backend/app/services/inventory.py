@@ -80,6 +80,9 @@ class InventoryCrypto(ReceiptCrypto):
     def open(self, record_id, field, value):
         return super().open(record_id, "inventory:" + field, value)
 
+    def prefetch(self, field, identities):
+        super().prefetch("inventory:" + field, identities)
+
     def digests(self, data):
         return super().digests(["inventory:v1", data])
 
@@ -766,6 +769,9 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
                                 lid = uuid.UUID(line["lotId"])
                                 extra_lot_amounts[lid] = extra_lot_amounts.get(lid, Decimal(0)) + qty
             data = []
+            # Held for the loop, so each `db.get` below is answered by the session.
+            held = list(db.scalars(select(Lot).where(Lot.id.in_({b.lot_id for b in balances})))) if balances else []
+            crypto.prefetch("lot", [lot.id for lot in held])
             for balance in balances:
                 lot = db.get(Lot, balance.lot_id)
                 meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)

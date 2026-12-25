@@ -342,6 +342,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
             achieved=metric(sum((e["amount"] for e in events), ZERO)) if achievement_ok else metric(),
             monthly={m: metric(monthly[m]) if month_ok[m] else metric() for m in months},
             items=items, events=events, owner_due=owner_due, failed=failed, manifest=manifest_ok,
+            credits_read=failed or credits is not None,
             owner_collected=owner_collected, gaps=gaps,
             owner_sales={owner: metric(v["amount"]) if v["complete"] else metric()
                          for owner, v in owner_sales.items()})

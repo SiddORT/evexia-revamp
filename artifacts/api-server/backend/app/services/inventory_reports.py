@@ -32,10 +32,10 @@ from app.services.directory_inventory import DirectoryCryptoError
 from app.services.expiry_policy import state as expiry_state, today
 from app.services.immunotherapy import ImmError
 from app.services.in_house_stock import LOCK as RESERVE_LOCK
-from app.services.inventory_expiry import cost_basis, current_rows, normalize_disposal
+from app.services.inventory_expiry import cost_basis, cost_rows, current_rows, normalize_disposal
 from app.services.opening_stock_transfer import format_export_concentration
 from app.services.purchase_order_tax import calculate_components
-from app.services.purchase_orders import POError, operational_line
+from app.services.purchase_orders import POError, operational_lines
 from app.services.purchase_received_crypto import PRError, ReceiptCrypto
 
 LIMIT = 5000
@@ -189,6 +189,7 @@ def _purchase_data(db, filters):
         fail(f"This report exceeds the safe limit of {LIMIT:,} records. Narrow the PO date or vendor.")
     crypto = ReceiptCrypto(get_settings(), db)
     received, known = {}, {str(line.id) for line in lines}
+    crypto.prefetch("receipt", [row.id for row in receipts])
     for row in receipts:
         data = crypto.open(row.id, "receipt", row.payload_ciphertext)
         for entry in data["lines"]:
@@ -199,9 +200,10 @@ def _purchase_data(db, filters):
     for line in lines:
         by_order.setdefault(line.order_id, []).append(line)
     products = _products(db, [line.product_id for line in lines])
+    saved = operational_lines(db, lines)
     for order in orders:
         for line in by_order.get(order.id, []):
-            yield order, line, operational_line(db, line), products.get(line.product_id), received.get(str(line.id), [])
+            yield order, line, saved[line.id], products.get(line.product_id), received.get(str(line.id), [])
 
 
 def _po_value(order, snapshot, quantity):
@@ -302,10 +304,14 @@ EXPIRY_STATUS = {"today": ("expired", "Expired"), "expired": ("expired", "Expire
 def in_house_rows(db, filters):
     crypto = inv.InventoryCrypto(get_settings(), db)
     items = []
-    for row in inv.bounded(db, select(InHouseStock).order_by(InHouseStock.id)):
-        meta = crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)
-        basis = cost_basis(db, crypto, "reserve", row.id, meta)
-        balances = {uuid.UUID(k): v for k, v in reserve_movements.balances(db, meta).items() if v > 0}
+    reserves = inv.bounded(db, select(InHouseStock).order_by(InHouseStock.id))
+    crypto.prefetch("in_house_reserve", [row.id for row in reserves])
+    held = [(row, crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)) for row in reserves]
+    amounts = reserve_movements.balances_for(db, [meta for _, meta in held])
+    costs = cost_rows(db, crypto, [("reserve", row.id) for row, _ in held])
+    for row, meta in held:
+        basis = cost_basis(db, crypto, "reserve", row.id, meta, costs)
+        balances = {uuid.UUID(k): v for k, v in amounts[meta["id"]].items() if v > 0}
         items.append(dict(
             kind="entry", id=str(row.id), source=None, type="In-house stock", product=uuid.UUID(meta["allergenId"]),
             name=meta["allergenName"], category=meta.get("categoryName"), concentration=meta["concentration"],
@@ -327,8 +333,12 @@ def in_house_rows(db, filters):
                 balances.setdefault(balance.lot_id, {})[balance.location_id] = balance.quantity
     moved = _lookup(db, InventoryMovement.created_at, InventoryMovement.id, [lot.reserve_movement_id for lot in lots])
     products = _products(db, [lot.product_id for lot in lots])
-    for lot in lots:
-        meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+    crypto.prefetch("lot", [lot.id for lot in lots])
+    opened = [(lot, crypto.open(lot.id, "lot", lot.payload_ciphertext)) for lot in lots]
+    costs = cost_rows(db, crypto, [("lot", lot.id) for lot, _ in opened]
+                      + [("reserve", uuid.UUID(meta["reserveId"])) for _, meta in opened
+                         if meta.get("source") == "in_house_dilution"])
+    for lot, meta in opened:
         if meta.get("source") != "in_house_dilution":
             raise ValueError("Unknown dilution origin")
         product = products.get(lot.product_id)
@@ -339,7 +349,7 @@ def in_house_rows(db, filters):
             added_on=_day(moved[lot.reserve_movement_id]), expiry=meta.get("expiryDate"),
             unit=inv.normalize_unit(meta.get("unit")), added=inv.rounded_quantity(lot.accepted),
             balances=balances.get(lot.id) or {lot.origin_id: ZERO},
-            basis=cost_basis(db, crypto, "lot", lot.id, meta)))
+            basis=cost_basis(db, crypto, "lot", lot.id, meta, costs)))
     locations = _lookup(db, StorageLocation.name, StorageLocation.id,
                         [i for item in items for i in item["balances"] if i])
     day, result = today(), []
@@ -451,6 +461,7 @@ def _batch_products(db, crypto, entries):
     lots = {uuid.UUID(e["batchId"]) for e in entries if e["sourceKind"] == "lot"}
     result = {str(k): v for k, v in _lookup(db, inv.Lot.product_id, inv.Lot.id, lots).items()}
     reserves = {uuid.UUID(e["batchId"]) for e in entries if e["sourceKind"] == "reserve"}
+    crypto.prefetch("in_house_reserve", reserves)
     for part in _chunks(reserves):
         for row in db.scalars(select(InHouseStock).where(InHouseStock.id.in_(part))):
             meta = crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)
@@ -696,6 +707,7 @@ def outlook_rows(db, filters):
 
     lot_ids = {b.lot_id for b in balances} | {uuid.UUID(r["lotId"]) for r in usage}
     lots, metas = {}, {}
+    crypto.prefetch("lot", lot_ids)
     for part in _chunks(lot_ids):
         for lot in db.scalars(select(inv.Lot).where(inv.Lot.id.in_(part))):
             lots[lot.id] = lot

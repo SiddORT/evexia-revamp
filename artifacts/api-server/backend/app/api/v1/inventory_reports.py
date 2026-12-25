@@ -44,7 +44,7 @@ class ExportInput(BaseModel):
 
 @router.get("/{report}", operation_id="listInventoryReport")
 def listing(report: str, request: Request, response: Response,
-            offset: int = Query(0, ge=0, le=100000), limit: int = Query(10, ge=1, le=25),
+            offset: int = Query(0, ge=0, le=100000), limit: int = Query(10, ge=1, le=500),
             actor=Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     filters = {k: v for k, v in request.query_params.items() if k not in ("offset", "limit")}

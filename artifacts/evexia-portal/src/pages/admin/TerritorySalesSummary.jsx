@@ -20,6 +20,7 @@ import './TerritorySalesSummary.css';
 const LEVELS = [['zone', 'Zone'], ['hq', 'HQ'], ['area', 'Area']];
 const FIGURES = [['orders', 'Order Count'], ['sales', 'Sales'], ['verified', 'Collected (Verified)'], ['unverified', 'Collected (Unverified)'], ['due', 'Due']];
 const SORT = { sort: 'territory', direction: 'asc' };
+const BLOCK = 500; // Divisible by every page size.
 const special = (entries) => entries.map(([value, label]) => ({ value, label }));
 const UNASSIGNED = ['unassigned', 'Unassigned'];
 const TITLE = reportName('territory-sales-summary');
@@ -77,17 +78,15 @@ function Report() {
   }, [revision]);
 
   const sent = Object.fromEntries(Object.entries({ view, ...filters, ...sorting }).filter(([, value]) => value !== ''));
-  const query = JSON.stringify([sent, page, pageSize, revision]);
+  // Each request recalculates the whole report, so rows are fetched a block at a time.
+  const first = (page - 1) * pageSize;
+  const block = first - (first % BLOCK);
+  const query = JSON.stringify([sent, block, revision]);
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    territorySalesReportRequest('', { params: { ...sent, offset: (page - 1) * pageSize, limit: pageSize }, signal: controller.signal })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        const last = Math.max(1, Math.ceil(data.total / pageSize));
-        if (page > last) setPage(last);
-        else setResult({ ...data, query });
-      })
+    territorySalesReportRequest('', { params: { ...sent, offset: block, limit: BLOCK }, signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setResult({ ...data, query }); })
       .catch((failure) => { if (!controller.signal.aborted) { setResult(null); setError(failure.message); } });
     return () => controller.abort();
   }, [query]);
@@ -95,9 +94,10 @@ function Report() {
 
   const current = result?.query === query ? result : null;
   const loading = !current && !error;
-  const rows = current?.items || [];
+  const rows = current?.items.slice(first - block, first - block + pageSize) || [];
   const total = current?.total || 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => { if (current && page > pageCount) setPage(pageCount); }, [current, page, pageCount]);
   const searchPending = search.trim() !== filters.search;
   const download = async () => {
     setExportError(''); setExporting(true);

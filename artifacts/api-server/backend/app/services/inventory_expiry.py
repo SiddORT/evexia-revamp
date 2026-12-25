@@ -26,21 +26,38 @@ def decimal_text(value):
     return inv.q(value)
 
 
-def cost(db, crypto, kind, key):
-    row = db.scalar(select(BatchCost).where(BatchCost.source_kind == kind, BatchCost.batch_id == key))
+def cost_rows(db, crypto, keys):
+    """Saved cost rows for many (kind, batch) pairs at once: {pair: row or None}."""
+    found = dict.fromkeys(keys)
+    identities = list({key for _, key in found})
+    rows = []
+    for start in range(0, len(identities), 1000):
+        rows += db.scalars(select(BatchCost).where(BatchCost.batch_id.in_(identities[start:start + 1000])))
+    for row in rows:
+        if (row.source_kind, row.batch_id) in found:
+            found[(row.source_kind, row.batch_id)] = row
+    crypto.prefetch("batch_cost", [row.id for row in found.values() if row])
+    return found
+
+
+def cost(db, crypto, kind, key, known=None):
+    if known is not None and (kind, key) in known:
+        row = known[(kind, key)]
+    else:
+        row = db.scalar(select(BatchCost).where(BatchCost.source_kind == kind, BatchCost.batch_id == key))
     return crypto.open(row.id, "batch_cost", row.payload_ciphertext) if row else None
 
 
-def cost_basis(db, crypto, kind, key, meta):
+def cost_basis(db, crypto, kind, key, meta, known=None):
     if kind == "lot" and meta.get("source") == "in_house_dilution":
         # Input cost is conserved: quantity grows by factor, unit cost falls
         # by that exact factor. Later explicit source costs also cover output.
-        source = cost(db, crypto, "reserve", uuid.UUID(meta["reserveId"]))
+        source = cost(db, crypto, "reserve", uuid.UUID(meta["reserveId"]), known)
         if source:
             return {**source, "unitCost": format(Decimal(source["unitCost"]) / Decimal(meta["dilutionFactor"]), "f"),
                     "provenance": source["provenance"] + " (allocated from source reserve; no added diluent/overhead inferred)"}
         return None
-    return cost(db, crypto, kind, key)
+    return cost(db, crypto, kind, key, known)
 
 
 def record_cost(db, crypto, actor, kind, key, rate, provenance, *, origin):
@@ -80,10 +97,10 @@ def normalize_disposal(data):
     return updated
 
 
-def projection(db, crypto, kind, row, meta, location_id, amount, day):
+def projection(db, crypto, kind, row, meta, location_id, amount, day, costs=None):
     product = db.get(AllergenProduct, row.product_id if kind == "lot" else uuid.UUID(meta["allergenId"]))
     location = db.get(StorageLocation, location_id) if location_id else None
-    evidence = cost_basis(db, crypto, kind, row.id, meta)
+    evidence = cost_basis(db, crypto, kind, row.id, meta, costs)
     rate = evidence["unitCost"] if evidence else None
     derived = kind == "lot" and meta.get("source") == "in_house_dilution"
     unit = inv.normalize_unit(meta.get("unit"))
@@ -113,17 +130,31 @@ def current_rows(db, crypto, day=None):
     by_lot = {}
     for bal in balances:
         by_lot.setdefault(bal.lot_id, []).append(bal)
-    for lot in lots:
-        if lot.id not in by_lot:
-            continue
-        meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+    stocked = [lot for lot in lots if lot.id in by_lot]
+    crypto.prefetch("lot", [lot.id for lot in stocked])
+    opened = [(lot, crypto.open(lot.id, "lot", lot.payload_ciphertext)) for lot in stocked]
+    reserves = inv.bounded(db, select(InHouseStock).order_by(InHouseStock.id))
+    crypto.prefetch("in_house_reserve", [reserve.id for reserve in reserves])
+    held = [(reserve, crypto.open(reserve.id, "in_house_reserve", reserve.payload_ciphertext)) for reserve in reserves]
+    amounts = reserve_movements.balances_for(db, [meta for _, meta in held])
+    held = [(reserve, meta, [(uuid.UUID(location), amount) for location, amount in amounts[meta["id"]].items()
+                             if amount > 0]) for reserve, meta in held]
+    costs = cost_rows(db, crypto, [("lot", lot.id) for lot, _ in opened]
+                      + [("reserve", uuid.UUID(meta["reserveId"])) for _, meta in opened
+                         if meta.get("source") == "in_house_dilution"]
+                      + [("reserve", reserve.id) for reserve, _, stock in held if stock])
+    # `projection` reads each product and location by identity. Loading them all
+    # first, and holding them, answers those reads from the session.
+    products = {lot.product_id for lot, _ in opened} | {uuid.UUID(meta["allergenId"]) for _, meta, s in held if s}
+    places = {bal.location_id for bal in balances if bal.location_id} | {loc for _, _, s in held for loc, _ in s}
+    referenced = [list(db.scalars(select(model).where(model.id.in_(identities))))
+                  for model, identities in ((AllergenProduct, products), (StorageLocation, places)) if identities]
+    for lot, meta in opened:
         for bal in by_lot[lot.id]:
-            result.append(projection(db, crypto, "lot", lot, meta, bal.location_id, bal.quantity, day))
-    for reserve in inv.bounded(db, select(InHouseStock).order_by(InHouseStock.id)):
-        meta = crypto.open(reserve.id, "in_house_reserve", reserve.payload_ciphertext)
-        for location, amount in reserve_movements.balances(db, meta).items():
-            if amount > 0:
-                result.append(projection(db, crypto, "reserve", reserve, meta, uuid.UUID(location), amount, day))
+            result.append(projection(db, crypto, "lot", lot, meta, bal.location_id, bal.quantity, day, costs))
+    for reserve, meta, stock in held:
+        for location, amount in stock:
+            result.append(projection(db, crypto, "reserve", reserve, meta, location, amount, day, costs))
     if len(result) > inv.LIMIT:
         raise inv.PRError("Expiry scope exceeds the finite 2000 batch/location limit; no partial list, totals or digest was returned.", 422, "expiry_scope")
     return sorted(result, key=lambda r: (r["expiryDate"] or "9999-12-31", r["productName"], r["batchId"], r["locationId"] or ""))

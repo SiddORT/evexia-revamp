@@ -19,6 +19,7 @@ import './OrderDetailsReport.css';
 import './InventoryReport.css';
 
 const SCOPES = [['all', 'All rows'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
+const BLOCK = 500; // Divisible by every page size.
 // A saved PO rate may carry more than two decimals; it is shown as saved.
 const amount = (value) => (value === 'Unavailable' || /^-?\d+\.\d{2}$/.test(value) ? money(value) : `₹${value}`);
 
@@ -62,17 +63,15 @@ function Report({ report, title }) {
     return () => controller.abort();
   }, [revision]);
 
-  const query = JSON.stringify([filters, page, pageSize, revision]);
+  // Each request recalculates the whole report, so rows are fetched a block at a time.
+  const first = (page - 1) * pageSize;
+  const block = first - (first % BLOCK);
+  const query = JSON.stringify([filters, block, revision]);
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    inventoryReportRequest(report, '', { params: { ...filters, offset: (page - 1) * pageSize, limit: pageSize }, signal: controller.signal })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        const last = Math.max(1, Math.ceil(data.total / pageSize));
-        if (page > last) setPage(last);
-        else setResult({ ...data, query });
-      })
+    inventoryReportRequest(report, '', { params: { ...filters, offset: block, limit: BLOCK }, signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setResult({ ...data, query }); })
       .catch((failure) => { if (!controller.signal.aborted) { setResult(null); setError(failure.message); } });
     return () => controller.abort();
   }, [query]);
@@ -80,9 +79,10 @@ function Report({ report, title }) {
 
   const current = result?.query === query ? result : null;
   const loading = !current && !error;
-  const rows = current?.items || [];
+  const rows = current?.items.slice(first - block, first - block + pageSize) || [];
   const total = current?.total || 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => { if (current && page > pageCount) setPage(pageCount); }, [current, page, pageCount]);
   const pageSelected = rows.filter((row) => selected.has(row.key)).length;
   useEffect(() => {
     if (headerCheck.current) headerCheck.current.indeterminate = pageSelected > 0 && pageSelected < rows.length;
