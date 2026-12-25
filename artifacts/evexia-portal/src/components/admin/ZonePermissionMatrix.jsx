@@ -18,6 +18,23 @@ function GroupCheckbox({ selected, locked, label, onAll, onNone, testId, keys = 
 export default function ZonePermissionMatrix({ roleName, selected, saved, disabled, busy, dirty, onToggle, onSelect, onAll, onNone, onSave, onCancel, children }) {
   const [query, setQuery] = useState('');
   const [moduleKey, setModuleKey] = useState('masters');
+  // Edge cues show that the matrix has columns beyond its visible area.
+  const [scroller, setScroller] = useState(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    if (!scroller) return undefined;
+    const update = () => {
+      const left = scroller.scrollLeft > 1;
+      const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
+      setMore((current) => current.left === left && current.right === right ? current : { left, right });
+    };
+    update();
+    scroller.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    observer.observe(scroller.firstElementChild);
+    return () => { scroller.removeEventListener('scroll', update); observer.disconnect(); };
+  }, [scroller]);
   const all = ZONE_KEYS.every((key) => selected.includes(key));
   const none = selected.length === 0;
   const locked = disabled || busy;
@@ -36,6 +53,7 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
       shown: new Set(items.filter((item) => `${activeModule.label} ${master.label} ${item.label} ${item.hint}`.toLowerCase().includes(needle)).map((item) => item.key)),
     };
   });
+  const hasProtected = activeModule.resources.some((resource) => resource.protected);
   const rows = groups.filter((group) => group.shown.size > 0);
   const selectGroup = (keys, enabled) => onSelect(ZONE_KEYS.filter((key) =>
     keys.includes(key) ? enabled : selected.includes(key)));
@@ -87,57 +105,59 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
               <InfoDisclosure id={`rp-help-${item.key}`} title={item.label} text={item.hint} />
             </div>))}
         </div>}
-        {activeModule.key !== 'custom' && rows.length > 0 && <div className="rp-table-scroll" role="region" aria-label={`${activeModule.label} permission matrix`} tabIndex={0}>
-          <table className="rp-table">
-            <caption className="sr-only">{activeModule.label} permissions by supported action</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="rp-table__master">Submodule</th>
-                {columns.map((action) => <th scope="col" key={action} className="rp-table__action">{ACTION_LABELS[action]}</th>)}
-                {activeModule.resources.some((resource) => resource.protected) && <th scope="col">Super Admin only</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((group) => {
-                const count = group.keys.filter((key) => selected.includes(key)).length;
-                return <tr key={group.key}>
-                  <th scope="row" className="rp-table__master">
-                    <span className="rp-table__mastercell">
-                      <GroupCheckbox selected={selected} keys={group.keys} locked={locked} label={`Select all ${group.label} permissions`}
-                        onAll={() => selectGroup(group.keys, true)} onNone={() => selectGroup(group.keys, false)} testId={`checkbox-${group.key}-permissions`} />
-                      <span id={`rp-${group.key}-title`}>{group.label}</span>
-                      <span className="rp-table__count">{count}/{group.keys.length}</span>
-                    </span>
-                  </th>
-                  {columns.map((action) => {
-                    const item = group.items.find((entry) => entry.action === action);
-                    if (!item) return <td key={action} className="rp-table__cell rp-table__cell--empty"><span aria-label="Not supported">—</span></td>;
-                    const { key, label, hint } = item;
-                    return group.shown.has(key)
-                    ? <td key={key} className={`rp-table__cell${selected.includes(key) ? ' rp-table__cell--on' : ''}${locked ? ' rp-table__cell--locked' : ''}`}>
-                      <div className="rp-cell">
-                        <label className="rp-check">
-                          <input type="checkbox" aria-label={`${group.label} ${label}`} disabled={locked}
-                            aria-describedby={saved.includes(key) ? `rp-saved-${key}` : undefined}
-                            checked={selected.includes(key)} onChange={() => onToggle(key)} data-testid={`checkbox-permission-${key}`} />
-                          <span className="rp-check__box" aria-hidden="true"><Check size={13} /></span>
-                          {saved.includes(key) && <span className="rp-check__saved" title="Saved">
-                            <span className="sr-only" id={`rp-saved-${key}`}>Saved permission</span>
-                          </span>}
-                        </label>
-                        <InfoDisclosure id={`rp-help-${key}`} title={`${group.label} ${label}`} text={hint} testId={`button-permission-help-${key}`} />
-                      </div>
-                    </td>
-                    : <td key={key} className="rp-table__cell rp-table__cell--empty" />;
-                  })}
-                   {activeModule.resources.some((resource) => resource.protected) && <td>{group.protected
-                     ? <InfoDisclosure id={`rp-protected-${group.key}`} title="Protected actions"
-                       text={group.protectedHint || `${group.protected.join('; ')} remain protected Super Admin-only. View or metadata changes cannot perform them.`}><span>Protected</span></InfoDisclosure>
-                     : '—'}</td>}
-                </tr>;
-              })}
-            </tbody>
-          </table>
+        {activeModule.key !== 'custom' && rows.length > 0 && <div key={activeModule.key} className="rp-table-wrap" data-more-left={more.left || undefined} data-more-right={more.right || undefined}>
+          <div ref={setScroller} className="rp-table-scroll" role="region" aria-label={`${activeModule.label} permission matrix`} tabIndex={0}>
+            <table className="rp-table" style={{ '--rp-columns': columns.length, '--rp-protected': hasProtected ? 1 : 0 }}>
+              <caption className="sr-only">{activeModule.label} permissions by supported action</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="rp-table__master">Submodule</th>
+                  {columns.map((action) => <th scope="col" key={action} className="rp-table__action">{ACTION_LABELS[action]}</th>)}
+                  {hasProtected && <th scope="col" className="rp-table__protected">Super Admin only</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((group) => {
+                  const count = group.keys.filter((key) => selected.includes(key)).length;
+                  return <tr key={group.key}>
+                    <th scope="row" className="rp-table__master">
+                      <span className="rp-table__mastercell">
+                        <GroupCheckbox selected={selected} keys={group.keys} locked={locked} label={`Select all ${group.label} permissions`}
+                          onAll={() => selectGroup(group.keys, true)} onNone={() => selectGroup(group.keys, false)} testId={`checkbox-${group.key}-permissions`} />
+                        <span id={`rp-${group.key}-title`}>{group.label}</span>
+                        <span className="rp-table__count">{count}/{group.keys.length}</span>
+                      </span>
+                    </th>
+                    {columns.map((action) => {
+                      const item = group.items.find((entry) => entry.action === action);
+                      if (!item) return <td key={action} className="rp-table__cell rp-table__cell--empty"><span aria-label="Not supported">—</span></td>;
+                      const { key, label, hint } = item;
+                      return group.shown.has(key)
+                      ? <td key={key} className={`rp-table__cell${selected.includes(key) ? ' rp-table__cell--on' : ''}${locked ? ' rp-table__cell--locked' : ''}`}>
+                        <div className="rp-cell">
+                          <label className="rp-check">
+                            <input type="checkbox" aria-label={`${group.label} ${label}`} disabled={locked}
+                              aria-describedby={saved.includes(key) ? `rp-saved-${key}` : undefined}
+                              checked={selected.includes(key)} onChange={() => onToggle(key)} data-testid={`checkbox-permission-${key}`} />
+                            <span className="rp-check__box" aria-hidden="true"><Check size={13} /></span>
+                            {saved.includes(key) && <span className="rp-check__saved" title="Saved">
+                              <span className="sr-only" id={`rp-saved-${key}`}>Saved permission</span>
+                            </span>}
+                          </label>
+                          <InfoDisclosure id={`rp-help-${key}`} title={`${group.label} ${label}`} text={hint} testId={`button-permission-help-${key}`} />
+                        </div>
+                      </td>
+                      : <td key={key} className="rp-table__cell rp-table__cell--empty" />;
+                    })}
+                     {hasProtected && <td className="rp-table__protected">{group.protected
+                       ? <InfoDisclosure id={`rp-protected-${group.key}`} title="Protected actions"
+                         text={group.protectedHint || `${group.protected.join('; ')} remain protected Super Admin-only. View or metadata changes cannot perform them.`}><span>Protected</span></InfoDisclosure>
+                       : '—'}</td>}
+                  </tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>}
       </div>
     </div>

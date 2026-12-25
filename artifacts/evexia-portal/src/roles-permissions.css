@@ -181,13 +181,24 @@
 .rp-rail__label { display: flex; flex: 1; gap: 8px; justify-content: space-between; font-size: 12px; font-weight: 700; }
 .rp-rail__label span { color: var(--admin-primary); }
 .rp-main { padding: 0; gap: 0; }
-.rp-table-scroll { position: relative; min-width: 0; overflow-x: auto; max-width: 100%; overscroll-behavior-x: contain; }
+.rp-table-wrap { position: relative; min-width: 0; container-type: inline-size; }
+.rp-table-wrap[data-more-right]::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 24px; background: linear-gradient(to left, color-mix(in srgb, var(--admin-text) 20%, transparent), transparent); pointer-events: none; z-index: 2; }
+.rp-table-scroll { --rp-master: 16rem; position: relative; min-width: 0; overflow-x: auto; max-width: 100%; overscroll-behavior-x: contain; scroll-padding-left: var(--rp-master); }
+.rp-table-scroll::-webkit-scrollbar { height: 8px; }
+.rp-table-scroll::-webkit-scrollbar-thumb { background: var(--admin-muted); border-radius: 4px; }
 .rp-table-scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
-.rp-table { width: 100%; min-width: 44em; border-collapse: collapse; table-layout: fixed; font-size: .8125rem; }
+/* Every action column keeps room for its heading, checkbox and info icon.
+   Separate borders let them travel with the sticky Submodule cells. */
+.rp-table { --rp-col: 5.75rem; --rp-col-protected: 7rem; width: 100%; min-width: calc(var(--rp-master) + var(--rp-columns) * var(--rp-col) + var(--rp-protected) * var(--rp-col-protected)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: .8125rem; }
 .rp-table th, .rp-table td { border-bottom: 1px solid var(--admin-border); padding: 2px 4px; text-align: center; vertical-align: middle; }
 .rp-table tbody tr:last-child > * { border-bottom: 0; }
-.rp-table thead th { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--admin-muted); padding: 8px 4px; background: var(--admin-surface); }
-.rp-table .rp-table__master { width: 36%; text-align: left; padding-left: 12px; font-weight: 600; color: var(--admin-text); }
+.rp-table thead th { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); padding: 8px 4px; background: var(--admin-surface); }
+.rp-table .rp-table__master { position: sticky; left: 0; z-index: 1; width: var(--rp-master); background: var(--admin-surface); border-right: 1px solid var(--admin-border); text-align: left; padding-left: 12px; font-weight: 600; color: var(--admin-text); }
+.rp-table tbody tr:hover > .rp-table__master { background: linear-gradient(var(--admin-state-hover), var(--admin-state-hover)), var(--admin-surface); }
+.rp-table-wrap[data-more-left] .rp-table__master { box-shadow: 6px 0 8px -4px color-mix(in srgb, var(--admin-text) 22%, transparent); }
+.rp-table th.rp-table__protected { width: var(--rp-col-protected); }
+.rp-table__protected .admin-info__row { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rp-table__protected .admin-info__button { width: 24px; height: 40px; padding: 0; place-items: center; }
 .rp-table__mastercell { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .rp-table__mastercell > span:not(.rp-table__count) { min-width: 0; }
 .rp-table__count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--admin-primary); }
@@ -204,6 +215,17 @@
 .rp-cell .rp-check__saved { top: 6px; right: 6px; }
 .rp-cell .admin-info__button { width: 24px; height: 40px; padding: 0; place-items: center; }
 .rp-cell .admin-info__button::before { inset: 2px 0; border-radius: 6px; }
+@container (max-width: 640px) {
+  .rp-table-scroll { --rp-master: 12rem; }
+}
+/* Narrow matrices: stack the count under the name so action columns stay visible. */
+@container (max-width: 440px) {
+  .rp-table-scroll { --rp-master: 9.75rem; }
+  .rp-table .rp-table__master { padding-left: 8px; }
+  .rp-table__mastercell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 0; }
+  .rp-table__mastercell > .rp-cell-check { grid-row: span 2; align-self: center; }
+  .rp-table__mastercell > .rp-table__count { grid-column: 2; margin: 0; }
+}
 .rp-custom { display: grid; gap: 8px; padding: 12px; min-width: 0; }
 .rp-custom h3 { margin: 0; font-size: .875rem; }
 .rp-custom .rp-check { padding: 10px; gap: 8px; }
