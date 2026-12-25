@@ -116,6 +116,8 @@ export const hasCapability = (user, resource, action) => ASSIGNABLE_KEYS.include
 export const canReadResource = (user, resource) => ASSIGNABLE_KEYS.some((key) => key.startsWith(`${resource}.`) && !key.endsWith('.cancel')
   && (isSuperAdminIdentity(user) || (isStaffIdentity(user) && user.permissions?.includes(key))));
 
+// Either grant opens Communication Logs; the server limits each to its own records.
+export const canReadCommunicationLogs = (user) => canReadResource(user, 'email_log') || hasCapability(user, 'setting_templates', 'history');
 export const isSuperAdminIdentity = (user) => Boolean(user && user.identity_kind === 'super_admin' && user.permissions?.includes('admin.access'));
 export const isStaffIdentity = (user) => Boolean(user && user.identity_kind === 'staff');
 export const reportingAllowed = (user, resource, params = {}) => {
@@ -133,6 +135,7 @@ export const reportingAllowed = (user, resource, params = {}) => {
   }
   if (resource === 'users') return ['activity_log', 'download_log', 'email_log'].some(key => canReadResource(user, key));
   if (resource === 'emails') return canReadResource(user, 'email_log');
+  if (resource === 'communications') return canReadCommunicationLogs(user);
   if (resource === 'downloads') return canReadResource(user, 'download_log');
   return ['summary', 'sessions', 'events', 'sessions/export', 'events/export'].includes(resource)
     && (resource.endsWith('/export') ? hasCapability(user, 'activity_log', 'export') : canReadResource(user, 'activity_log'));
@@ -329,6 +332,7 @@ export const staffPathAllowed = (path, user) => {
   if (path === '/admin/settings') return true; // Personal/browser preferences require no cross-user grant.
   if (path === '/admin/best-practices') return hasCapability(user, 'best_practices', 'manage');
   if (path === '/admin/masters') return MASTER_CATALOGUE.some(master => canViewMaster(user, master.key));
+  if (path === '/admin/email-logs') return canReadCommunicationLogs(user);
   if (ADMIN_CAPABILITY_PATHS[path]) return canReadResource(user, ADMIN_CAPABILITY_PATHS[path]);
   if (path === '/admin/masters/import/pricing-rules') return hasCapability(user, 'pricing_rule', 'import');
   if (path.startsWith('/admin/pricing-rules/')) return path === '/admin/pricing-rules/import'

@@ -4,7 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Activity, Boxes, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, History, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, MessagesSquare, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
 import BrandMark from '../BrandMark.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { MASTER_CATALOGUE, isStaffIdentity, isSuperAdminIdentity, canReadResource, hasCapability, staffPathAllowed } from '../../auth/capabilities.js';
+import { MASTER_CATALOGUE, isStaffIdentity, isSuperAdminIdentity, canReadResource, canReadCommunicationLogs, hasCapability, staffPathAllowed } from '../../auth/capabilities.js';
 import { interceptNavigation } from '../../auth/navigationGuard.js';
 import { logoutAdmin, sessionEpoch } from '../../auth/adminSession.js';
 import { useAdminPreferences } from './adminPreferences.js';
@@ -461,8 +461,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
                   {canReadResource(user, 'download_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/download-logs')} data-testid="link-admin-download-logs">
                     <FileDown size={15} aria-hidden="true" /> Download Logs
                   </DropdownMenu.Item>}
-                  {canReadResource(user, 'email_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
-                    <Mail size={15} aria-hidden="true" /> Email Logs
+                  {canReadCommunicationLogs(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
+                    <Mail size={15} aria-hidden="true" /> Communication Logs
                   </DropdownMenu.Item>}
                   {!staff && isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/talk-to-data-log')} data-testid="link-admin-talk-to-data-log">
                     <MessagesSquare size={15} aria-hidden="true" /> Talk to Data Log

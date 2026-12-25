@@ -37,7 +37,7 @@ export default function SendDoctorResetLinkButton({ record, disabled = false, cl
       if (alive.current && latestBinding.current === requestedBinding) {
         const baseMessage = cause.message || 'Reset password link request failed.';
         const definitiveRejection = [400, 403, 404, 409, 422, 429].includes(cause.status);
-        setError(definitiveRejection ? baseMessage : `${baseMessage} Check Email Logs before opening a new reset password link request.`);
+        setError(definitiveRejection ? baseMessage : `${baseMessage} Check Communication Logs before opening a new reset password link request.`);
       }
     } finally { gate.current = false; if (alive.current) setBusy(false); }
   }

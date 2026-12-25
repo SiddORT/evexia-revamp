@@ -9,6 +9,7 @@ import { buildEmailPreview } from '../../services/messageTemplatePreview.js';
 import { orderEmailContent } from '../../services/emailPresentation.js';
 import './orderEventTemplates.css';
 import { businessTextError } from '../../services/masterValidation.js';
+import { READINESS } from '../../services/messageStatusLabels.js';
 
 const CH = [['email', 'Email'], ['sms', 'SMS'], ['waba', 'WhatsApp (WABA)']];
 const CH_LABEL = Object.fromEntries(CH);
@@ -22,22 +23,8 @@ const SAMPLE = { order_number: 'IMM-2025-00417', order_type: 'Immunotherapy', ev
 const PLACEHOLDERS = Object.keys(SAMPLE);
 const EMAIL_SAMPLE = { ...SAMPLE, order_number: 'KIT-SAMPLE-00417', order_type: 'Kits & Consumables',
   timestamp: '14 Mar 2025, 04:12 PM IST (Asia/Kolkata, UTC+05:30)', transaction_amount: '18,450.00' };
-const READINESS = {
-  template_only: 'Template only — no SMS/WABA delivery for this trigger',
-  ready: 'Ready to send', not_assigned: 'Not assigned to an event', template_required: 'No template for this event', template_disabled: 'Template disabled',
-  dlt_template_required: 'DLT template ID required', template_approval_metadata_required: 'Approved provider template name and language required',
-  configuration_required: 'Channel provider not configured', configuration_invalid: 'Channel configuration invalid', configuration_unreadable: 'Channel configuration unreadable',
-  unsupported_provider: 'Provider not supported for this channel', sms_provider_required: 'No SMS provider connected', provider_metadata_required: 'Provider metadata required',
-  saved_smtp_missing: 'Saved Email SMTP missing', saved_smtp_unsupported: 'Saved Email SMTP unsupported', saved_smtp_insecure: 'Saved Email SMTP insecure',
-  saved_smtp_unavailable: 'Saved Email SMTP unavailable', saved_smtp_invalid: 'Saved Email SMTP invalid',
-};
 const readiness = (r) => READINESS[r] || (r ? `Unrecognised status (${r})` : 'Readiness unknown');
 const why = (t) => (t.blockers?.length ? t.blockers.map(readiness).join('; ') : readiness(t.readiness));
-const CATEGORY = { ...READINESS, missing_recipient: 'No contact saved for the recipient', invalid_recipient: 'Saved contact is not usable',
-  recipient_unavailable: 'Recipient account is unavailable', recipient_unreadable: 'Recipient contact could not be read',
-  duplicate_destination: 'Same address already used for this event', configuration_or_template_changed: 'Sender or template changed before sending',
-  order_cancelled: 'Order was cancelled', balance_settled: 'Balance was already settled', booster_stopped: 'Next dose no longer due',
-  appointment_changed: 'Appointment changed', transport_interrupted: 'Sending was interrupted' };
 const DRAFT_PREFIX = 'evexia.orderEventTemplate.draft.';
 const draftKey = (id) => `${DRAFT_PREFIX}${getSession().user?.id || 'anon'}.${id || 'new'}`;
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -176,15 +163,11 @@ function CannotSend({ t }) {
   return <p className="mt-note" data-testid="text-oet-cannot-send">Cannot send yet: {why(t)}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>;
 }
 
-export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange, fixedChannel = null }) {
-  const can = useResourceActions('setting_templates');
-  const [selectedChannel, setChannel] = useState('email');
+export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange, channel }) {
   const [q, setQ] = useState(''), [audience, setAudience] = useState('all');
   const [test, setTest] = useState(null), [testing, setTesting] = useState(false);
-  const channel = fixedChannel || selectedChannel;
-  const { snap, events, loading, error, status, busy, load, card, drawer, items } =
+  const { snap, loading, error, status, busy, load, card, drawer, items } =
     useOrderEventTemplates({ channel, guard, onDirtyChange, onBusyChange });
-  const matrix = useMemo(() => events.map((e) => ({ ...e, byCh: Object.fromEntries(CH.map(([c]) => [c, (snap?.items || []).find((t) => t.channel === c && t.eventKey === e.key)])) })), [snap]);
   const shown = items.filter((t) => matchesTemplate(t.name, t.audiences, q, audience));
 
   return <div className="oet">
@@ -193,16 +176,11 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
     {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={load} disabled={loading}>Retry loading</button></div>}
     {status && <p role="status" data-testid="text-oet-status">{status}</p>}
     {snap && <>
-      {!fixedChannel && <div className="oet-matrix-wrap"><table className="oet-matrix oet-matrix--events" data-testid="table-oet-readiness"><caption>Event coverage and readiness</caption>
-        <thead><tr><th scope="col">Event and recipient</th>{CH.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
-        <tbody>{matrix.map((e) => <tr key={e.key}><th scope="row">{e.label}</th>{CH.map(([c]) => { const t = e.byCh[c]; return <td key={c}>{t ? <span className={`oet-pill${t.enabled ? ' oet-pill--on' : ''}`}>{t.enabled ? 'Enabled' : 'Disabled'} · {why(t)}</span> : <span className="oet-pill oet-pill--none">{e.channels?.includes(c) === false ? 'Uses Email Templates' : 'No template'}</span>}</td>; })}</tr>)}</tbody></table></div>}
-      {!fixedChannel && <div className="admin-tabs" role="group" aria-label="Event channel">{CH.map(([c, l]) => <button key={c} type="button" aria-pressed={channel === c} className={channel === c ? 'is-on' : ''} onClick={() => setChannel(c)} data-testid={`button-oet-channel-${c}`}>{l}</button>)}</div>}
       {!shown.length && <p className="admin-empty">No templates match.</p>}
       <ul className="mt-list">{shown.map((t) => card(t, { disabled: testing, onTest: t.channel === 'email' ? setTest : null }))}</ul>
     </>}
     {drawer}
     {test && <EmailTemplateTestDialog template={test} onClose={() => setTest(null)} onBusyChange={(value) => { setTesting(value); onBusyChange(value); }} />}
-    {!fixedChannel && can.history && <DeliveryAttempts />}
   </div>;
 }
 
@@ -269,33 +247,5 @@ function Preview({ t, events }) {
     {t.channel === 'waba' && <><p className="mt-note">Template {t.providerTemplate || 'not set'} · {t.language || 'no language'}</p>
       <ol className="oet-plist">{(t.parameters || []).map((p, i) => <li key={i}>{`{{${i + 1}}}`} = {p ? (sample ? SAMPLE[p] ?? p : `{{${p}}}`) : 'unmapped'}</li>)}</ol>
       {t.text && <pre className="oet-pre">{s(t.text)}</pre>}</>}
-  </section>;
-}
-
-function DeliveryAttempts() {
-  const [page, setPage] = useState({ offset: 0, items: null, hasMore: false }), [loading, setLoading] = useState(false), [error, setError] = useState('');
-  const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const load = async (offset) => {
-    setLoading(true); setError('');
-    try {
-      const d = await orderNotificationRequest(`/admin/order-notification-deliveries?offset=${offset}&limit=25`);
-      if (!Array.isArray(d?.items)) throw new Error('Delivery attempts returned an invalid response.');
-      if (alive.current) setPage({ offset, items: d.items.slice(0, 25), hasMore: d.hasMore === true });
-    } catch (e) { if (alive.current) setError(e.message); }
-    finally { if (alive.current) setLoading(false); }
-  };
-  useEffect(() => { void load(0); }, []);
-  const word = (s) => ({ pending: 'Pending', leased: 'Pending', sending: 'Pending handoff', accepted: 'Provider accepted (delivery not confirmed)', failed: 'Failed', blocked: 'Blocked (not sent)', unknown: 'Outcome unknown' })[s] || 'Outcome unknown';
-  const when = (v) => { const x = new Date(v); return Number.isNaN(x.getTime()) ? '' : x.toLocaleString(); };
-  return <section className="oet-deliv" aria-labelledby="oet-deliv-h">
-    <div className="mt-head"><h3 id="oet-deliv-h">Channel attempts</h3><button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => load(page.offset)} data-testid="button-oet-deliveries-reload">Refresh</button></div>
-    <p className="mt-note">"Provider accepted" means the provider took the request; it does not confirm the recipient received it. Recipient details and message bodies are not shown.</p>
-    {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={() => load(page.offset)}>Retry</button></div>}
-    {loading && !page.items && <div className="oet-skel" aria-busy="true"><span /><span /></div>}
-    {page.items && !page.items.length && <p className="admin-empty">No channel attempts recorded yet.</p>}
-    {page.items?.length > 0 && <div className="oet-matrix-wrap"><table className="oet-matrix" data-testid="table-oet-deliveries"><thead><tr><th scope="col">Reference</th><th scope="col">Event</th><th scope="col">Recipient</th><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Created</th><th scope="col">Updated</th></tr></thead>
-      <tbody>{page.items.map((r) => <tr key={r.id}><td>{r.number}</td><td>{r.eventLabel}</td><td>{r.recipient}</td><td>{CH_LABEL[r.channel] || r.channel}</td><td>{word(r.status)}</td><td>{r.category ? CATEGORY[r.category] || r.category : '-'}</td><td>{when(r.createdAt)}</td><td>{when(r.updatedAt)}</td></tr>)}</tbody></table></div>}
-    <div className="mt-row"><button type="button" disabled={loading || page.offset === 0} onClick={() => load(Math.max(0, page.offset - 25))}>Newer</button><button type="button" disabled={loading || !page.hasMore} onClick={() => load(page.offset + 25)}>Older</button></div>
   </section>;
 }

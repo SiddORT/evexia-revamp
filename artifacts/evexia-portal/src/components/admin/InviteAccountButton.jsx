@@ -46,7 +46,7 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
       try { guard(); } catch { return; }
       if (alive.current && latestBinding.current === requestedBinding) {
         setReview(null);
-        setError(cause.message + ' Check Email Logs before opening a new invitation request.');
+        setError(cause.message + ' Check Communication Logs before opening a new invitation request.');
       }
     } finally { gate.current = false; if (alive.current) setBusy(false); }
   }

@@ -32,7 +32,7 @@ export default function EmailTemplateTestDialog({ template, onClose, onBusyChang
         // Transport loss, unreadable responses and session changes cannot prove
         // that SMTP was never reached. Never replay, even after a new login.
         const rejected = [403, 404, 409, 422, 429].includes(err.status);
-        setError(rejected ? err.message : 'Test submission outcome is uncertain. Check protected Email Logs before any new explicit send. Nothing will be automatically retried.');
+        setError(rejected ? err.message : 'Test submission outcome is uncertain. Check protected Communication Logs before any new explicit send. Nothing will be automatically retried.');
         setBlocked(err.status !== 422);
       }
     } finally {

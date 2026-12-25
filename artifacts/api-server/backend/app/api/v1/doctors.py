@@ -281,4 +281,4 @@ def send_reset_link(doctor_id: uuid.UUID, body: DoctorVersion, response: Respons
         raise
     except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(503, "Reset password link outcome could not be confirmed. Check Email Logs before explicitly sending again.") from None
+        raise HTTPException(503, "Reset password link outcome could not be confirmed. Check Communication Logs before explicitly sending again.") from None

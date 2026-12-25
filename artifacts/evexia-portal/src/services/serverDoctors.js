@@ -42,7 +42,7 @@ export async function sendDoctorResetPasswordLink(record) {
   const data = await doctorRequest(`/${record.id}/reset-link`, { body: { expected_version: record.version } });
   if (!data?.id || !['pending', 'sending', 'smtp_accepted', 'failed', 'unknown'].includes(data.status)
       || typeof data.message !== 'string') {
-    throw new Error('Reset password link outcome is unknown. Check Email Logs before sending again.');
+    throw new Error('Reset password link outcome is unknown. Check Communication Logs before sending again.');
   }
   return data;
 }

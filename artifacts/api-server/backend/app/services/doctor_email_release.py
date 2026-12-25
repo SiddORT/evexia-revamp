@@ -105,7 +105,7 @@ def review_or_release(db, settings, actor, saved, link, recipient, crypto, confi
         EmailAttempt.created_at > utcnow() - timedelta(minutes=15))))
     if any(row.status in ("pending", "sending") and row.updated_at > utcnow() - timedelta(minutes=2)
            for row in recent):
-        raise HTTPException(409, "An invitation to this email is pending. Check Email Logs before release or another send.")
+        raise HTTPException(409, "An invitation to this email is pending. Check Communication Logs before release or another send.")
     if len(recent) >= 5:
         raise HTTPException(429, "Invitation limit reached for this email. Retry after 15 minutes.")
     evidence = dict(recipient=recipient, staff_email_index=staff.email_index,

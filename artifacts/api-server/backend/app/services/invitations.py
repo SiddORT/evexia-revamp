@@ -58,7 +58,7 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
         EmailAttempt.user_id == user.id, EmailAttempt.purpose == "account_invitation",
         EmailAttempt.created_at > utcnow() - timedelta(minutes=15))))
     if any(row.status in ("pending", "sending") and row.updated_at > utcnow() - timedelta(minutes=2) for row in recent):
-        raise HTTPException(409, "An invitation is pending. Check Email Logs before sending again.")
+        raise HTTPException(409, "An invitation is pending. Check Communication Logs before sending again.")
     if len(recent) >= 5:
         raise HTTPException(429, "Invitation limit reached. Retry after 15 minutes.")
     db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
@@ -75,13 +75,13 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
     row = db.get(EmailAttempt, attempt_id)
     messages = {
         "smtp_accepted": "Invitation sent. The link expires in 15 minutes.",
-        "failed": "Invitation was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and invitation template/link configuration before explicitly sending again.",
-        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
+        "failed": "Invitation was not sent. Check Communication Logs, the default Email SMTP configuration in Settings → Communication, and invitation template/link configuration before explicitly sending again.",
+        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Communication Logs and request a new link only when needed.",
     }
     guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
-    message = (guidance + " Check Email Logs before explicitly sending again."
-               if guidance else messages.get(row.status, "Invitation recorded. Check Email Logs."))
+    message = (guidance + " Check Communication Logs before explicitly sending again."
+               if guidance else messages.get(row.status, "Invitation recorded. Check Communication Logs."))
     if confirmation is not None:
         message = "Email ownership release was saved; the former Staff account remains disabled. " + message
     return dict(id=attempt_id, status=row.status, message=message)
@@ -119,7 +119,7 @@ def send_mr_reset_link(db, actor, settings, mr_id, version):
         EmailAttempt.user_id == user.id, EmailAttempt.purpose == "password_recovery",
         EmailAttempt.created_at > utcnow() - timedelta(minutes=15))))
     if any(row.status in ("pending", "sending") and row.updated_at > utcnow() - timedelta(minutes=2) for row in recent):
-        raise HTTPException(409, "A password reset link is pending. Check Email Logs before sending again.")
+        raise HTTPException(409, "A password reset link is pending. Check Communication Logs before sending again.")
     if len(recent) >= 5:
         raise HTTPException(429, "Password reset link limit reached. Retry after 15 minutes.")
     db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
@@ -136,13 +136,13 @@ def send_mr_reset_link(db, actor, settings, mr_id, version):
     row = db.get(EmailAttempt, attempt_id)
     messages = {
         "smtp_accepted": "Reset password link sent. The link expires in 15 minutes.",
-        "failed": "Reset password link was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
-        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
+        "failed": "Reset password link was not sent. Check Communication Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
+        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Communication Logs and request a new link only when needed.",
     }
     guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
-    message = (guidance + " Check Email Logs before explicitly sending again."
-               if guidance else messages.get(row.status, "Reset password link recorded. Check Email Logs."))
+    message = (guidance + " Check Communication Logs before explicitly sending again."
+               if guidance else messages.get(row.status, "Reset password link recorded. Check Communication Logs."))
     return dict(id=attempt_id, status=row.status, message=message)
 
 
@@ -191,7 +191,7 @@ def send_doctor_reset_link(db, actor, settings, doctor_id, version):
         EmailAttempt.user_id == user.id, EmailAttempt.purpose == "password_recovery",
         EmailAttempt.created_at > utcnow() - timedelta(minutes=15))))
     if any(row.status in ("pending", "sending") and row.updated_at > utcnow() - timedelta(minutes=2) for row in recent):
-        raise HTTPException(409, "A password reset link is pending. Check Email Logs before sending again.")
+        raise HTTPException(409, "A password reset link is pending. Check Communication Logs before sending again.")
     if len(recent) >= 5:
         raise HTTPException(429, "Password reset link limit reached. Retry after 15 minutes.")
     db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
@@ -208,11 +208,11 @@ def send_doctor_reset_link(db, actor, settings, doctor_id, version):
     row = db.get(EmailAttempt, attempt_id)
     messages = {
         "smtp_accepted": "Reset password link sent. The link expires in 15 minutes.",
-        "failed": "Reset password link was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
-        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
+        "failed": "Reset password link was not sent. Check Communication Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
+        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Communication Logs and request a new link only when needed.",
     }
     guidance = (_guidance(row.failure_category)
                 if row.status == "failed" else None)
-    message = (guidance + " Check Email Logs before explicitly sending again."
-               if guidance else messages.get(row.status, "Reset password link recorded. Check Email Logs."))
+    message = (guidance + " Check Communication Logs before explicitly sending again."
+               if guidance else messages.get(row.status, "Reset password link recorded. Check Communication Logs."))
     return dict(id=attempt_id, status=row.status, message=message)

@@ -35,7 +35,7 @@ export default function SendMRResetLinkButton({ record, disabled = false, classN
     } catch (cause) {
       try { guard(); } catch { return; }
       if (alive.current && latestBinding.current === requestedBinding) {
-        setError((cause.message || 'Reset password link request failed.') + ' Check Email Logs before opening a new reset password link request.');
+        setError((cause.message || 'Reset password link request failed.') + ' Check Communication Logs before opening a new reset password link request.');
       }
     } finally { gate.current = false; if (alive.current) setBusy(false); }
   }

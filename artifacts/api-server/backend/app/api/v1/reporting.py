@@ -19,6 +19,7 @@ from app.api.deps import require_cookie_origin
 router = APIRouter(prefix="/admin/reporting", tags=["admin-reporting"])
 REPORT_ACTIONS = {
     "email_logs": (("email_log", None),),
+    "communication_logs": (("email_log", None), ("setting_templates", "history")),
     "download_logs": (("download_log", None),),
     "summary": (("activity_log", None),),
     "users": (("activity_log", None), ("download_log", None), ("email_log", None)),
@@ -62,6 +63,8 @@ from app.repositories import downloads as download_reporting
 from app.core.config import get_settings, Settings
 from app.schemas.email_delivery import EmailLogPage, EmailLogFilters, InvitationRequest, AccountInvitationResult, Purpose, MailStatus
 from app.services import email_delivery, invitations
+from app.schemas.communication_log import CommunicationLogFilters, CommunicationLogPage
+from app.services import communication_log
 
 
 @router.post("/emails", response_model=EmailLogPage, operation_id="listEmailLogs",
@@ -71,6 +74,15 @@ def email_logs(body: EmailLogFilters, identity: Admin, db: Database, response: R
     filters(start=body.start, end=body.end)
     response.headers["Cache-Control"] = "no-store"
     return email_delivery.report(db, identity, settings, **body.model_dump())
+
+
+@router.post("/communications", response_model=CommunicationLogPage, operation_id="listCommunicationLogs",
+             dependencies=[Depends(require_cookie_origin)])
+def communication_logs(body: CommunicationLogFilters, identity: Admin, db: Database, response: Response,
+                       settings: Settings = Depends(get_settings)):
+    filters(start=body.start, end=body.end)
+    response.headers["Cache-Control"] = "no-store"
+    return communication_log.report(db, identity, settings, **body.model_dump())
 
 
 @router.post("/invitations/{kind}/{record_id}", response_model=AccountInvitationResult,
@@ -92,10 +104,10 @@ def invite_account(kind: Literal["staff", "mr", "doctor"], record_id: uuid.UUID,
         raise
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "Saved account ownership conflicts with this invitation. Refresh the record and check Email Logs before sending again.") from None
+        raise HTTPException(409, "Saved account ownership conflicts with this invitation. Refresh the record and check Communication Logs before sending again.") from None
     except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(503, "Invitation outcome could not be confirmed. Check Email Logs before explicitly sending again.") from None
+        raise HTTPException(503, "Invitation outcome could not be confirmed. Check Communication Logs before explicitly sending again.") from None
 
 
 @router.post("/downloads/initiate", response_model=DownloadEvidence, operation_id="recordDownloadInitiation",

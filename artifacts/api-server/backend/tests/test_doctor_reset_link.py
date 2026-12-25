@@ -264,7 +264,7 @@ def test_doctor_reset_link_delivery_outcomes(configured, monkeypatch):
     failed = _send_reset_link(api, headers, doctor)
     assert failed.status_code == 200
     assert failed.json()["status"] == "failed"
-    assert "Email Logs" in failed.json()["message"]
+    assert "Communication Logs" in failed.json()["message"]
 
     # Uncertain transport failure -> unknown
     def uncertain(*_args, **_kwargs):
@@ -273,4 +273,4 @@ def test_doctor_reset_link_delivery_outcomes(configured, monkeypatch):
     unknown = _send_reset_link(api, headers, doctor)
     assert unknown.status_code == 200
     assert unknown.json()["status"] == "unknown"
-    assert "Email Logs" in unknown.json()["message"]
+    assert "Communication Logs" in unknown.json()["message"]

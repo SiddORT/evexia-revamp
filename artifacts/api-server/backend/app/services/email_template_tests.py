@@ -81,10 +81,10 @@ def send_test(db, actor, settings, template_id, body):
     attempt = db.get(EmailAttempt, attempt_id, populate_existing=True)
     messages = {
         "smtp_accepted": "Test email accepted by SMTP. This does not confirm inbox delivery.",
-        "failed": "Test email was not sent. Check Email Logs and the default Email SMTP configuration in Settings → Communication before a new explicit submission.",
-        "unknown": "Test submission outcome is uncertain. Do not automatically resend. Check Email Logs.",
+        "failed": "Test email was not sent. Check Communication Logs and the default Email SMTP configuration in Settings → Communication before a new explicit submission.",
+        "unknown": "Test submission outcome is uncertain. Do not automatically resend. Check Communication Logs.",
     }
     guidance = (template_test_mail.CONFIGURATION_GUIDANCE.get(attempt.failure_category)
                 if attempt.status == "failed" else None)
     return dict(id=attempt_id, status=attempt.status,
-                message=guidance or messages.get(attempt.status, "Test attempt recorded. Check Email Logs; do not resubmit while pending."))
+                message=guidance or messages.get(attempt.status, "Test attempt recorded. Check Communication Logs; do not resubmit while pending."))

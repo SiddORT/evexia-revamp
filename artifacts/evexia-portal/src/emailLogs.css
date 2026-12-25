@@ -1,22 +1,41 @@
-/* Email Logs only: shared table styling lives in auditLogTable.css. */
-.admin-shell[data-admin-page="Email Logs"] .admin-page-head > div { min-width: 0; }
-.admin-shell[data-admin-page="Email Logs"] .alog-head-actions { flex-wrap: wrap; flex-shrink: 0; max-width: 100%; }
-.admin-shell[data-admin-page="Email Logs"] .alog-head-actions .admin-button { max-width: 100%; white-space: normal; padding-top: 8px; padding-bottom: 8px; }
-.admin-shell[data-admin-page="Email Logs"] .alog-filters .admin-filter { min-width: 0; max-width: 100%; }
-.admin-shell[data-admin-page="Email Logs"] .alog-filters .admin-select { min-width: 0; max-width: 100%; }
-.admin-shell[data-admin-page="Email Logs"] .alog-filters__actions { flex-wrap: wrap; }
-.admin-shell[data-admin-page="Email Logs"] .alog-muted { overflow-wrap: anywhere; }
+/* Communication Logs only: shared table styling lives in auditLogTable.css. */
+.admin-shell[data-admin-page="Communication Logs"] .admin-page-head > div { min-width: 0; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-head-actions { flex-wrap: wrap; flex-shrink: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-head-actions .admin-button { max-width: 100%; white-space: normal; padding-top: 8px; padding-bottom: 8px; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-filters .admin-filter { min-width: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-filters .admin-select { min-width: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-filters__actions { flex-wrap: wrap; }
+.admin-shell[data-admin-page="Communication Logs"] .alog-muted { overflow-wrap: anywhere; }
 .elog-filter-count { color: var(--admin-accent); }
 
-.elog-history .admin-table { min-width: 1160px; }
-.elog-history .admin-table :is(th, td)[data-col="time"] { width: 13%; }
-.elog-history .admin-table :is(th, td)[data-col="recipient"] { width: 15%; }
-.elog-history .admin-table :is(th, td)[data-col="purpose"] { width: 12%; }
-.elog-history .admin-table :is(th, td)[data-col="template"] { width: 11%; }
-.elog-history .admin-table :is(th, td)[data-col="origin"] { width: 11%; }
+.elog-history .admin-table { min-width: 1280px; }
+.elog-history .admin-table :is(th, td)[data-col="time"] { width: 17%; }
+.elog-history .admin-table :is(th, td)[data-col="channel"] { width: 10%; }
+.elog-history .admin-table :is(th, td)[data-col="message"] { width: 14%; }
+.elog-history .admin-table :is(th, td)[data-col="recipient"] { width: 13%; }
+.elog-history .admin-table :is(th, td)[data-col="template"] { width: 10%; }
 .elog-history .admin-table :is(th, td)[data-col="status"] { width: 10%; }
 .elog-history .admin-table :is(th, td)[data-col="category"] { width: 11%; }
-.elog-history .admin-table :is(th, td)[data-col="id"] { width: 12%; }
+.elog-history .admin-table :is(th, td)[data-col="id"] { width: 9%; }
+
+.elog-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin: 0 0 12px; }
+.elog-channel { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 16px; align-items: center; align-content: start; padding: 14px 16px; margin: 0; }
+.elog-channel h2 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.elog-channel dl { margin: 0; font-size: 12px; }
+.elog-channel dl > div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.elog-channel dl > div + div { border-top: 1px solid var(--admin-border); }
+.elog-channel dt { display: flex; align-items: center; gap: 6px; }
+.elog-channel dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.elog-channel dt i { width: 9px; height: 9px; border-radius: 3px; }
+.elog-channel__empty { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--ink-soft); }
+.elog-donut { width: 112px; height: 112px; }
+.elog-donut__base, .elog-donut__seg { fill: none; stroke-width: 16; }
+.elog-donut__base { stroke: var(--admin-table-head); }
+.elog-donut__total { fill: var(--admin-text); font-size: 20px; font-weight: 700; }
+.elog-tone--successful { stroke: var(--admin-badge-success-text); background: var(--admin-badge-success-text); }
+.elog-tone--failed { stroke: var(--admin-danger); background: var(--admin-danger); }
+.elog-tone--not_sent { stroke: var(--admin-text-soft); background: var(--admin-text-soft); }
+.elog-tone--pending { stroke: #d08a16; background: #d08a16; }
 .elog-value { display: block; }
 .elog-history code,
 .elog-preview--mono { font-family: ui-monospace, monospace; font-size: 11px; }

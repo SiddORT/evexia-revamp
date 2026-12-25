@@ -1923,7 +1923,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
   check();
   const uncertain = () => {
     const error = new SessionError(mutation
-      ? testSend ? 'Test submission outcome is uncertain. Check Email Logs; do not automatically resend.'
+      ? testSend ? 'Test submission outcome is uncertain. Check Communication Logs; do not automatically resend.'
         : 'Save outcome could not be confirmed. Load latest to reconcile before retrying; your draft is kept.'
       : 'Unable to load email templates. Check your connection and retry.');
     error.ambiguous = mutation;
@@ -3114,7 +3114,7 @@ export async function immunotherapyFileRequest(path = '', { file, patientId, sig
 }
 export async function reportingRequest(resource, params = {}, { signal } = {}) {
   const invitation = /^invitations\/(staff|mr|doctor)\/[0-9a-f-]{36}$/i.test(resource);
-  if (!invitation && !['emails', 'summary', 'users', 'sessions', 'events', 'activity', 'sessions/export', 'events/export', 'downloads', 'downloads/initiate', 'documents/preview'].includes(resource)) {
+  if (!invitation && !['emails', 'communications', 'summary', 'users', 'sessions', 'events', 'activity', 'sessions/export', 'events/export', 'downloads', 'downloads/initiate', 'documents/preview'].includes(resource)) {
     throw new SessionError('Unsupported report.');
   }
   const mrKitsDownload = state.user?.identity_kind === 'mr' && resource === 'downloads/initiate'
@@ -3138,8 +3138,9 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
   await sessionReady();
   check();
   const query = new URLSearchParams();
-  const writing = invitation || resource === 'emails' || resource === 'activity' || resource === 'downloads/initiate';
+  const writing = invitation || resource === 'emails' || resource === 'communications' || resource === 'activity' || resource === 'downloads/initiate';
   const keys = invitation ? ['expected_version', 'deleted_staff_release'] : resource === 'emails' ? ['start', 'end', 'purpose', 'portal', 'status', 'recipient', 'limit', 'offset']
+    : resource === 'communications' ? ['channel', 'outcome', 'start', 'end', 'purpose', 'portal', 'recipient', 'limit', 'offset']
     : resource === 'downloads/initiate' ? ['initiation_id', 'source', 'kind', 'format']
     : resource === 'downloads' ? ['q', 'user_id', 'start', 'end', 'format', 'limit', 'offset']
     : writing ? ['events'] : resource === 'users' ? ['q', 'account_kind', 'limit', 'offset']
@@ -3177,7 +3178,7 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
     if (invitation && ![401, 403].includes(response.status)) {
       const data = await response.json().catch(() => null);
-      throw new SessionError(data?.error?.message || data?.detail || 'Invitation could not complete. Check Email Logs before trying again.', response.status);
+      throw new SessionError(data?.error?.message || data?.detail || 'Invitation could not complete. Check Communication Logs before trying again.', response.status);
     }
     if (response.status === 403 && state.user?.identity_kind !== 'staff') clear();
     else if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession();

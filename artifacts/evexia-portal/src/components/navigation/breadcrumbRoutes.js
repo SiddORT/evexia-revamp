@@ -51,7 +51,7 @@ const destinations = [
     ['shipments', 'Shipments'], ['documents', 'Documents'],
     ['activity-logs', 'Sessions & Activity Logs'], ['download-logs', 'Download Logs'],
     ['talk-to-data-log', 'Talk to Data Log'],
-    ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
+    ['email-logs', 'Communication Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
     ...REPORTS.map(({ slug, name }) => [`reports/${slug}`, name, 'Reports']),
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
