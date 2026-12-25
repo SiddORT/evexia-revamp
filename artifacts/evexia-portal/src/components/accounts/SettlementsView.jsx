@@ -15,9 +15,6 @@ const POLL_MS = 60000, POLL_MAX = 15;
 const NA = <span className="settle-na">Not recorded</span>;
 const KIND_OPTIONS = KINDS.map(([value, label]) => ({ value, label }));
 const PAY_OPTIONS = PAYMENT_STATUSES.map((v) => ({ value: v, label: v === 'All' ? 'All settlement statuses' : v === 'Paid' ? 'Fully settled' : v === 'Part paid' ? 'Part settled' : v }));
-// Admin keeps its prior default view (approved In process orders); MR sees all saved owned orders.
-const defaultsFor = (mode) => (mode === 'mr' ? EMPTY_FILTERS : { ...EMPTY_FILTERS, order_status: 'In process' });
-
 function Person({ p }) {
   if (!p) return NA;
   return <><strong>{p.name || 'Unnamed'}</strong>{p.qualification && <span className="settle-sub">{p.qualification}</span>}{p.code && <span className="settle-sub settle-mono">{p.code}</span>}
@@ -37,7 +34,8 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
   const canPost = mode === 'mr';
   const settlementAccess = useResourceActions('settlement');
   const creditAccess = useResourceActions('credit_note');
-  const defaults = defaultsFor(mode);
+  // Admin and MR both open on all order statuses, so shipped orders keep their recorded payments visible.
+  const defaults = EMPTY_FILTERS;
   const [draft, setDraft] = useState(defaults), [applied, setApplied] = useState(defaults);
   const [people, setPeople] = useState({});
   const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(25);
