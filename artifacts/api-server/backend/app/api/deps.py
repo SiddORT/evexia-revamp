@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.db import read_snapshot
 from app.db.session import get_db
 from app.repositories.sessions import event
 from app.services.auth import AccessExpired, AuthError, Identity, SessionReplaced, identity_from_token
@@ -154,6 +155,8 @@ def current_identity(
             )
         ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path) and not _doctor_episode_request_allowed(request.method, request.url.path) and not _doctor_followup_and_patient_action_allowed(request.method, request.url.path) and not _doctor_best_practice_request_allowed(request.method, request.url.path):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
+        if read_snapshot.uses_snapshot(request.method, request.url.path):
+            read_snapshot.begin(db)
         return identity
     except AuthError as exc:
         headers = {"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"}

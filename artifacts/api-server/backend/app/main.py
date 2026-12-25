@@ -11,6 +11,7 @@ if _managed_development:
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from app.db import request_timing
 from app.api.v1.role_urls import router as role_urls_router
 from app.api.v1.communication import router as communication_router
 from app.api.v1.email_templates import router as email_templates_router
@@ -205,6 +206,7 @@ def create_app() -> FastAPI:
     async def request_context(request: Request, call_next):
         request_id = str(uuid.uuid4())
         request.state.request_id = request_id
+        timing = request_timing.start()
         try:
             content_length = request.headers.get("content-length")
             is_upload = request.method == "POST" and (
@@ -244,6 +246,7 @@ def create_app() -> FastAPI:
             "path": ("/api/v1/files/grants/[redacted]" if "/files/grants/" in request.url.path else
                      getattr(request.scope.get("route"), "path", "[unmatched]")),
             "status": response.status_code,
+            **request_timing.fields(timing),
         }))
         return response
 

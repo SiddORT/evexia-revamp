@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.core.security import utcnow
+from app.db import read_snapshot
 from app.db.session import session_factory
 from app.db.talk_models import TalkChat, TalkExchange
 from app.services import talk_lookups, talk_provider
@@ -247,6 +248,7 @@ def _run_lookup(actor, request_id, name, args):
             db.rollback()  # snapshot lookups must start on a clean transaction
             if not permitted:
                 return dict(entry, status="denied", message="You do not have permission for this data."), None
+            read_snapshot.begin(db)  # lookups are reads: no shared locks
             result = spec["run"](db, actor, args)
         entry.update(status="ok", period=result["period"], filters=result["filters"], links=result["links"])
         return entry, result
