@@ -9,7 +9,8 @@ import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { doctorLedgerRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { money, named, TYPES } from './OrderDetailsReport.jsx';
@@ -125,6 +126,7 @@ function Report() {
 
   return <div className="report-page odr dlr">
     <ReportHeading title={REPORT_NAME}>
+      <ReportExportGate slug="doctor-ledger">
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button type="button" className="admin-button admin-button--secondary" disabled={exportDisabled} data-testid="button-doctor-ledger-outstanding">
@@ -140,6 +142,7 @@ function Report() {
       </DropdownMenu.Root>
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('ledger', 'xlsx')} data-testid="button-doctor-ledger-excel"><Download size={15} aria-hidden="true" />{label('ledger-xlsx', 'Excel report')}</button>
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('ledger', 'pdf')} data-testid="button-doctor-ledger-pdf"><Download size={15} aria-hidden="true" />{label('ledger-pdf', 'PDF report')}</button>
+      </ReportExportGate>
     </ReportHeading>
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {CARDS.map(([key, title]) => <div className="order-count-summary__card" key={key} data-testid={`card-doctor-ledger-${key}`}>
@@ -187,7 +190,7 @@ function Report() {
 
 export default function DoctorLedgerReport() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const allowed = session.status === 'authenticated' && canReadResource(session.user, 'report_doctor_ledger');
   return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;

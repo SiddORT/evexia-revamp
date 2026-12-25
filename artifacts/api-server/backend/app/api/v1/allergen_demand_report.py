@@ -22,7 +22,9 @@ View = Literal["allergen", "category", "territory"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/allergen-demand-report", tags=["Allergen Demand Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_allergen_demand", None),) for name in ("listing",)},
+                       "export": (("report_allergen_demand", "export"),)}))])
 
 
 class Filters(BaseModel):

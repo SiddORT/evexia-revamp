@@ -16,6 +16,7 @@ from app.db.language_models import Language
 from app.db.stellergo_models import StellergoAllergen
 from app.schemas.stellergo import StellergoAllergenSave
 from app.services import stellergo as service, stellergo_library as library
+from app.services.capability_policy import is_super_admin
 
 SOURCE = "a7251ada32ae6c5d9718fe5bf3993b93d03b18d97fe8f99d20cabd399e82471d"
 NAMES_SHA = "6b8c445488ff93b3b3312ff09e9f08868445b917f1fd3d1926099c859bd8dd03"
@@ -83,8 +84,15 @@ def manifest(settings):
         service.fail(UNAVAILABLE, 503)
 
 
+def authorize_setup(db, actor):
+    current = service.authorize(db, actor)
+    if not is_super_admin(current):
+        service.fail("Stellergo library setup is restricted to the protected Super Admin.", 403)
+    return current
+
+
 def inspect(db, actor, settings):
-    service.authorize(db, actor)
+    authorize_setup(db, actor)
     rows, photos = manifest(settings)
     blockers = []
     choices = list(db.scalars(select(Language).order_by(Language.id).limit(10001)
@@ -189,7 +197,7 @@ def status(db, actor, settings):
 
 
 def step(db, actor, settings, body):
-    service.authorize(db, actor)
+    authorize_setup(db, actor)
     library.seed_admission_lock(db)
     current, rows, photos, ids = inspect(db, actor, settings)
     if current["fingerprint"] != body.fingerprint:

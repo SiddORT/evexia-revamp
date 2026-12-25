@@ -1,7 +1,7 @@
 """Explicit supported capabilities. Role names and designations grant nothing.
 
 Keep historical keys stable. New keys are never inferred for persisted roles.
-Assembly, stock adjustments and identity administration are not assignable.
+Identity administration is not assignable.
 """
 CRUD_TRANSFER = ("view", "add", "edit", "delete", "import", "export")
 MASTER_RESOURCES = {
@@ -18,7 +18,7 @@ MASTER_RESOURCES = {
     "designation": CRUD_TRANSFER,
     "allergen": CRUD_TRANSFER,
     "hsn": ("view", "add", "edit", "import", "export"),
-    "product": CRUD_TRANSFER,
+    "product": (*CRUD_TRANSFER, "assemble"),
     "vendor": CRUD_TRANSFER,
     "sales_target": CRUD_TRANSFER,
     "opening_balance": CRUD_TRANSFER,
@@ -33,11 +33,12 @@ RESOURCE_ACTIONS = {
     "purchase_order": PROCUREMENT_ACTIONS,
     "purchase_received": PROCUREMENT_ACTIONS,
     "stock_movement": ("view", "create", "edit", "activity", "analytics"),
-    "stock_status": ("view", "export", "history", "ledger", "consumption", "adjustment_edit", "consumption_edit"),
+    "stock_status": ("view", "export", "history", "ledger", "consumption", "adjustment_edit", "consumption_edit",
+                     "adjustment_create", "adjustment_import"),
     "immunotherapy": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "print", "cancel"),
     "spt": ("view", "add", "edit", "import", "export", "cancel"),
-    "kits": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "cancel"),
-    "lupin": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "cancel"),
+    "kits": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "cancel", "decide"),
+    "lupin": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "cancel", "decide"),
     "custom": ("kits_parking", "approved_order_edit"),
     "staff": ("view", "add", "edit", "delete", "status"),
     "staff_access": ("view",),

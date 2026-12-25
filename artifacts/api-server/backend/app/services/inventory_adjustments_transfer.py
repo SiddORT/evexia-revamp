@@ -1,4 +1,4 @@
-"""Super Admin-only Excel export, sample, and append-only import for manual adjustments."""
+"""Excel export (Super Admin only), sample, and append-only import for manual adjustments."""
 import hashlib
 import uuid
 from datetime import date
@@ -409,7 +409,7 @@ def review_import(db, actor, data, filename):
             invalid=len(reviewed_rows) - valid_count,
             rows=reviewed_rows,
         )
-    return inv.transaction(db, actor, work)
+    return inv.transaction(db, actor, work, capability=service.IMPORT_CAPABILITY)
 
 
 def commit_import(db, actor, data, filename, digest):
@@ -509,4 +509,4 @@ def commit_import(db, actor, data, filename, digest):
 
         return outcome(reviewed_rows, len(saved_items), items=saved_items)
 
-    return inv.transaction(db, actor, work)
+    return inv.transaction(db, actor, work, capability=service.IMPORT_CAPABILITY)

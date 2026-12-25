@@ -115,6 +115,7 @@
     "0132_stellergo_library": "operator_only",
     "0133_doctor_spotlight": "operator_only",
     "0134_spotlight_category_merge": "operator_only",
-    "0163_template_toggles": "automatic"
+    "0163_template_toggles": "automatic",
+    "0166_role_permissions": "automatic"
   }
 }

@@ -20,7 +20,8 @@ const ACCOUNT_ACCESS = {
 
 export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChange }) {
   const can = useResourceActions('setting_templates');
-  const mayTest = useAdminSession().user?.identity_kind === 'super_admin';
+  const mayToggle = useAdminSession().user?.identity_kind === 'super_admin';
+  const mayTest = can.test_send;
   const confirm = usePlatformConfirm();
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [editor, setEditor] = useState(null), [view, setView] = useState(null);
@@ -96,13 +97,13 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
       {!items.length && !showDigest && !eventItems.length && <p className="admin-empty">No templates match.</p>}
       <ul className="mt-list">{items.map((t) => <TemplateCard key={t.id} testId={`card-template-${t.id}`} name={t.name} audiences={t.audiences}
           event={t.eventKey ? eventName(EMAIL_EVENT_LABELS[t.eventKey]) : 'Unassigned'} active={t.enabled}
-          toggleDisabled={!t.eventKey || !mayTest || loading || blocked} onToggle={(value) => setActive(t, value)}>
+          toggleDisabled={!t.eventKey || !mayToggle || loading || blocked} onToggle={(value) => setActive(t, value)}>
           <button type="button" disabled={blocked || loading} onClick={() => select(t, false)} data-testid={`button-preview-template-${t.id}`}>Preview</button>
           <button type="button" disabled={!can.edit || blocked || loading} onClick={() => select(t, true)} data-testid={`button-edit-template-${t.id}`}>Edit</button>
           <button type="button" disabled={!mayTest || blocked || loading || !!editor} onClick={() => setTest(t)}>Send test email</button>
         </TemplateCard>)}
         {showDigest && <TemplateCard testId="card-template-expiry-digest" name={digest.name} audiences={digest.audiences} event="Daily allergen expiry"
-          active={digest.enabled} toggleDisabled={!mayTest || loading || blocked} onToggle={(value) => setActive(digest, value)}>
+          active={digest.enabled} toggleDisabled={!mayToggle || loading || blocked} onToggle={(value) => setActive(digest, value)}>
           <button type="button" disabled={blocked || loading} onClick={() => setDigestOpen(true)} data-testid="button-preview-expiry-digest">Preview</button>
           <button type="button" disabled={!mayTest || blocked || loading} onClick={() => setTest(digest)}>Send test email</button>
         </TemplateCard>}

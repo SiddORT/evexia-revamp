@@ -144,6 +144,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0166_role_permissions"]:
+            from app.services.report_access import ready as role_permissions_ready
+            role_permissions_ready(db)
+            revisions = ["0165_custom_symptom_review"]
         if revisions == ["0165_custom_symptom_review"]:
             from app.services.symptoms import ready_review
             ready_review(db)

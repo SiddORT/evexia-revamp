@@ -24,7 +24,9 @@ AREA_KEY = rf"^({_ID}|multiple|hq-wide|zone-wide|unassigned)$"
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/territory-sales-report", tags=["Territory Sales Summary"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_territory_sales", None),) for name in ("listing", "options")},
+                       "export": (("report_territory_sales", "export"),)}))])
 
 
 class Filters(BaseModel):

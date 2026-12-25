@@ -18,6 +18,7 @@ import PortalBreadcrumbs from '../navigation/PortalBreadcrumbs.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { registerEligibilityConfirmation } from '../../services/orderFreshness.js';
 import { REPORT_CATEGORIES } from '../../services/reportCatalogue.js';
+import { REPORT_SLUG_RESOURCES } from '../../auth/reportCapabilities.js';
 
 const SIDEBAR_PREFERENCE_KEY = 'evexia.admin.sidebar.collapsed';
 const isDesignationPath = (path) => path === '/admin/masters/designations' || path.startsWith('/admin/masters/designations/') || path === '/admin/masters/import/designation';
@@ -168,7 +169,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showMoveStocks = canReadResource(user, 'stock_movement') && (!searching || 'inventory move stocks transfer'.includes(query));
   const showStockStatus = canReadResource(user, 'stock_status') && (!searching || 'inventory stock status allergens'.includes(query));
   const showConsumption = (hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit')) && (!searching || 'inventory consumption order consumption allergens'.includes(query));
-  const showManualAdjustments = (isSuperAdminIdentity(user) || hasCapability(user, 'stock_status', 'adjustment_edit')) && (!searching || 'inventory manual adjustment manual adjustments stock adjustment'.includes(query));
+  const showManualAdjustments = staffPathAllowed('/admin/inventory/manual-adjustments', user) && (!searching || 'inventory manual adjustment manual adjustments stock adjustment'.includes(query));
   const showLowStock = canReadResource(user, 'low_stock') && (!searching || 'inventory low stock alerts'.includes(query));
   const showInHouse = canReadResource(user, 'in_house_stock') && (!searching || 'inventory in-house stock reserve allergens'.includes(query));
   const showFinished = canReadResource(user, 'finished_floor') && (!searching || 'inventory finished floor returned bottles'.includes(query));
@@ -182,8 +183,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showPricingRules = canReadResource(user, 'pricing_rule') && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
   const showShipments = canReadResource(user, 'shipment') && (!searching || 'shipments courier tracking delivery'.includes(query));
   const showBestPractices = hasCapability(user, 'best_practices', 'manage') && (!searching || 'best practices clinical learning library'.includes(query));
-  const showReports = !staff && isSuperAdminIdentity(user)
-    && (!searching || REPORT_CATEGORIES.some(({ reports }) => reports.some((report) => report.search.includes(query))));
+  const showReports = REPORT_CATEGORIES.some(({ reports }) => reports.some((report) =>
+    canReadResource(user, REPORT_SLUG_RESOURCES[report.slug]) && (!searching || report.search.includes(query))));
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -449,7 +450,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
                   {canReadResource(user, 'document') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/documents')} data-testid="link-admin-documents">
                     <ScrollText size={15} aria-hidden="true" /> Documents
                   </DropdownMenu.Item>}
-                  {!staff && isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/stellergo-kit-test')} data-testid="link-admin-stellergo-kit-test">
+                  {canReadResource(user, 'stellergo') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/stellergo-kit-test')} data-testid="link-admin-stellergo-kit-test">
                     <FlaskConical size={15} aria-hidden="true" /> Stellergo Kit Test
                   </DropdownMenu.Item>}
                   <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/settings')} data-testid="link-admin-settings">
@@ -464,7 +465,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
                   {canReadCommunicationLogs(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
                     <Mail size={15} aria-hidden="true" /> Communication Logs
                   </DropdownMenu.Item>}
-                  {!staff && isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/talk-to-data-log')} data-testid="link-admin-talk-to-data-log">
+                  {canReadResource(user, 'talk_to_data_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/talk-to-data-log')} data-testid="link-admin-talk-to-data-log">
                     <MessagesSquare size={15} aria-hidden="true" /> Talk to Data Log
                   </DropdownMenu.Item>}
                   {!staff && <DropdownMenu.Separator className="admin-dropdown__separator" />}

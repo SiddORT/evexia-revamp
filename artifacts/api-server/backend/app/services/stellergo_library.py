@@ -102,7 +102,7 @@ def language_choices(db, actor, query, limit, offset):
 
 
 def set_status(db, actor, allergen_id, body):
-    authorize(db, actor)
+    authorize(db, actor, "status")
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
                {"scope": f"stellergo-allergen:{allergen_id}"})
     row = db.scalar(select(StellergoAllergen).where(
@@ -119,7 +119,7 @@ def set_status(db, actor, allergen_id, body):
 
 
 def save(db, actor, body, *, commit=True):
-    authorize(db, actor)
+    authorize(db, actor, "edit" if body.expected_revision else "add")
     # Serialize creation/name admission with first-time setup, including exact
     # equivalents under other IDs. Ordinary revision/row locks remain in force.
     seed_admission_lock(db)

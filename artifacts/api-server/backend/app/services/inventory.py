@@ -580,8 +580,9 @@ def stock_snapshot(db, crypto, params):
 
 
 def stock(db, actor, params):
+    # The manual-adjustment form picks its allergen from the same snapshot.
     return transaction(db, actor, lambda _, crypto: stock_snapshot(db, crypto, params),
-                       capability=("stock_status", "export" if params.get("snapshot") else None))
+                       capability=("stock_status", ("export", "adjustment_create") if params.get("snapshot") else None))
 
 
 def _lot_origin_terms(meta):
@@ -840,7 +841,10 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
             key=lambda r: (r["name"], r["id"]),
         )
         return dict(items=data[offset:offset + limit], filtered=len(data), offset=offset, limit=limit)
-    return transaction(db, actor, work, capability=capability)
+    # Product assembly picks its location and component lots from the same lists.
+    options = ((capability, ("product", "assemble"))
+               if purpose == "movement" and edit_movement_id is None and kind in ("locations", "lots") else None)
+    return transaction(db, actor, work, capability=capability, capability_options=options)
 
 
 def location_snapshot(row):

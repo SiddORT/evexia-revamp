@@ -7,17 +7,26 @@ from fastapi import APIRouter, Body, Depends, Header, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_identity, operation_router
+from app.api.deps import current_identity, operation_router, workspace_router
 from app.db.session import get_db
 from app.services import downloads, upcoming_dosage as service, upcoming_dosage_export as files
 from app.services.immunotherapy import ImmError
 
-router = APIRouter(prefix="/admin/reports/upcoming-dosage", tags=["reports"],
-                   dependencies=[Depends(operation_router("dashboard", {}))])
+_UPCOMING = (("report_upcoming_dosage", None),)
+_UPCOMING_EXPORT = (("report_upcoming_dosage", "export"),)
+_BOOSTER = (("report_booster", None),)
+router = APIRouter(prefix="/admin/reports/upcoming-dosage", tags=["reports"], dependencies=[Depends(workspace_router({
+    "listing": _UPCOMING, "export": _UPCOMING_EXPORT, "export_rows": _UPCOMING_EXPORT,
+    # Both reports filter by the same MR choices.
+    "admin_mr_choices": _UPCOMING + _BOOSTER,
+}))])
 mr_router = APIRouter(prefix="/mr/booster-notifications", tags=["reports"],
                       dependencies=[Depends(operation_router("dashboard", {}, allow_mr=True))])
 conversion_router = APIRouter(prefix="/admin/reports/booster-conversions", tags=["reports"],
-                              dependencies=[Depends(operation_router("dashboard", {}))])
+                              dependencies=[Depends(workspace_router({
+    "admin_conversion_report": _BOOSTER, "admin_conversion_drilldown": _BOOSTER,
+    "admin_conversion_export": (("report_booster", "export"),),
+}))])
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 

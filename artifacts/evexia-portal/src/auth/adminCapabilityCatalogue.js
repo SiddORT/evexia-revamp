@@ -1,4 +1,6 @@
 // Actual Admin workflows; protected identity operations are deliberately absent.
+import { REPORT_GROUPS, REPORT_SLUG_RESOURCES } from './reportCapabilities.js';
+
 export const ADMIN_PERMISSION_MODULES = [
   { key: 'shared-settings', label: 'Shared Settings',
     info: 'General, Appearance and document-template style defaults are personal/browser-local preferences, not cross-user grants. Shared configuration needs its own saved permission. No setting grants identity administration, notification activation or replay.',
@@ -22,13 +24,14 @@ export const ADMIN_PERMISSION_MODULES = [
       labels: { default: 'Set default' },
       hints: { view: 'Passwords/API keys are never returned. SMTP login names are hidden from non-editors.',
         delete: 'Deleting a default with remaining configurations also requires Set default. No sending or replay authority.' } },
-    { key: 'setting_templates', label: 'Email & SMS Templates', actions: ['view', 'add', 'edit', 'delete', 'history'],
-      labels: { history: 'Delivery logs' },
-      protected: ['Test sends', 'Notification delivery activation'],
+    { key: 'setting_templates', label: 'Email & SMS Templates', actions: ['view', 'add', 'edit', 'delete', 'history', 'test_send'],
+      labels: { history: 'Delivery logs', test_send: 'Send test message' },
+      protected: ['Notification delivery activation'],
       hints: { view: 'Shared authored templates only; personal/browser-local examples need no cross-user grant.',
         edit: 'Changes supported template content only. Does not invite accounts, send messages, enable delivery or replay old notifications.',
         delete: 'Enabled delivery templates remain protected. Disabled user templates retain the existing delete safeguards.',
-        history: 'Shows order and event message attempts in Communication Logs. No resend, activation or replay.' } },
+        history: 'Shows order and event message attempts in Communication Logs. No resend, activation or replay.',
+        test_send: 'Warning: sends a real email with sample values to any address the staff member enters.' } },
   ] },
   { key: 'reporting', label: 'Reports & Documents', resources: [
     { key: 'dashboard', label: 'Dashboard', actions: ['view'],
@@ -45,6 +48,27 @@ export const ADMIN_PERMISSION_MODULES = [
   { key: 'talk-to-data', label: 'Talk to Data', resources: [
     { key: 'talk_to_data', label: 'Talk to Data', actions: ['use'],
       hints: { use: 'Ask an AI service questions about saved data. Each answer still needs the matching data permission, such as Dashboard or Stock Status. Questions are sent to an outside AI service and usage is logged.' } },
+    { key: 'talk_to_data_log', label: 'Talk to Data Log', actions: ['view'],
+      hints: { view: 'Warning: shows other users’ questions and the answers they received, including deleted chats.' } },
+  ] },
+  { key: 'reports', label: 'Reports',
+    info: 'Each report is granted on its own. View never allows Export.',
+    resources: REPORT_GROUPS.flatMap(({ label: group, reports }) => reports.map(({ resource, name }) => ({
+      key: resource, label: name, group, actions: ['view', 'export'],
+      hints: { view: `Open ${name} and use its filters. Does not allow Export.`,
+        export: `Download files from ${name}. Also opens the report.` },
+    }))) },
+  { key: 'history-pages', label: 'History pages', resources: [
+    { key: 'patient_dosage_history', label: 'Patient Dosage History', actions: ['view'],
+      hints: { view: 'Opens a Patient’s Dosage History page, showing the Patient name, code, Doctor, MR and Zone.' } },
+    { key: 'doctor_payment_history', label: 'Doctor Payment History', actions: ['view'],
+      hints: { view: 'Opens a Doctor’s Payment History page, showing the Doctor name, registration number and clinic.' } },
+  ] },
+  { key: 'tools', label: 'Tools', resources: [
+    { key: 'stellergo', label: 'Stellergo Kit Test', actions: ['view', 'add', 'edit', 'status', 'import', 'export'],
+      labels: { status: 'Show / Hide' },
+      protected: ['First-time library setup'],
+      hints: { status: 'Changes who can see a saved template and activates or deactivates library allergens.' } },
   ] },
   { key: 'learning-library', label: 'Learning Library', resources: [
     { key: 'best_practices', label: 'Best Practices', actions: ['manage'],
@@ -101,6 +125,8 @@ export const SETTINGS_CAPABILITIES = {
 };
 
 export const ADMIN_CAPABILITY_PATHS = {
+  ...Object.fromEntries(Object.entries(REPORT_SLUG_RESOURCES).map(([slug, resource]) => [`/admin/reports/${slug}`, resource])),
+  '/admin/talk-to-data-log': 'talk_to_data_log',
   '/admin/activity-logs': 'activity_log',
   '/admin/download-logs': 'download_log',
   '/admin/email-logs': 'email_log',

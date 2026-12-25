@@ -18,7 +18,9 @@ OrderType = Literal["IT", "Kit", "SPT"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/outstanding-payments", tags=["Outstanding Payments"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_outstanding", None),) for name in ("listing", "options", "drilldown")},
+                       "export": (("report_outstanding", "export"),)}))])
 
 
 class OutstandingFilters(BaseModel):

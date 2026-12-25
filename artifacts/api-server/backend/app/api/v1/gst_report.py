@@ -17,7 +17,9 @@ EXPORT_LIMIT = 5000
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/gst-report", tags=["GST Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_gst", None),) for name in ("sales", "purchases", "options")},
+                       "export": (("report_gst", "export"),)}))])
 
 
 class SalesFilters(BaseModel):

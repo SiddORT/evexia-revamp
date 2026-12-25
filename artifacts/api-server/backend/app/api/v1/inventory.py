@@ -43,6 +43,13 @@ movement_reader = operation_router("stock_movement", {
 }, other_operations={"reconcile": (("stock_movement", "create"), ("stock_movement", "edit"))})
 
 
+adjuster = operation_router("stock_status", {
+    "adjustment_preview": "adjustment_create", "adjustment_create": "adjustment_create",
+    "adjustment_sample": "adjustment_import", "adjustment_import_review": "adjustment_import",
+    "adjustment_import_commit": "adjustment_import",
+})
+
+
 def _xlsx_download_response(db, actor, data, initiation_id, source, kind, filename):
     evidence = server_record(db, actor, initiation_id, source, kind, "XLSX")
     return Response(
@@ -190,7 +197,7 @@ def adjustment_export(query: str = Query("", max_length=200),
 
 
 @router.get("/adjustments/sample", operation_id="downloadInventoryAdjustmentSample", responses=FILE_RESPONSES, response_class=Response)
-def adjustment_sample(actor: Identity = Depends(manager), db: Session = Depends(get_db),
+def adjustment_sample(actor: Identity = Depends(adjuster), db: Session = Depends(get_db),
                       initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
     data = inventory_adjustments_transfer.sample_xlsx()
     return _xlsx_download_response(db, actor, data, initiation_id, "manual_adjustment", "template", "evexia-manual-adjustments-sample.xlsx")
@@ -198,7 +205,7 @@ def adjustment_sample(actor: Identity = Depends(manager), db: Session = Depends(
 
 @router.post("/adjustments/import/review", response_model=AdjustmentImportReview, operation_id="reviewInventoryAdjustmentImport", openapi_extra=UPLOAD)
 async def adjustment_import_review(request: Request, filename: str = Query(min_length=1, max_length=200),
-                                   actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+                                   actor: Identity = Depends(adjuster), db: Session = Depends(get_db)):
     try:
         data = await read_upload_file(request)
     except LanguageError as exc:
@@ -209,7 +216,7 @@ async def adjustment_import_review(request: Request, filename: str = Query(min_l
 @router.post("/adjustments/import/commit", response_model=AdjustmentImportResult, operation_id="commitInventoryAdjustmentImport", openapi_extra=UPLOAD)
 async def adjustment_import_commit(request: Request, filename: str = Query(min_length=1, max_length=200),
                                    digest: str = Query(pattern=r"^[0-9a-f]{64}$"), confirm: bool = Query(),
-                                   actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+                                   actor: Identity = Depends(adjuster), db: Session = Depends(get_db)):
     if not confirm:
         raise service.PRError("Explicit confirmation is required.", 422, "adjustment_confirmation_required")
     try:
@@ -220,12 +227,12 @@ async def adjustment_import_commit(request: Request, filename: str = Query(min_l
 
 
 @router.post("/adjustments/preview", response_model=AdjustmentReview, operation_id="previewInventoryAdjustment")
-def adjustment_preview(body: AdjustmentInput, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def adjustment_preview(body: AdjustmentInput, actor: Identity = Depends(adjuster), db: Session = Depends(get_db)):
     return inventory_adjustments.preview(db, actor, body)
 
 
 @router.post("/adjustments", response_model=AdjustmentSaved, status_code=201, operation_id="createInventoryAdjustment")
-def adjustment_create(body: AdjustmentCreate, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def adjustment_create(body: AdjustmentCreate, actor: Identity = Depends(adjuster), db: Session = Depends(get_db)):
     return inventory_adjustments.create(db, actor, body)
 
 

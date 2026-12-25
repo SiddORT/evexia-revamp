@@ -1,4 +1,4 @@
-"""Talk to Data chats for permitted staff; the usage log is Super Admin only."""
+"""Talk to Data chats for permitted staff; the usage log has its own grant."""
 import uuid
 from datetime import date
 from typing import Literal
@@ -13,9 +13,10 @@ from app.db.session import get_db
 from app.services import talk_to_data as service
 
 _USE = (("talk_to_data", "use"),)
-# The log endpoints are deliberately unlisted: singleton Super Admin only.
+_LOG = (("talk_to_data_log", "view"),)
 router = APIRouter(prefix="/admin/talk-to-data", tags=["Talk to Data"], dependencies=[Depends(workspace_router(
-    {name: _USE for name in ("status", "chats", "chat", "ask", "archive", "delete")}))])
+    {**{name: _USE for name in ("status", "chats", "chat", "ask", "archive", "delete")},
+     "log": _LOG, "log_users": _LOG}))])
 
 
 class Question(BaseModel):

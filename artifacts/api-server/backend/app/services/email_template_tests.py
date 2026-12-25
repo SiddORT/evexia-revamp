@@ -8,6 +8,7 @@ from app.db.models import AuditEvent
 from app.db.order_notification_models import OrderEventTemplate
 from app.schemas.email_templates import EmailTemplateInput
 from app.services import auth, email_delivery, password_recovery, template_test_mail
+from app.services.capability_policy import allowed
 from app.services.email_presentation import delivery_presentation
 from app.services.email_rendering import render_test, RenderedEmail
 from app.services.email_templates import EXPIRY_DIGEST_ID, EXPIRY_DIGEST_KEY
@@ -55,14 +56,14 @@ def _saved_source(db, template_id):
 
 def send_test(db, actor, settings, template_id, body):
     current = auth.revalidate_identity(db, actor, lock=True)
-    if current.role != "super_admin" or "admin.access" not in current.permissions:
-        raise HTTPException(403, "Test emails are restricted to Super Admin.")
+    if not allowed(current, "setting_templates", "test_send"):
+        raise HTTPException(403, "Send test message permission is required.")
     # Actor-scoped quota cannot be evaded by changing template or recipient.
     if not password_recovery.rate_limit(db, settings, "template-test", [str(current.user.id)], 10):
         raise HTTPException(429, "Test-email limit reached. Retry after 15 minutes.")
     current = auth.revalidate_identity(db, actor, lock=True)
-    if current.role != "super_admin" or "admin.access" not in current.permissions:
-        raise HTTPException(403, "Test emails are restricted to Super Admin.")
+    if not allowed(current, "setting_templates", "test_send"):
+        raise HTTPException(403, "Send test message permission is required.")
     source, render, version = _saved_source(db, template_id)
     if version != body.version:
         raise HTTPException(409, "Saved version changed. Load latest before sending a test.")

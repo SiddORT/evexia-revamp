@@ -1,3 +1,4 @@
+import { useResourceActions } from '../../../auth/useMasterActions.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { BookOpen, ChevronLeft, ChevronRight, Download, Eye, FileText, LoaderCircle, Pencil, Plus, RefreshCw, RotateCcw } from 'lucide-react';
@@ -18,6 +19,7 @@ export default function StellergoList() {
   const [editing, setEditing] = useState(null);
   const controllers = useRef(new Set());
   const { timestamp } = useAdminDateFormatters();
+  const can = useResourceActions('stellergo');
 
   useEffect(() => {
     const c = new AbortController();
@@ -55,7 +57,7 @@ export default function StellergoList() {
           <div className="stg-actions">
           <button type="button" className="admin-button admin-button--secondary stg-icon-btn" aria-label={loading ? 'Refreshing…' : 'Refresh'} title={loading ? 'Refreshing…' : 'Refresh'} aria-busy={loading || undefined} disabled={loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-list"><RefreshCw size={17} className={loading ? 'stg-spin' : undefined} aria-hidden="true" /></button>
           <Link href={`${BASE}/allergens`} className="admin-button admin-button--secondary stg-icon-btn" aria-label="Allergen library" title="Allergen library" data-testid="link-allergen-library"><BookOpen size={17} aria-hidden="true" /></Link>
-          <Link href={`${BASE}/new`} className="admin-button stg-icon-btn" aria-label="Add template" title="Add template" data-testid="link-add-template"><Plus size={18} aria-hidden="true" /></Link>
+          {can.add && <Link href={`${BASE}/new`} className="admin-button stg-icon-btn" aria-label="Add template" title="Add template" data-testid="link-add-template"><Plus size={18} aria-hidden="true" /></Link>}
           </div>
         </div>
         <section className="admin-panel stg-section">
@@ -69,7 +71,7 @@ export default function StellergoList() {
               <span className="admin-empty__icon"><FileText size={21} aria-hidden="true" /></span>
               <strong>No templates yet</strong>
               <p>Create the first blank report: choose three languages, then select authored allergens from the library.</p>
-              <Link href={`${BASE}/new`} className="admin-button stg-icon-btn" aria-label="Add template" title="Add template"><Plus size={18} aria-hidden="true" /></Link>
+              {can.add && <Link href={`${BASE}/new`} className="admin-button stg-icon-btn" aria-label="Add template" title="Add template"><Plus size={18} aria-hidden="true" /></Link>}
             </div>
           ) : (
             <>
@@ -85,13 +87,13 @@ export default function StellergoList() {
                           <td data-col="languages"><div className="stg-langs">{t.languages.map((l, i) => <span key={l.id} className="stg-chip">{i + 1}. {l.name}</span>)}</div></td>
                           <td data-col="items">{t.items.length}</td>
                           <td data-col="version"><span className="stg-chip stg-chip--ver">v{t.version}</span></td>
-                          <td data-col="visibility"><button type="button" className="admin-button admin-button--secondary stg-visibility-button" aria-label={`Change visibility of ${t.name}: ${visibilityLabel(t.visibility)}`}
-                            title="Change visibility" onClick={() => setEditing(t)} data-testid={`button-visibility-${t.id}`}>{visibilityLabel(t.visibility)}</button></td>
+                          <td data-col="visibility">{can.status ? <button type="button" className="admin-button admin-button--secondary stg-visibility-button" aria-label={`Change visibility of ${t.name}: ${visibilityLabel(t.visibility)}`}
+                            title="Change visibility" onClick={() => setEditing(t)} data-testid={`button-visibility-${t.id}`}>{visibilityLabel(t.visibility)}</button> : visibilityLabel(t.visibility)}</td>
                           <td data-col="actions">
                             <div className="stg-row-actions">
                               <Link href={`${BASE}/${t.id}`} className="admin-button admin-button--secondary stg-icon-btn" aria-label="Preview" title="Preview" data-testid={`link-preview-${t.id}`}><Eye size={16} aria-hidden="true" /></Link>
-                              <Link href={`${BASE}/${t.id}/edit`} className="admin-button admin-button--secondary stg-icon-btn" aria-label="Edit" title="Edit" data-testid={`link-edit-${t.id}`}><Pencil size={16} aria-hidden="true" /></Link>
-                              {t.pdf?.status === 'ready' ? (
+                              {can.edit && <Link href={`${BASE}/${t.id}/edit`} className="admin-button admin-button--secondary stg-icon-btn" aria-label="Edit" title="Edit" data-testid={`link-edit-${t.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
+                              {t.pdf?.status === 'ready' ? can.export && (
                                 <button type="button" className="admin-button admin-button--secondary stg-icon-btn" aria-label={downloads[t.id]?.busy ? 'Downloading…' : 'Download PDF'} title={downloads[t.id]?.busy ? 'Downloading…' : 'Download PDF'} aria-busy={downloads[t.id]?.busy || undefined} disabled={downloads[t.id]?.busy} onClick={() => download(t)} data-testid={`button-download-${t.id}`}>
                                   {downloads[t.id]?.busy ? <LoaderCircle size={16} className="stg-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
                                 </button>

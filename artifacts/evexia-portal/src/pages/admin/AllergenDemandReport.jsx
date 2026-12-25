@@ -6,7 +6,8 @@ import { ReportFilters, ReportHeading, serialColumn } from '../../components/adm
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { allergenDemandReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
@@ -168,12 +169,14 @@ function Report() {
         {select('area', 'Area', choices(inHq, 'area', 'hq'))}
       </ReportFilters>
       <div className="report-extras">
+        <ReportExportGate slug="allergen-demand">
         <div className="report-export">
           <select className="admin-select" aria-label="Export format" value={format} onChange={(event) => setFormat(event.target.value)}>
             {['pdf', 'xlsx', 'csv'].map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}
           </select>
           <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid="button-export-allergen-demand"><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
         </div>
+        </ReportExportGate>
         {exportError && <p role="alert" className="report-error">{exportError}</p>}
       </div>
       {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <>
@@ -190,7 +193,7 @@ function Report() {
 
 export default function AllergenDemandReport() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const allowed = session.status === 'authenticated' && canReadResource(session.user, 'report_allergen_demand');
   return <AdminLayout title={TITLE}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;

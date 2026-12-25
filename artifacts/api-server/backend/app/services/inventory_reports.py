@@ -25,8 +25,9 @@ from app.db.inventory_models import InventoryMovement
 from app.db.location_models import StorageLocation
 from app.db.purchase_order_models import PurchaseOrder, PurchaseOrderLine
 from app.db.purchase_received_models import PurchaseReceipt
-from app.services import allergens, finished_inventory, inventory as inv, order_consumption, reserve_movements
-from app.services.capability_policy import is_super_admin
+from app.services import finished_inventory, inventory as inv, order_consumption, reserve_movements
+from app.core.report_capabilities import REPORT_SOURCES
+from app.services.capability_policy import authorize_options
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.expiry_policy import state as expiry_state, today
 from app.services.immunotherapy import ImmError
@@ -49,11 +50,10 @@ def fail(message, status=422, code="inventory_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, spec, work, *, export=False):
     try:
-        current = allergens.authorize(db, actor)
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        resource = REPORT_SOURCES[spec["source"]]
+        authorize_options(db, actor, ((resource, "export" if export else None),), error=ImmError)
         # The same lock order as the operational stock screens.
         inv.lock(db)
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": RESERVE_LOCK})
@@ -967,7 +967,7 @@ def listing(db, actor, report, filters, *, offset, limit):
         return dict(columns=spec["columns"], items=[_public(r) for r in rows[offset:offset + limit]],
                     total=len(rows), offset=offset, limit=limit, cards=spec["cards"](rows),
                     totals=spec["totals"](rows) if "totals" in spec else None)
-    return read(db, actor, work)
+    return read(db, actor, spec, work)
 
 
 def _options(spec, rows):
@@ -991,7 +991,7 @@ def _options(spec, rows):
 
 def options(db, actor, report):
     spec = definition(report)
-    return read(db, actor, lambda: dict(filters=_options(spec, spec["build"](db, spec.get("option_filters", {})))))
+    return read(db, actor, spec, lambda: dict(filters=_options(spec, spec["build"](db, spec.get("option_filters", {})))))
 
 
 def export_data(db, actor, report, filters, *, scope, keys, limit):
@@ -1026,4 +1026,4 @@ def export_data(db, actor, report, filters, *, scope, keys, limit):
         return dict(title=spec["title"], columns=spec["columns"], rows=[r["cells"] for r in rows],
                     cards=spec["cards"](rows), totals=spec["totals"](rows) if "totals" in spec else None,
                     filters=applied)
-    return read(db, actor, work)
+    return read(db, actor, spec, work, export=True)

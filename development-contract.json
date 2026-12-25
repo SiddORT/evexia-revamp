@@ -1,5 +1,5 @@
 {
   "format": 1,
   "contract": "evexia-preview-2026-10",
-  "schema": "0165_custom_symptom_review"
+  "schema": "0166_role_permissions"
 }

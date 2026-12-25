@@ -1,4 +1,5 @@
 import { ADMIN_PERMISSION_MODULES, ADMIN_CAPABILITY_PATHS } from './adminCapabilityCatalogue.js';
+import { REPORT_SLUG_RESOURCES, REPORT_SOURCE_RESOURCES } from './reportCapabilities.js';
 
 const lateOrder = order => ['Approved', 'In process', 'Shipped', 'Delivered'].includes(order?.status);
 export function canEditSavedOrder(user, resource, order) {
@@ -34,17 +35,22 @@ export const MASTER_CATALOGUE = Object.freeze([
   { key: 'allergen', label: 'Allergen', path: 'allergens', import: 'allergen' },
   { key: 'hsn', label: 'HSN', path: 'hsn', import: 'hsn', actions: ['view', 'add', 'edit', 'import', 'export'] },
   { key: 'symptom', label: 'Symptom', path: 'symptoms', import: 'symptom', actions: ['view', 'add', 'edit', 'import', 'export'] },
-  { key: 'product', label: 'Product', path: 'products', import: 'product' },
+  { key: 'product', label: 'Product', path: 'products', import: 'product',
+    actions: ['view', 'add', 'edit', 'delete', 'import', 'export', 'assemble'],
+    hints: { assemble: 'Warning: consumes allergen stock and creates finished products. Assemblies cannot be undone.' } },
   { key: 'vendor', label: 'Vendor', path: 'vendors', import: 'vendor' },
   { key: 'sales_target', label: 'Sales Target', path: 'sales-targets', import: 'sales-target' },
   { key: 'opening_balance', label: 'Opening Balance', path: 'opening-balances', import: 'opening-balance' },
   { key: 'opening_stock', label: 'Opening Stock', path: 'opening-stock', import: 'opening-stock', actions: ['view', 'add', 'edit', 'import', 'export'] },
 ]);
-export const MASTER_PERMISSIONS = Object.freeze(MASTER_CATALOGUE.flatMap((master) =>
-  ZONE_PERMISSIONS.filter(({ key }) => !master.actions || master.actions.includes(key.split('.')[1])).map(({ key, label, hint }) => ({
+export const MASTER_PERMISSIONS = Object.freeze(MASTER_CATALOGUE.flatMap((master) => [
+  ...ZONE_PERMISSIONS.filter(({ key }) => !master.actions || master.actions.includes(key.split('.')[1])).map(({ key, label, hint }) => ({
     key: `${master.key}.${key.split('.')[1]}`, label, master: master.key,
     hint: hint.replaceAll('zones', master.label.toLowerCase() + ' records'),
-  }))));
+  })),
+  ...(master.actions?.includes('assemble')
+    ? [{ key: `${master.key}.assemble`, label: 'Assemble', master: master.key, hint: master.hints.assemble }] : []),
+]));
 export const MASTER_KEYS = Object.freeze(MASTER_PERMISSIONS.map(({ key }) => key));
 const MASTER_ACTIONS = Object.freeze(['view', 'add', 'edit', 'delete', 'import', 'export']);
 const PROCUREMENT_ACTIONS = Object.freeze(['view', 'add', 'edit', 'delete', 'export', 'print', 'history', 'activity', 'analytics']);
@@ -59,34 +65,41 @@ export const ACTION_LABELS = Object.freeze({
   ledger: 'Ledger', consumption: 'Order use', adjustment_edit: 'Edit manual adjustment', consumption_edit: 'Edit manual consumption',
   separate: 'Separate', cost: 'Cost',
   use: 'Use', flush: 'Flush', transfer: 'Transfer', convert: 'Convert', default: 'Default', download: 'Download',
+  assemble: 'Assemble', adjustment_create: 'Create manual adjustment', adjustment_import: 'Import manual adjustments',
+  decide: 'Approve / Reject', test_send: 'Send test message',
 });
 export const PERMISSION_MODULES = Object.freeze([
-  { key: 'masters', label: 'Masters', info: 'Master grants do not delegate Product Assemble, protected account operations or manual stock adjustments.',
+  { key: 'masters', label: 'Masters', info: 'Master grants do not delegate protected account operations or manual stock adjustments.',
     resources: MASTER_CATALOGUE.map((item) => ({ ...item, actions: item.actions || MASTER_ACTIONS })) },
   { key: 'inventory', label: 'Inventory', resources: [
     { key: 'purchase_order', label: 'Purchase Orders', actions: PROCUREMENT_ACTIONS },
     { key: 'purchase_received', label: 'Purchase Received', actions: PROCUREMENT_ACTIONS },
     { key: 'stock_movement', label: 'Move Stocks', actions: ['view', 'create', 'edit', 'activity', 'analytics'] },
-    { key: 'stock_status', label: 'Stock Status', actions: ['view', 'export', 'history', 'ledger', 'consumption', 'adjustment_edit', 'consumption_edit'],
-      protected: ['Manual stock adjustment creation, import and export'],
+    { key: 'stock_status', label: 'Stock Status', actions: ['view', 'export', 'history', 'ledger', 'consumption', 'adjustment_edit', 'consumption_edit', 'adjustment_create', 'adjustment_import'],
+      protected: ['Manual stock adjustment export'],
       labels: {
         history: 'History', ledger: 'Ledger', consumption: 'Order use',
         adjustment_edit: 'Edit manual adjustment', consumption_edit: 'Edit manual consumption',
+        adjustment_create: 'Create manual adjustment', adjustment_import: 'Import manual adjustments',
       },
       hints: {
+        adjustment_create: 'Warning: adds or removes real stock. Also opens the Manual Adjustment list.',
+        adjustment_import: 'Warning: changes real stock in bulk from a file. Also opens the Manual Adjustment list.',
         consumption: 'Read committed IT ingredient consumption and record/export manual consumption.',
         adjustment_edit: 'View and edit saved Manual Adjustment entries via append-only audited revisions. Does not grant Add, Import, or Export.',
         consumption_edit: 'Edit saved Manual Consumption entries via append-only audited revisions. Never edits Order-generated consumption rows.',
       } },
   ] },
   { key: 'orders', label: 'Orders',
-    info: 'Approval/rejection, payment decisions, IRN corrections and Free KIT classification retain their protected actor rules. The late-edit exception never grants those actions. File grants cover upload or view/download of verified associated prescriptions/attachments without relaxing ownership. Unapproved live Immunotherapy document actions stay unavailable until their distinct templates are approved.',
+    info: 'Immunotherapy and SPT approval, payment decisions, IRN corrections and Free KIT classification retain their protected actor rules. The late-edit exception never grants those actions. File grants cover upload or view/download of verified associated prescriptions/attachments without relaxing ownership. Unapproved live Immunotherapy document actions stay unavailable until their distinct templates are approved.',
     resources: [
     { key: 'immunotherapy', label: 'Immunotherapy', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'print', 'cancel'],
       hints: { print: 'Current approved Box/Bottle labels: status, generation/retry and private PDF opening. No other row documents, bulk reference layouts or historical prescription-folder preparation. Existing approval and saved-file association prerequisites still apply.' } },
     { key: 'spt', label: 'SPT', actions: ['view', 'add', 'edit', 'import', 'export', 'cancel'] },
-    { key: 'kits', label: 'Kits & Consumables', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel'] },
-    { key: 'lupin', label: 'Lupin', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel'] },
+    { key: 'kits', label: 'Kits & Consumables', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel', 'decide'],
+      hints: { decide: 'Warning: approves or rejects Kits & Consumables orders. Shows their saved prices and payment position.' } },
+    { key: 'lupin', label: 'Lupin', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel', 'decide'],
+      hints: { decide: 'Warning: approves or rejects Lupin orders. The decision is recorded in the staff member’s name.' } },
   ] },
   { key: 'users', label: 'User Management',
     info: 'Staff metadata and role metadata do not grant credentials, login/access assignment, permission changes, protected-system-account operations, password resets or global session revocation.',
@@ -126,6 +139,11 @@ export const reportingAllowed = (user, resource, params = {}) => {
   if (resource === 'activity') return true; // Own browser observations only.
   if (resource === 'documents/preview') return hasCapability(user, 'document', 'view');
   if (resource === 'downloads/initiate') {
+    const granted = REPORT_SOURCE_RESOURCES[params.source];
+    if (granted) return params.kind === 'export' && hasCapability(user, granted, 'export');
+    if (params.source === 'stellergo') return hasCapability(user, 'stellergo', params.kind === 'sample' ? 'import' : 'export');
+    if (params.source === 'manual_adjustment') return ['sample', 'template'].includes(params.kind)
+      && hasCapability(user, 'stock_status', 'adjustment_import');
     const target = ({ storage_location: 'location', kits_orders: 'kits', spt_orders: 'spt', lupin_orders: 'lupin',
       po_invoice: 'purchase_order', pr_receipt: 'purchase_received', shipments: 'shipment', pricing_rules: 'pricing_rule',
       documents: 'document' })[params.source] || params.source;
@@ -166,9 +184,9 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
       && (['kits-orders', 'lupin-orders'].includes(resource) ? isSuperAdminIdentity(user)
         : isSuperAdminIdentity(user) || (isStaffIdentity(user) && hasCapability(user, RESOURCE_NAMES[resource], 'edit')));
   }
-  // This exact existing decision path does not grant general Lupin editing.
-  if (resource === 'lupin-orders' && /^\/[0-9a-f-]{36}\/(?:approve|reject)$/i.test(path)) {
-    return isSuperAdminIdentity(user) && body !== undefined && file === undefined
+  // Kits and Lupin decisions have their own grant and never grant general editing.
+  if (['kits-orders', 'lupin-orders'].includes(resource) && /^\/[0-9a-f-]{36}\/(?:approve|reject)$/i.test(path)) {
+    return hasCapability(user, RESOURCE_NAMES[resource], 'decide') && body !== undefined && file === undefined
       && (method === undefined || method === 'POST');
   }
   if (isSuperAdminIdentity(user)) return true;
@@ -249,10 +267,11 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   if (resource === 'products') {
     if (['/sample', '/import/review', '/import/commit'].includes(path)) return grant('import');
     if (path === '/export') return grant('export');
+    if (/^\/assemblies(?:\/preview)?$/.test(path) && writing) return grant('assemble');
     if (path === '' && writing) return grant('add');
     if (uuid.test(path) && writing) return grant(method === 'DELETE' ? 'delete' : 'edit');
     if (/\/status$/.test(path) && writing) return grant('edit');
-    if (/^\/requests\/[0-9a-f-]{36}$/i.test(path)) return grant(['add', 'edit', 'delete', 'import']);
+    if (/^\/requests\/[0-9a-f-]{36}$/i.test(path)) return grant(['add', 'edit', 'delete', 'import', 'assemble']);
     return !writing && (path === '' || path === '/references' || uuid.test(path)
       || /^\/filter-references\/(?:categories|allergens)$/.test(path)) && grant(null);
   }
@@ -264,16 +283,25 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
     if (path === '/consumption/export') return !writing && hasCapability(user, 'stock_status', 'consumption');
     if (path === '/consumption/manual') return writing && hasCapability(user, 'stock_status', 'consumption');
     if (/^\/consumption\/manual\/[0-9a-f-]{36}\/edit$/i.test(path)) return writing && hasCapability(user, 'stock_status', 'consumption_edit');
-    if (path === '/adjustments' || path === '/adjustments/filter-options' || /^\/adjustments\/[0-9a-f-]{36}$/i.test(path)
-      || /^\/stock\/[0-9a-f-]{36}\/adjustment-choices$/i.test(path) || /^\/adjustment-requests\/[0-9a-f-]{36}$/i.test(path)) {
-      return !writing && hasCapability(user, 'stock_status', 'adjustment_edit');
+    const adjust = (...actions) => actions.some((action) => hasCapability(user, 'stock_status', `adjustment_${action}`));
+    if (path === '/adjustments/preview') return writing && adjust('create');
+    if (path === '/adjustments/sample') return !writing && adjust('import');
+    if (/^\/adjustments\/import\/(?:review|commit)$/.test(path)) return writing && adjust('import');
+    if (path === '/adjustments') return writing ? adjust('create') : adjust('edit', 'create', 'import');
+    if (path === '/adjustments/filter-options') return !writing && adjust('edit', 'create', 'import');
+    if (/^\/stock\/[0-9a-f-]{36}\/adjustment-choices$/i.test(path) || /^\/adjustment-requests\/[0-9a-f-]{36}$/i.test(path)) {
+      return !writing && adjust('edit', 'create');
     }
+    if (/^\/adjustments\/[0-9a-f-]{36}$/i.test(path)) return !writing && adjust('edit');
     if (/^\/adjustments\/[0-9a-f-]{36}\/edit(?:\/preview)?$/i.test(path)) return writing && hasCapability(user, 'stock_status', 'adjustment_edit');
     if (/^\/expiry(?:\/|$)/.test(path)) return isSuperAdminIdentity(user);
     if (!writing && path === '/references/locations' && params.purpose === 'opening_stock') return canReadResource(user, 'opening_stock');
+    // Product assembly picks its location and component lots from these lists.
+    if (!writing && ['/references/locations', '/references/lots'].includes(path) && hasCapability(user, 'product', 'assemble')) return true;
     if (!writing && ['/references/staff', '/references/lots'].includes(path)) return hasCapability(user, 'stock_movement', 'create') || hasCapability(user, 'stock_movement', 'edit');
     if (path === '/stock') return !writing && (params.snapshot
-      ? hasCapability(user, 'stock_status', 'export') : canReadResource(user, 'stock_status'));
+      ? hasCapability(user, 'stock_status', 'export') || hasCapability(user, 'stock_status', 'adjustment_create')
+      : canReadResource(user, 'stock_status'));
     if (/^\/stock\/[0-9a-f-]{36}\/(?:history|ledger)$/i.test(path)) return !writing
       && hasCapability(user, 'stock_status', path.endsWith('/ledger') ? 'ledger' : 'history');
     if (['/movements', '/movements/preview'].includes(path) && writing) return hasCapability(user, 'stock_movement', 'create');
@@ -288,6 +316,9 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   if (['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)) {
     if (resource === 'immunotherapy-orders' && path === '/finished-matches') return writing && grant(['add', 'edit']);
     if (resource === 'kits-orders' && path === '/gst-evidence') return !writing && grant('edit');
+    if (['kits-orders', 'lupin-orders'].includes(resource) && /^\/[0-9a-f-]{36}\/financial-review$/i.test(path)) {
+      return !writing && grant('decide');
+    }
     if (path === '/export') return grant('export');
     if (/^\/import\/(?:review|commit)$/.test(path)) return grant('import');
     if (path === '/policy' || /^\/attachments\/[0-9a-f-]{36}\/cancel$/i.test(path)) return grant('upload_attachment');
@@ -329,6 +360,17 @@ export const STAFF_PATHS = Object.freeze(['/admin', '/admin/masters/zones', '/ad
 export const staffPathAllowed = (path, user) => {
   if (/^\/admin\/masters\/patients\/[0-9a-f-]{36}\/360$/i.test(path)) return canViewMaster(user, 'patient');
   if (path === '/admin') return true;
+  if (path === '/admin/reports') return Object.values(REPORT_SLUG_RESOURCES).some((resource) => canReadResource(user, resource));
+  if (/^\/admin\/masters\/patients\/[0-9a-f-]{36}\/dosage-history$/i.test(path)) return hasCapability(user, 'patient_dosage_history', 'view');
+  if (/^\/admin\/masters\/doctors\/[0-9a-f-]{36}\/payments$/i.test(path)) return hasCapability(user, 'doctor_payment_history', 'view');
+  if (path === '/admin/masters/products/assemble') return hasCapability(user, 'product', 'assemble');
+  const stellergo = /^\/admin\/stellergo-kit-test(?:\/(.*))?$/.exec(path);
+  if (stellergo) {
+    const tail = stellergo[1] || '';
+    const action = tail === 'new' || tail === 'allergens/new' ? 'add' : tail === 'allergens/import' ? 'import'
+      : /\/edit$/.test(tail) || /^allergens\/[^/]+$/.test(tail) ? 'edit' : null;
+    return action ? hasCapability(user, 'stellergo', action) : canReadResource(user, 'stellergo');
+  }
   if (path === '/admin/settings') return true; // Personal/browser preferences require no cross-user grant.
   if (path === '/admin/best-practices') return hasCapability(user, 'best_practices', 'manage');
   if (path === '/admin/masters') return MASTER_CATALOGUE.some(master => canViewMaster(user, master.key));
@@ -356,7 +398,11 @@ export const staffPathAllowed = (path, user) => {
     if (!resource) return false;
     // Stock details are read-only and use the same grants as the listing.
     // Let the page explain malformed identities without granting a write path.
-    if (workflow[2] === 'manual-adjustments') return !workflow[3] && !workflow[4] && hasCapability(user, 'stock_status', 'adjustment_edit');
+    if (workflow[2] === 'manual-adjustments') {
+      if (workflow[3] === 'import') return !workflow[4] && hasCapability(user, 'stock_status', 'adjustment_import');
+      return !workflow[3] && !workflow[4]
+        && ['adjustment_edit', 'adjustment_create', 'adjustment_import'].some((action) => hasCapability(user, 'stock_status', action));
+    }
     if (workflow[2] === 'consumption') return !workflow[3] && !workflow[4] && (hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit'));
     if (workflow[2] === 'stock-status' && workflow[3] === 'consumption') return hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit');
     if (workflow[2] === 'stock-status') return !workflow[4] && canReadResource(user, 'stock_status');

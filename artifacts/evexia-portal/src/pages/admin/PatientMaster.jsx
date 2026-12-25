@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { hasCapability } from '../../auth/capabilities.js';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
 import { ChevronDown, CirclePower, Download, Filter, History, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
@@ -22,6 +24,7 @@ import '../../patient.css';
 const base = '/admin/masters/patients';
 export default function PatientMaster() {
   const can = useMasterActions('patient');
+  const mayOpenHistory = hasCapability(useAdminSession().user, 'patient_dosage_history', 'view');
   useAdminPreferences();
   const [, navigate] = useLocation();
   const [saved] = useState(() => new URLSearchParams(window.location.search).get('saved'));
@@ -106,7 +109,7 @@ export default function PatientMaster() {
     if (!can.read && !can.edit && !can.protected) return null;
     return <div className={`patient-master__actions ${compact ? 'admin-mr-card__actions' : 'admin-table__actions'}`}>
       <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-button admin-button--secondary'} onClick={() => navigate(`${base}/${encodeURIComponent(record.id)}/360`)} aria-label={`View 360 for ${record.name}`} data-testid={`button-patient-360-${record.id}`}>View 360</button>
-      {can.protected && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button patient-history-action'} aria-label={`Dosage History for ${record.name}`} title="Dosage History" onClick={() => navigate(`${base}/${encodeURIComponent(record.id)}/dosage-history`)} data-testid={`button-dosage-history-patient-${record.id}`}><History size={16} aria-hidden="true" />Dosage History</button>}
+      {mayOpenHistory && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button patient-history-action'} aria-label={`Dosage History for ${record.name}`} title="Dosage History" onClick={() => navigate(`${base}/${encodeURIComponent(record.id)}/dosage-history`)} data-testid={`button-dosage-history-patient-${record.id}`}><History size={16} aria-hidden="true" />Dosage History</button>}
       {can.edit && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button'} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { clearFeedback(); navigate(`${base}/${encodeURIComponent(record.id)}`); }} data-testid={`button-edit-patient-${record.id}`}><Pencil size={16} />{compact && 'Edit'}</button>}
       {can.edit && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button'} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} title={record.status === 'active' ? 'Inactivate' : 'Activate'} onClick={() => { setActionError(''); setConfirming(record); }} data-testid={`button-toggle-patient-${record.id}`}><CirclePower size={16} />{compact && (record.status === 'active' ? 'Inactivate' : 'Activate')}</button>}
     </div>;

@@ -51,8 +51,8 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const reviewRequired = deferred && Boolean(order.mrId) && !freeKit;
   const submission = useRef(null), sending = useRef(false);
   const decisionFocus = useRef(null);
-  // Kits/Lupin decisions are protected operations, not assignable Edit grants.
-  const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.protected : can.edit);
+  // Kits/Lupin decisions have their own Approve / Reject grant; Edit does not include it.
+  const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.decide : can.edit);
   const eligibility = order.decisionEligibility;
   const eligible = Boolean(eligibility?.canReject);
   const pendingReview = Boolean(pendingReviewLabel && order.status === 'Confirmed' && !order.approval && !order.rejection);

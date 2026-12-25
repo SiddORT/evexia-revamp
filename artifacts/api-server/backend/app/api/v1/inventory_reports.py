@@ -1,22 +1,37 @@
-"""Super Admin only inventory reports."""
+"""Inventory reports, each with its own View and Export grant."""
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_identity, workspace_router
+from app.api.deps import current_identity
+from app.core.report_capabilities import REPORT_SOURCES
 from app.db.session import get_db
 from app.services import inventory_reports as service
+from app.services.capability_policy import allowed, is_super_admin, readable
 from app.services.downloads import server_record
 from app.services.inventory_reports_export import BUILDERS
 
 EXPORT_LIMIT = 5000
 
-# No delegated operation: every endpoint here is singleton Super Admin only.
+
+
+def granted(request: Request, actor=Depends(current_identity)):
+    """Early gate for the named report only; the service repeats it under locks."""
+    spec = service.REPORTS.get(request.path_params.get("report"))
+    if is_super_admin(actor):
+        return
+    resource = REPORT_SOURCES.get(spec["source"]) if spec else None
+    name = request.scope["endpoint"].__name__
+    if not resource or not (allowed(actor, resource, "export") if name == "export"
+                            else name in ("listing", "options") and readable(actor, resource)):
+        raise HTTPException(403, "Access denied")
+
+
 router = APIRouter(prefix="/admin/inventory-reports", tags=["Inventory Reports"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(granted)])
 
 
 class ExportInput(BaseModel):

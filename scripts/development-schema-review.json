@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "target": "0165_custom_symptom_review",
-  "policy_sha256": "f3463499767ca67a4fc951dff301a4169c9bb542ad5fe8f042bdd3fafd0eeb44",
+  "target": "0166_role_permissions",
+  "policy_sha256": "5653e28a6c8fe884df72b465775293371297025287200762821f3d4b02f2c3b2",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -189,7 +189,8 @@
     "0162_notification_events": "6c33c91665f5de39655b3f60b8db82dd95e22d59fe9e9fc1f9b2d4483b53458d",
     "0163_template_toggles": "76717cecb72fb6fe1c773eb4dab9ec63a5bce2b78fe233515fd1f7cd5ef496fa",
     "0164_talk_to_data": "a9c7a5c782aa17a15e27271e5346daddc37584253cedd62413d13ebd602832f6",
-    "0165_custom_symptom_review": "de06048287325e25853912735ffd9f6547edf42929933550564671f524976d94"
+    "0165_custom_symptom_review": "de06048287325e25853912735ffd9f6547edf42929933550564671f524976d94",
+    "0166_role_permissions": "da65eb738d528b8d480852897333981dfd501caeccec72a4ac7068ab9cafd91e"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

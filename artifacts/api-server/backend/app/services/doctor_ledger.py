@@ -9,12 +9,12 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.credit_note_models import CreditNote as Note, CreditReversal as Reversal
 from app.db.doctor_models import DoctorDirectory
 from app.db.settlement_models import SettlementBatch as Batch, SettlementEntry as Entry
 from app.services import credit_notes, mr_orders, settlements
 from app.services import order_details_report as base
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard_financials import EVIDENCE_ERRORS
@@ -34,12 +34,10 @@ def fail(message, status=422, code="doctor_ledger"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorization also holds the financial lock, so one read is consistent."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_doctor_ledger", export=export)
         with crypto_scope(db) as keys:
             result = work(keys)
         db.commit()
@@ -365,4 +363,4 @@ def export_data(db, actor, *, report, doctor_id, order_type, date_from, date_to,
                  422, "doctor_ledger_export_limit")
         data["rows"] = rows
         return data
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

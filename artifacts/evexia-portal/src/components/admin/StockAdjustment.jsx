@@ -300,7 +300,7 @@ export default function StockAdjustment({ row = null, editRecord = null, allowAl
   return (
     <Dialog
       className="stock-adjust"
-      eyebrow={isEdit ? 'Inventory / Manual adjustment' : 'Super Admin only'}
+      eyebrow="Inventory / Manual adjustment"
       title={isEdit ? 'Edit manual adjustment' : 'Manual adjustment'}
       onClose={close}
       dismissDisabled={busy}

@@ -14,7 +14,7 @@ from app.db.stellergo_models import StellergoTemplateRow, StellergoAllergen, Ste
 from app.db.zone_models import Zone
 from app.schemas.stellergo import StellergoSelection
 from app.services.auth import revalidate_identity
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import allowed, readable
 from app.services.storage import get_storage
 from app.services.verification import verify
 from app.services.zones import label as actor_label
@@ -36,10 +36,11 @@ def fail(message, status=422):
     raise StellergoError(status, message)
 
 
-def authorize(db, actor):
+def authorize(db, actor, action=None):
+    """`None` reads with any Stellergo grant; a tuple names alternative grants."""
     current = revalidate_identity(db, actor, lock=True)
-    if not is_super_admin(current):
-        fail("Stellergo Kit Test is restricted to the protected Super Admin.", 403)
+    if not (readable(current, "stellergo") if action is None else allowed(current, "stellergo", action)):
+        fail("Stellergo Kit Test permission is required.", 403)
     return current
 
 
@@ -170,7 +171,7 @@ def _store_visibility(db, actor_id, template_id, body):
 
 
 def set_visibility(db, actor, template_id, body):
-    current = authorize(db, actor)
+    current = authorize(db, actor, "status")
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo:{template_id}"})
     version_row(db, template_id)
     _store_visibility(db, current.user.id, template_id, body)
@@ -215,7 +216,7 @@ def digest(value):
 
 
 def save(db, actor, body):
-    current = authorize(db, actor)
+    current = authorize(db, actor, "edit" if body.expected_version else "add")
     # Lock request identity globally as well as logical-template creation.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo-request:{body.request_id}"})
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo:{body.id}"})
@@ -295,7 +296,7 @@ def save(db, actor, body):
 
 
 def upload(db, actor, scope, expected_revision, data, filename, content_type, settings, *, commit=True):
-    authorize(db, actor)
+    authorize(db, actor, ("add", "edit"))
     entry = db.scalar(select(StellergoAllergen).where(StellergoAllergen.id == scope).with_for_update())
     if not entry:
         fail("Save the library entry before attaching its photograph.", 404)

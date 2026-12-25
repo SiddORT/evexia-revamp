@@ -1,3 +1,4 @@
+import { useResourceActions } from '../../../auth/useMasterActions.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowLeft, Download, LoaderCircle, Pencil, Plus, Power, PowerOff, RefreshCw, Upload } from 'lucide-react';
@@ -25,6 +26,7 @@ export default function AllergenLibrary() {
   const [nonce, setNonce] = useState(0);
   const [state, setState] = useState({ loading: true, error: '', items: [], total: 0 });
   const { timestamp } = useAdminDateFormatters();
+  const can = useResourceActions('stellergo');
   const activation = useLibraryStatus(() => {
     setState((s) => ({ ...s, loading: true }));
     setNonce((n) => n + 1);
@@ -74,16 +76,18 @@ export default function AllergenLibrary() {
           </div>
           <div className="stg-actions">
             <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-back-templates"><ArrowLeft size={15} aria-hidden="true" /> Templates</Link>
-            {seed.control}
+            {can.protected && seed.control}
               <button type="button" className="admin-button admin-button--secondary" disabled={loading || activation.locked} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-library"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
-            <Link href={`${BASE}/allergens/import`} className="admin-button admin-button--secondary" data-testid="link-import-library"><Upload size={15} aria-hidden="true" /> Import</Link>
+            {can.import && <Link href={`${BASE}/allergens/import`} className="admin-button admin-button--secondary" data-testid="link-import-library"><Upload size={15} aria-hidden="true" /> Import</Link>}
+            {can.export && <>
             <button type="button" className="admin-button admin-button--secondary" disabled={!!exporting.format} onClick={() => runExport('csv')} data-testid="button-export-library-csv"><Download size={15} aria-hidden="true" /> {exporting.format === 'csv' ? 'Preparing CSV…' : 'Export CSV'}</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={!!exporting.format} onClick={() => runExport('xlsx')} data-testid="button-export-library-xlsx"><Download size={15} aria-hidden="true" /> {exporting.format === 'xlsx' ? 'Preparing XLSX…' : 'Export XLSX'}</button>
-            <Link href={`${BASE}/allergens/new`} className="admin-button" data-testid="link-add-allergen"><Plus size={15} aria-hidden="true" /> New entry</Link>
+            </>}
+            {can.add && <Link href={`${BASE}/allergens/new`} className="admin-button" data-testid="link-add-allergen"><Plus size={15} aria-hidden="true" /> New entry</Link>}
           </div>
         </div>
         {activation.recovery}
-        {seed.modal}
+        {can.protected && seed.modal}
         {exporting.message && <div className="admin-feedback" role="status" data-testid="status-library-export">{exporting.message}</div>}
         {exporting.error && <div className="stg-banner stg-banner--error" role="alert" data-testid="status-library-export-error"><strong>Export failed</strong><span>{exporting.error}</span></div>}
         <section className="admin-panel stg-section">
@@ -105,7 +109,7 @@ export default function AllergenLibrary() {
             <div className="admin-empty" role="status">
               <strong>{filtered ? 'No entries match these filters' : 'The library is empty'}</strong>
               <p>{filtered ? 'Try another name, language, zone or status.' : 'Create an entry, name it in at least one language, then attach its photograph.'}</p>
-              {!filtered && <Link href={`${BASE}/allergens/new`} className="admin-button">New entry</Link>}
+              {!filtered && can.add && <Link href={`${BASE}/allergens/new`} className="admin-button">New entry</Link>}
             </div>
           ) : (
             <>
@@ -128,13 +132,13 @@ export default function AllergenLibrary() {
                             <td data-col="revision"><span className="stg-chip stg-chip--ver">r{a.revision}</span></td>
                             <td data-col="updated">{a.updated_at ? timestamp(a.updated_at) : '—'}</td>
                             <td data-col="actions"><div className="stg-row-actions">
-                              <button type="button" className="admin-icon-button" disabled={activation.locked || loading}
+                              {can.status && <button type="button" className="admin-icon-button" disabled={activation.locked || loading}
                                 aria-label={`${a.status === 'active' ? 'Deactivate' : 'Activate'} ${a.name}`} title={a.status === 'active' ? 'Deactivate' : 'Activate'}
                                 onClick={() => activation.change(a)} data-testid={`button-status-allergen-${a.id}`}>
                                 {activation.pendingId === a.id ? <LoaderCircle size={16} aria-hidden="true" />
                                   : a.status === 'active' ? <PowerOff size={16} aria-hidden="true" /> : <Power size={16} aria-hidden="true" />}
-                              </button>
-                              <Link href={`${BASE}/allergens/${a.id}`} className="admin-icon-button" aria-label={`Edit ${a.name}`} title="Edit" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={16} aria-hidden="true" /></Link>
+                              </button>}
+                              {can.edit && <Link href={`${BASE}/allergens/${a.id}`} className="admin-icon-button" aria-label={`Edit ${a.name}`} title="Edit" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
                             </div></td>
                           </tr>
                         );

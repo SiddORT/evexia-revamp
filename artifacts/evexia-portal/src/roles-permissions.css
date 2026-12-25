@@ -199,6 +199,8 @@
 .rp-table th.rp-table__protected { width: var(--rp-col-protected); }
 .rp-table__protected .admin-info__row { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .rp-table__protected .admin-info__button { width: 24px; height: 40px; padding: 0; place-items: center; }
+.rp-table .rp-table__groupname { text-align: left; padding: 10px 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); background: var(--admin-surface); }
+.rp-table__groupname > span { position: sticky; left: 12px; }
 .rp-table__mastercell { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .rp-table__mastercell > span:not(.rp-table__count) { min-width: 0; }
 .rp-table__count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--admin-primary); }

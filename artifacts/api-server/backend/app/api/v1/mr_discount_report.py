@@ -18,7 +18,9 @@ OrderType = Literal["IT", "Kit"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/mr-discount-report", tags=["MR Discount Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_mr_discount", None),) for name in ("listing", "options", "drilldown")},
+                       "export": (("report_mr_discount", "export"),)}))])
 
 
 class DiscountFilters(BaseModel):

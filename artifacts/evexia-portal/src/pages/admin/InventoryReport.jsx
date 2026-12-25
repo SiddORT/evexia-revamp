@@ -7,7 +7,9 @@ import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource, isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { REPORT_SLUG_RESOURCES } from '../../auth/reportCapabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { inventoryReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { INVENTORY_REPORTS } from '../../services/inventoryReports.js';
@@ -163,6 +165,7 @@ function Report({ report, title }) {
       </ReportFilters>
       <div className="report-extras">
         {optionsError && <p role="alert" className="report-error">{optionsError}</p>}
+        <ReportExportGate slug={`inventory/${report}`}>
         <div className="report-export">
           <select className="admin-select" aria-label="Export rows" value={scope} onChange={(event) => setScope(event.target.value)}>
             {SCOPES.map(([value, label]) => <option key={value} value={value}>{value === 'selected' ? `${label} (${selected.size})` : label}</option>)}
@@ -173,6 +176,7 @@ function Report({ report, title }) {
           <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid="button-export-inventory-report"><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
           {selected.size > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())}>Clear selection</button>}
         </div>
+        </ReportExportGate>
         {exportError && <p role="alert" className="report-error">{exportError}</p>}
       </div>
       {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <>
@@ -189,8 +193,9 @@ function Report({ report, title }) {
 
 export default function InventoryReport({ params }) {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
   const [report, title] = INVENTORY_REPORTS.find(([slug]) => slug === params.report) || [null, 'Inventory Reports'];
+  const allowed = session.status === 'authenticated' && (isSuperAdminIdentity(session.user)
+    || canReadResource(session.user, REPORT_SLUG_RESOURCES[`inventory/${report}`]));
   let body = <section className="admin-panel report-state" role="alert">Access denied</section>;
   if (allowed) {
     body = report ? <Report key={`${report}/${session.user.id}/${sessionEpoch()}`} report={report} title={title} />

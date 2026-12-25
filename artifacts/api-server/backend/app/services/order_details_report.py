@@ -9,6 +9,7 @@ from time import monotonic
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.doctor_models import DoctorDirectory
 from app.db.headquarter_models import Headquarter, HeadquarterArea
 from app.db.mr_models import MRDirectory
@@ -17,7 +18,6 @@ from app.db.settlement_models import SettlementBatch as Batch, SettlementEntry a
 from app.db.zone_models import Zone
 from app.services import credit_notes, mr_orders, mr_sales, settlements
 from app.services.allergen_concentration_text import display_concentration
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard_financials import EVIDENCE_ERRORS
@@ -37,12 +37,10 @@ def fail(message, status=422, code="order_details"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorize (which also serializes against financial writers), read, release."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_order_details", export=export)
         with crypto_scope(db) as keys:
             result = work(keys)
         db.commit()
@@ -504,4 +502,4 @@ def export_orders(db, actor, filters, *, scope, keys_selected, limit):
             fail(f"An export holds at most {limit:,} orders. Narrow the filters or select fewer orders.",
                  422, "order_details_export_limit")
         return [present(o) for o in orders]
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

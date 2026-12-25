@@ -29,8 +29,9 @@ router = APIRouter(prefix="/admin/lupin-orders", tags=["lupin"],
         "listing": None, "detail": None, "references": None, "export": "export",
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
         "resubmit": "edit",
+        "approve": "decide", "reject": "decide", "financial_review": "decide",
         "policy": "upload_attachment", "upload": "upload_attachment", "cancel_upload": "upload_attachment",
-    }, allow_mr=True, protected_operations=("approve", "reject")))])
+    }, allow_mr=True))])
 
 
 def filters(search: str = Query("", max_length=200), status: LupinStatus | None = None,

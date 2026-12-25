@@ -3,6 +3,7 @@ import uuid
 from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from app.core.report_capabilities import REPORT_SOURCES
 from app.core.security import utcnow
 from app.db.download_models import DownloadLog
 from app.services.auth import revalidate_identity, AuthError
@@ -156,16 +157,6 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report",
-                  "transaction_report", "doctors_report", "sales_target_report", "profit_loss_report",
-                  "outstanding_payments", "mr_discount_report", "doctor_ledger", "mr_ledger", "gst_report", "kit_report", "mr_mini_dashboard",
-                  "territory_sales_report",
-                  "allergen_demand_report",
-                  *INVENTORY_REPORTS):
-        from app.services.capability_policy import is_super_admin
-        if not is_super_admin(verified):
-            db.rollback()
-            raise HTTPException(403, "Download access denied")
     booster_manager = False
     if source == "booster_report" and verified.role == "mr" and verified.mr is not None:
         from app.db.mr_models import MRDirectory
@@ -174,6 +165,21 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
             MRDirectory.reportingStaffId.is_(None),
             MRDirectory.deleted_at.is_(None),
         ).limit(1)) is not None
+    # Each report, Stellergo and adjustment-import file needs its own grant.
+    granted_file = None
+    report = REPORT_SOURCES.get(source)
+    if report and not (source == "booster_report" and verified.role == "mr" and verified.mr is not None):
+        granted_file = (report, "export" if kind == "export" else None)
+    elif source == "stellergo":
+        granted_file = ("stellergo", "import" if kind == "sample" else "export")
+    elif source == "manual_adjustment":
+        # Adjustment export stays with the protected Super Admin.
+        granted_file = ("stock_status", "adjustment_import" if kind == "template" else None)
+    if granted_file:
+        from app.services.capability_policy import allowed as capability, is_super_admin
+        if not (is_super_admin(verified) or (granted_file[1] and capability(verified, *granted_file))):
+            db.rollback()
+            raise HTTPException(403, "Download access denied")
     if source == "order_consumption":
         from app.services.capability_policy import allowed as capability
         if not capability(verified, "stock_status", "consumption"):
@@ -204,8 +210,8 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     if mr_kits:
         from app.services.mr_orders import authorize
         authorize(db, verified)
-    staff_download = False
-    if verified.staff is not None:
+    staff_download = bool(granted_file and verified.staff is not None)
+    if verified.staff is not None and not granted_file:
         from app.services.capability_policy import allowed as capability
         transfers = {"kits_orders": "kits", "spt_orders": "spt", "lupin_orders": "lupin",
                      "shipments": "shipment", "in_house_stock": "in_house_stock", "pricing_rules": "pricing_rule",

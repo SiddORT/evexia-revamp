@@ -19,7 +19,7 @@ from app.db.patient_models import PatientDirectory
 from app.schemas.immunotherapy import Dosage
 from app.services import immunotherapy, settlements, shipments
 from app.services.auth import revalidate_identity
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import allowed, is_super_admin, readable
 from app.services.directory_runtime import crypto_scope, read_name
 from app.services.immunotherapy import ImmError
 from app.services.order_lifecycle import effective_status
@@ -36,6 +36,9 @@ STOP_RESOURCE = "booster_notification"
 KOLKATA = ZoneInfo("Asia/Kolkata")
 TEAM_LIMIT = 20000
 MONTH_LIMIT = 240
+
+
+UPCOMING, BOOSTER = "report_upcoming_dosage", "report_booster"
 
 
 def due_date(delivered):
@@ -125,8 +128,8 @@ def searchable(record):
     return " ".join(values).casefold()
 
 
-def _authorize(db, actor, *, manager_ok=False):
-    """Revalidate identity and lock the MR graph before deriving its scope."""
+def _authorize(db, actor, *, manager_ok=False, grants=()):
+    """`grants` are the admin-report (resource, action) alternatives for staff."""
     lock_policy(db)
     from app.services.order_eligibility import lock as financial_lock
     financial_lock(db)
@@ -139,13 +142,16 @@ def _authorize(db, actor, *, manager_ok=False):
         if not manager_ok and not is_super_admin(current):
             return current
         return current
-    if not is_super_admin(current):
-        raise ImmError("Super Admin access is required.", 403, "access_denied")
+    if not (is_super_admin(current) or any(
+            readable(current, resource) if action is None else allowed(current, resource, action)
+            for resource, action in grants)):
+        raise ImmError("Report access is required.", 403, "access_denied")
     return current
 
 
 def _mr_scope(db, current, *, selected=None, require_manager=False):
-    if is_super_admin(current):
+    # `_authorize` admits non-MR identities only with global report authority.
+    if current.role != "mr":
         if selected:
             return list(dict.fromkeys(selected)), True, []
         return None, True, []
@@ -198,9 +204,10 @@ def report(db, actor, *, search="", zone_id=None, mr_ids=None, mr_id=None, next_
     if mr_id:
         selected.append(mr_id)
     try:
-        current = _authorize(db, actor, manager_ok=audience == "mr")
-        if audience == "admin" and not is_super_admin(current):
-            raise ImmError("Super Admin access is required.", 403, "access_denied")
+        current = _authorize(db, actor, manager_ok=audience == "mr", grants=(
+            ((UPCOMING, "export" if complete else None),) if audience == "admin" else ()))
+        if audience == "admin" and current.role == "mr":
+            raise ImmError("Report access is required.", 403, "access_denied")
         scoped_mrs, admin, team = _mr_scope(db, current, selected=selected)
         if audience == "mr" and is_super_admin(current):
             raise ImmError("MR portal access is required.", 403, "access_denied")
@@ -459,8 +466,9 @@ def stop(db, actor, patient_id, source_order_id):
 
 def mr_choices(db, actor, *, search="", offset=0, limit=25):
     try:
-        current = _authorize(db, actor, manager_ok=True)
-        if is_super_admin(current):
+        current = _authorize(db, actor, manager_ok=True,
+                             grants=((UPCOMING, None), (BOOSTER, None)))
+        if current.role != "mr":
             rows = list(db.execute(select(MRDirectory.id, MRDirectory.name_ciphertext).where(
                 MRDirectory.deleted_at.is_(None)).order_by(MRDirectory.id).limit(TEAM_LIMIT + 1)))
             if len(rows) > TEAM_LIMIT:
@@ -531,9 +539,10 @@ def conversion_report(db, actor, *, month_from=None, month_to=None, mr_ids=None,
         raise ImmError("From month must not follow To month.", 422, "dosage_report_dates")
     selected = list(mr_ids or [])
     try:
-        current = _authorize(db, actor, manager_ok=audience == "mr")
-        if audience == "admin" and not is_super_admin(current):
-            raise ImmError("Super Admin access is required.", 403, "access_denied")
+        current = _authorize(db, actor, manager_ok=audience == "mr", grants=(
+            ((BOOSTER, "export" if complete else None),) if audience == "admin" else ()))
+        if audience == "admin" and current.role == "mr":
+            raise ImmError("Report access is required.", 403, "access_denied")
         if audience == "mr" and (is_super_admin(current) or current.role != "mr"):
             raise ImmError("Manager access is required for this team report.", 403, "access_denied")
         scoped_mrs, _admin, team = _mr_scope(
@@ -647,9 +656,10 @@ def conversion_drilldown(db, actor, *, month, mr_id, metric, audience="admin", o
     if not month_date or metric not in allowed_metrics:
         raise ImmError("Choose a valid month and report figure.", 422, "dosage_report_drilldown")
     try:
-        current = _authorize(db, actor, manager_ok=audience == "mr")
-        if audience == "admin" and not is_super_admin(current):
-            raise ImmError("Super Admin access is required.", 403, "access_denied")
+        current = _authorize(db, actor, manager_ok=audience == "mr", grants=(
+            ((BOOSTER, None),) if audience == "admin" else ()))
+        if audience == "admin" and current.role == "mr":
+            raise ImmError("Report access is required.", 403, "access_denied")
         if audience == "mr" and (is_super_admin(current) or current.role != "mr"):
             raise ImmError("Manager access is required for this team report.", 403, "access_denied")
         scoped_mrs, _admin, _team = _mr_scope(db, current, selected=[mr_id] if mr_id else None,

@@ -1,4 +1,6 @@
 import { updatedDetails } from '../../services/recordUpdate.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { hasCapability } from '../../auth/capabilities.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
 import SendDoctorResetLinkButton from '../../components/admin/SendDoctorResetLinkButton.jsx';
@@ -32,6 +34,7 @@ function auditDetails(actor, at) {
 
 export default function DoctorMaster() {
   const can = useMasterActions('doctor');
+  const mayOpenHistory = hasCapability(useAdminSession().user, 'doctor_payment_history', 'view');
   const { theme, appearance } = useAdminPreferences();
   const [, navigate] = useLocation();
   const [saveFeedback] = useState(() => {
@@ -123,7 +126,7 @@ export default function DoctorMaster() {
     } finally { exportBusy.current = false; if (!signal.aborted) setExporting(false); }
   }
   function actions(record, compact = false) {
-    if (!can.edit && !can.protected) return null;
+    if (!can.edit && !can.protected && !mayOpenHistory) return null;
     const suffix = `${compact ? 'mobile-' : ''}${record.id}`;
     const disabled = pending || loading || Boolean(error);
     const verification = record.verification === 'verified' ? 'Unverify' : 'Verify';
@@ -131,7 +134,7 @@ export default function DoctorMaster() {
     const render = (invite, resetLink) => <RowActions recordLabel={record.name} disabled={disabled} className="doctor-master__actions" actions={[
       invite,
       resetLink,
-      can.protected && { key: 'payments', label: `Payment history for ${record.name}`, menuLabel: 'Payment history', icon: ReceiptText, inlineIconSize: 15, className: 'doctor-master__payment-action', inlineText: ' Payment history', disabled, onSelect: () => navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}/payments`), testId: `button-payments-doctor-${suffix}` },
+      mayOpenHistory && { key: 'payments', label: `Payment history for ${record.name}`, menuLabel: 'Payment history', icon: ReceiptText, inlineIconSize: 15, className: 'doctor-master__payment-action', inlineText: ' Payment history', disabled, onSelect: () => navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}/payments`), testId: `button-payments-doctor-${suffix}` },
       can.edit && { key: 'edit', label: `Edit ${record.name}`, menuLabel: 'Edit', title: 'Edit doctor', icon: Pencil, disabled, onSelect: () => { clearFeedback(); navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}`); }, testId: `button-edit-doctor-${suffix}` },
       can.edit && { key: 'verification', label: `${verification} ${record.name}`, menuLabel: verification, title: verification, icon: record.verification === 'verified' ? ShieldX : ShieldCheck, disabled, onSelect: () => openConfirmation({ type: 'verification', ids: [record.id], value: record.verification === 'verified' ? 'unverified' : 'verified' }), testId: `button-verification-doctor-${suffix}` },
       can.edit && { key: 'status', label: `${toggle} ${record.name}`, menuLabel: toggle, title: toggle, icon: CirclePower, disabled, onSelect: () => openConfirmation({ type: 'status', id: record.id, name: record.name, value: record.status === 'active' ? 'inactive' : 'active' }), testId: `button-toggle-doctor-${suffix}` },
@@ -174,7 +177,7 @@ export default function DoctorMaster() {
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} kind="doctor" /> },
     { key: 'created', label: 'Created details', render: (record) => auditDetails(record.createdBy, record.createdAt) },
     { key: 'updated', label: 'Updated details', render: (record) => updatedDetails(record, auditDetails) },
-    ...(can.edit || can.protected ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
+    ...(can.edit || can.protected || mayOpenHistory ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ].filter((column) => column.key !== 'select' || can.edit);
   const count = confirming?.ids?.length || 1;
   return <AdminLayout title="Doctor Master">

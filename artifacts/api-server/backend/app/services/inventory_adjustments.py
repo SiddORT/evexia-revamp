@@ -17,6 +17,11 @@ from app.services import inventory as inv
 from app.services.zones import label
 
 EDIT_CAPABILITY = ("stock_status", "adjustment_edit")
+CREATE_CAPABILITY = ("stock_status", "adjustment_create")
+IMPORT_CAPABILITY = ("stock_status", "adjustment_import")
+# Shared by the form, its retries and the screen where each action starts.
+FORM_CAPABILITY = ("stock_status", ("adjustment_edit", "adjustment_create"))
+SCREEN_CAPABILITY = ("stock_status", ("adjustment_edit", "adjustment_create", "adjustment_import"))
 
 
 def product(db, key):
@@ -78,7 +83,7 @@ def choices(db, actor, key):
                 batchNo=meta.get("batchNo"), source=meta.get("source") or "receipt"))
         return dict(product=identity(item), locations=[dict(id=str(l.id), name=l.name) for l in locations],
                     lots=result, asOf=utcnow().isoformat())
-    return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
+    return inv.transaction(db, actor, work, capability=FORM_CAPABILITY)
 
 
 def review(db, crypto, body):
@@ -118,7 +123,7 @@ def review(db, crypto, body):
 
 
 def preview(db, actor, body):
-    return inv.transaction(db, actor, lambda _, crypto: review(db, crypto, body))
+    return inv.transaction(db, actor, lambda _, crypto: review(db, crypto, body), capability=CREATE_CAPABILITY)
 
 
 def create(db, actor, body):
@@ -167,7 +172,7 @@ def create(db, actor, body):
         db.add(Retry(key=body.idempotencyKey, actor_id=current.user.id, digest=hashes[crypto.active],
                      payload_ciphertext=crypto.seal(body.idempotencyKey, "adjustment_retry", data)))
         return data
-    return inv.transaction(db, actor, work)
+    return inv.transaction(db, actor, work, capability=CREATE_CAPABILITY)
 
 
 def reconcile(db, actor, key):
@@ -180,7 +185,7 @@ def reconcile(db, actor, key):
                 payload_ciphertext=crypto.seal(key, "adjustment_retry", None)))
         return dict(state="committed" if row and row.digest != "cancelled" else "not_committed",
             adjustment=normalize_adjustment(crypto.open(key, "adjustment_retry", row.payload_ciphertext)) if row else None)
-    return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
+    return inv.transaction(db, actor, work, capability=FORM_CAPABILITY)
 
 
 def _eligible_add_lot(db, crypto, record, current):
@@ -573,7 +578,7 @@ def listing(db, actor, *, query="", allergen_id=None, allergen="", category="", 
         return dict(items=rows[offset:offset + limit], filtered=len(rows), total=total,
                     offset=offset, limit=limit)
 
-    return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
+    return inv.transaction(db, actor, work, capability=SCREEN_CAPABILITY)
 
 
 def filter_options(db, actor, *, allergen_id=None, allergen="", category="", from_date=None, to_date=None):
@@ -662,4 +667,4 @@ def filter_options(db, actor, *, allergen_id=None, allergen="", category="", fro
             ),
         )
 
-    return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
+    return inv.transaction(db, actor, work, capability=SCREEN_CAPABILITY)

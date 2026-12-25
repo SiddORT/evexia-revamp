@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } f
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { hasCapability } from '../../auth/capabilities.js';
 import { commitAdjustmentImport, downloadAdjustmentSample, reviewAdjustmentImport } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { MANUAL_ADJUSTMENTS_PATH } from '../../services/stockStatusNavigation.js';
@@ -39,12 +39,12 @@ function rowDetails(row) {
 
 export default function ManualAdjustmentImport() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) {
+  if (!hasCapability(user, 'stock_status', 'adjustment_import')) {
     return (
       <AdminLayout title="Import Manual Adjustments">
         <div className="admin-empty" role="alert" data-testid="status-adjustment-import-denied">
           <strong>Access restricted</strong>
-          <p>Manual adjustment imports require Super Admin access.</p>
+          <p>Import manual adjustments permission is required.</p>
         </div>
       </AdminLayout>
     );

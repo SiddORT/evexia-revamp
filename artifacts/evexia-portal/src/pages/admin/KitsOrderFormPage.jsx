@@ -90,7 +90,7 @@ function Summary({ order: initialOrder }) {
   const k = order.kit || {};
   const kitOn = k.product || k.custom || k.volume || k.quantity;
   const rec = order.recipient;
-  const showPricing = Boolean(can.protected || can.edit);
+  const showPricing = Boolean(can.protected || can.edit || can.decide);
   const hasPricedItemsTable = Boolean(showPricing && order.pricing && order.freeKit?.classification !== 'Free kit');
   const canEditOrder = !order.freeKit && (portal === 'mr' ? Boolean(can.edit && order.mrEditable) : Boolean(showPricing && can.canEditRecord(order)));
   const shippingLabel = SHIPPING_LABELS[order.shipping] || order.shipping;

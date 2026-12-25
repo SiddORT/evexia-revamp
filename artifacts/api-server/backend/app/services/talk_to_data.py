@@ -20,7 +20,7 @@ from app.db.session import session_factory
 from app.db.talk_models import TalkChat, TalkExchange
 from app.services import talk_lookups, talk_provider
 from app.services.auth import AuthError, revalidate_identity
-from app.services.capability_policy import authorize, is_super_admin
+from app.services.capability_policy import allowed, authorize
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
@@ -48,6 +48,9 @@ _slots = threading.BoundedSemaphore(4)  # concurrent AI questions per server pro
 
 class TalkError(ImmError):
     pass
+
+
+LOG_GRANT = ("talk_to_data_log", "view")
 
 
 def fail(message, status=422, code="talk_to_data"):
@@ -93,10 +96,10 @@ def ready(db):
 
 # --- authorization -------------------------------------------------------------
 
-def _transaction(db, actor, work):
+def _transaction(db, actor, work, grant=("talk_to_data", "use")):
     """Fresh permission check, work with the keyring, then release every lock."""
     try:
-        current = authorize(db, actor, "talk_to_data", "use")
+        current = authorize(db, actor, *grant)
         with crypto_scope(db) as keys:
             result = work(current, keys)
         db.commit()
@@ -168,7 +171,7 @@ def status(db, actor, settings):
     def work(current, keys):
         return dict(configured=talk_provider.config(settings) is not None,
                     title=UNAVAILABLE_TITLE, message=UNAVAILABLE_MESSAGE,
-                    canViewLog=is_super_admin(current), maxQuestionLength=MAX_QUESTION)
+                    canViewLog=allowed(current, *LOG_GRANT), maxQuestionLength=MAX_QUESTION)
     return _transaction(db, actor, work)
 
 
@@ -405,8 +408,6 @@ def usage_log(db, actor, *, user_id=None, date_from: date | None = None, date_to
               outcome=None, deleted=None, offset=0, limit=25):
     """Read-only; includes chats their owners deleted."""
     def work(current, keys):
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
         where = []
         day = func.date(func.timezone("Asia/Kolkata", TalkExchange.created_at))
         if user_id:
@@ -439,14 +440,12 @@ def usage_log(db, actor, *, user_id=None, date_from: date | None = None, date_to
                 lookups=[dict(_lookup_view(x), args=x.get("args", {})) for x in payload.get("lookups", [])],
                 chatDeletedAt=deleted_at.isoformat() if deleted_at else None))
         return dict(items=items, total=total, offset=offset, limit=limit)
-    return _transaction(db, actor, work)
+    return _transaction(db, actor, work, LOG_GRANT)
 
 
 def log_users(db, actor):
     """Everyone who has asked a question, for the log's user filter."""
     def work(current, keys):
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
         latest = (select(TalkExchange).distinct(TalkExchange.owner_id)
                   .order_by(TalkExchange.owner_id, TalkExchange.created_at.desc()).limit(1000))
         items = []
@@ -455,4 +454,4 @@ def log_users(db, actor):
             items.append(dict(id=str(row.owner_id), name=asker["name"], account=asker["account"]))
         items.sort(key=lambda x: (x["name"].casefold(), x["account"]))
         return dict(items=items)
-    return _transaction(db, actor, work)
+    return _transaction(db, actor, work, LOG_GRANT)

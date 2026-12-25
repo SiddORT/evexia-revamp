@@ -8,7 +8,8 @@ import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { mrLedgerRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { money, named, TYPES } from './OrderDetailsReport.jsx';
@@ -124,8 +125,10 @@ function Report() {
 
   return <div className="report-page odr dlr mlr">
     <ReportHeading title={REPORT_NAME}>
+      <ReportExportGate slug="mr-ledger">
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('xlsx')} data-testid="button-mr-ledger-excel"><Download size={15} aria-hidden="true" />{label('xlsx', 'Excel report')}</button>
       <button type="button" className="admin-button" disabled={exportDisabled} onClick={() => download('pdf')} data-testid="button-mr-ledger-pdf"><Download size={15} aria-hidden="true" />{label('pdf', 'PDF report')}</button>
+      </ReportExportGate>
     </ReportHeading>
     <section className="odr-cards" aria-label="Totals" aria-busy={loading}>
       {CARDS.map(([key, title]) => <div className="order-count-summary__card" key={key} data-testid={`card-mr-ledger-${key}`}>
@@ -173,7 +176,7 @@ function Report() {
 
 export default function MRLedgerReport() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const allowed = session.status === 'authenticated' && canReadResource(session.user, 'report_mr_ledger');
   return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;

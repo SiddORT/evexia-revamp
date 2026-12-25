@@ -39,7 +39,8 @@ def _diagnostic_reason(stage: str, exc: Exception, scanner_status: str | None = 
 
 
 def bound_row(db, actor, template_id, version, source_digest):
-    authorize(db, actor)
+    # Saving or exporting a version may be the first request for its retained PDF.
+    authorize(db, actor, ("add", "edit", "export"))
     row = version_row(db, template_id, version, lock=True)
     if row.source_digest != source_digest:
         fail("PDF source does not match this immutable saved version.", 409)

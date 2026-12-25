@@ -11,6 +11,7 @@ from decimal import Decimal, localcontext
 from sqlalchemy import case, extract, func, select, union
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.headquarter_models import Headquarter, HeadquarterArea
 from app.db.mr_models import MRDirectory, MRZoneAssignment
 from app.db.sales_target_models import SalesAchievementHistory as History, SalesTarget
@@ -18,7 +19,6 @@ from app.db.zone_models import Zone
 from app.services import mr_orders, mr_sales, settlements
 from app.services import order_details_report as base
 from app.services.achievement_history import aggregate
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.free_kits import chargeable_clause
 from app.services.immunotherapy import ImmError
@@ -39,12 +39,10 @@ def fail(message, status=422, code="sales_target_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorize (which also serializes against financial writers), read, release."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_sales_target", export=export)
         with crypto_scope(db) as keys, localcontext() as context:
             context.prec = 50
             result = work(keys)
@@ -326,4 +324,4 @@ def export_rows(db, actor, filters, *, scope, keys_selected, limit):
             fail(f"An export holds at most {limit:,} MRs. Narrow the filters or select fewer MRs.",
                  422, "sales_target_report_export_limit")
         return rows, period, note
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

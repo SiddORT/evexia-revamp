@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, ArrowUpRight, History, Plus, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { talkToDataRequest } from '../../auth/adminSession.js';
-import { canReadResource, isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource, hasCapability } from '../../auth/capabilities.js';
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import TalkAvatar from './TalkAvatar.jsx';
@@ -213,7 +213,7 @@ export default function TalkToData({ user, onOpenPath }) {
   });
 
   async function remove(item) {
-    const agreed = await confirm('This chat will be removed from your history. The Super Admin can still see it in the usage log.',
+    const agreed = await confirm('This chat will be removed from your history. The Super Admin and staff granted the usage log can still see it.',
       { title: 'Delete this chat?', actionLabel: 'Delete chat' });
     if (!agreed) return;
     await run(async () => {
@@ -246,8 +246,8 @@ export default function TalkToData({ user, onOpenPath }) {
           <div className="talk-privacy">
             <ShieldCheck size={15} aria-hidden="true" />
             <p>
-              Usage is logged, deleted chats remain visible to the Super Admin, and questions are sent to an outside AI service. Do not type patient, doctor or contact details.
-              {isSuperAdminIdentity(user) && <> <button type="button" onClick={() => openPath('/admin/talk-to-data-log')}>View usage log</button></>}
+              Usage is logged, deleted chats remain visible to the Super Admin and staff granted the usage log, and questions are sent to an outside AI service. Do not type patient, doctor or contact details.
+              {hasCapability(user, 'talk_to_data_log', 'view') && <> <button type="button" onClick={() => openPath('/admin/talk-to-data-log')}>View usage log</button></>}
             </p>
           </div>
           {error && <p className="talk-msg talk-msg--error talk-banner" role="alert">{error}</p>}

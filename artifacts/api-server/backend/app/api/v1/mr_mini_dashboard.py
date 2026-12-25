@@ -13,7 +13,9 @@ from app.services.mr_mini_dashboard_export import pdf_bytes
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/mr-mini-dashboard", tags=["MR Mini Dashboard"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_mr_dashboard", None),) for name in ("report", "options")},
+                       "export": (("report_mr_dashboard", "export"),)}))])
 
 
 class Filters(BaseModel):

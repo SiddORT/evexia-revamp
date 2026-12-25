@@ -25,7 +25,8 @@ manager = operation_router("product", {
     "sample": "import", "export": "export", "review_import": "import", "commit_import": "import",
     "listing": None, "detail": None, "references": None, "filter_references": None,
     "create": "add", "edit": "edit", "status": "edit", "delete": "delete",
-    "reconcile": ("add", "edit", "delete", "import"),
+    "reconcile": ("add", "edit", "delete", "import", "assemble"),
+    "preview": "assemble", "assemble": "assemble",
 })
 
 

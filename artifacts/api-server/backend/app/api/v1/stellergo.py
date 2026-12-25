@@ -3,7 +3,7 @@ import uuid
 from typing import Literal
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, HTTPException
 from sqlalchemy.orm import Session
-from app.api.deps import require_permissions
+from app.api.deps import workspace_router
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
 from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPage, StellergoLanguagePage
@@ -18,7 +18,21 @@ from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
 
 router = APIRouter(prefix="/admin/stellergo", tags=["Stellergo Kit Test"])
-protected = require_permissions("admin.access")
+def _grants(*actions):
+    return tuple(("stellergo", action) for action in actions)
+
+
+# Unlisted endpoints (first-time library setup) stay with the protected Super Admin.
+protected = workspace_router({
+    **{name: _grants(None) for name in (
+        "languages", "language_labels", "library_languages", "listing", "allergens", "zone_choices",
+        "library_zones", "allergen", "allergen_photo", "detail", "photo", "pdf")},
+    **{name: _grants("add", "edit") for name in ("save", "save_allergen", "name_suggestions", "upload")},
+    **{name: _grants("add", "edit", "export") for name in ("persist_pdf", "pdf_failure")},
+    **{name: _grants("status") for name in ("allergen_status", "visibility")},
+    "library_export": _grants("export"),
+    **{name: _grants("import") for name in ("library_sample", "library_import_review", "library_import_commit")},
+})
 
 
 @router.get("/languages", response_model=StellergoLanguagePage, operation_id="stellergoLanguages")
@@ -108,7 +122,7 @@ TRANSFER_UPLOAD = {"requestBody": {"required": True, "content": {
 async def read_transfer(request, db, actor):
     from app.services import stellergo_transfer as transfer
     # Authorize before reading, and again within the final transaction.
-    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    service.transaction(db, lambda: service.authorize(db, actor, "import"), action="authorize")
     db.commit()
     size, chunks = 0, []
     try:
@@ -201,7 +215,7 @@ async def name_suggestions(body: StellergoNameSuggestionRequest, response: Respo
     # Never hold identity locks/DB connections while awaiting the provider.
     db.rollback()
     result = await translation.suggest(body.english, targets, settings)
-    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    service.transaction(db, lambda: service.authorize(db, actor, ("add", "edit")), action="authorize")
     db.rollback()
     return result
 
@@ -214,7 +228,7 @@ async def upload(allergen_id: uuid.UUID, request: Request, expected_revision: in
                  actor: Identity = Depends(protected), db: Session = Depends(get_db),
                  settings: Settings = Depends(get_settings)):
     # Fresh authoritative identity BEFORE consuming any upload bytes.
-    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    service.transaction(db, lambda: service.authorize(db, actor, ("add", "edit")), action="authorize")
     db.commit()
     media = request.headers.get("content-type", "")
     if media not in ("image/jpeg", "image/png", "image/webp"):
@@ -286,7 +300,7 @@ async def persist_pdf(template_id: uuid.UUID, request: Request, version: int = P
                       renderer: str = Query(pattern=r"^stellergo-a4-v1$"),
                       actor: Identity = Depends(protected), db: Session = Depends(get_db),
                       settings: Settings = Depends(get_settings)):
-    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    service.transaction(db, lambda: service.authorize(db, actor, ("add", "edit", "export")), action="authorize")
     db.commit()
     if request.headers.get("content-type", "") != "application/pdf":
         raise HTTPException(415, "Send the generated saved-version PDF as application/pdf.")

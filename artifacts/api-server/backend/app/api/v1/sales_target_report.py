@@ -19,7 +19,9 @@ Period = Literal["all", "Q1", "Q2", "Q3", "Q4"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/sales-target-report", tags=["Sales Target Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_sales_target", None),) for name in ("listing", "options")},
+                       "export": (("report_sales_target", "export"),)}))])
 
 
 class Filters(BaseModel):

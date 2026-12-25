@@ -3,13 +3,14 @@ import { ChevronDown, Download, FileDown, ShieldCheck, UsersRound, X } from 'luc
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { ReportFilters, ReportHeading, serialColumn } from '../../components/admin/ReportLayout.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import BoosterMRSelect from '../../components/admin/BoosterMRSelect.jsx';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import DashboardRemoteSelect from '../../components/admin/dashboard/DashboardRemoteSelect.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { NEXT_DOSES } from '../../services/serverUpcomingDosage.js';
@@ -36,7 +37,7 @@ const BOOSTER_CONVERSIONS_NAME = reportName('booster-conversions');
 
 export function UpcomingDosageReport() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <AdminLayout title={UPCOMING_DOSAGE_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
+  if (!canReadResource(user, 'report_upcoming_dosage')) return <AdminLayout title={UPCOMING_DOSAGE_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Report permission is required.</section></AdminLayout>;
   return <AdminLayout title={UPCOMING_DOSAGE_NAME}><NotificationReport admin /></AdminLayout>;
 }
 
@@ -186,6 +187,7 @@ function NotificationReport({ admin = false }) {
         {dateError && <p className="report-error" role="alert">{dateError}</p>}
       </ReportFilters>
       {admin && <div className="report-extras">
+        <ReportExportGate slug="upcoming-dosage">
         <div className="report-export">
           <select className="admin-select" aria-label="Export rows" value={exportScope} onChange={(event) => setExportScope(event.target.value)}>
             {NOTIFICATION_SCOPES.map(([value, label]) => <option key={value} value={value}>{value === 'selected' ? `${label} (${selected.size})` : label}</option>)}
@@ -196,6 +198,7 @@ function NotificationReport({ admin = false }) {
           <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid="button-export-booster"><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
           {selected.size > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())}>Clear selection</button>}
         </div>
+        </ReportExportGate>
         {exportError && <p role="alert" className="report-error">{exportError}</p>}
       </div>}
       {error ? <div className="report-state" role="alert"><strong>Report unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh}>Retry</button></div> : <>
@@ -208,12 +211,17 @@ function NotificationReport({ admin = false }) {
 
 export function AdminBoosterConversions() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <AdminLayout title={BOOSTER_CONVERSIONS_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Super Admin access is required.</section></AdminLayout>;
+  if (!canReadResource(user, 'report_booster')) return <AdminLayout title={BOOSTER_CONVERSIONS_NAME}><section className="admin-panel booster-denied" role="alert"><ShieldCheck size={20} />Report permission is required.</section></AdminLayout>;
   return <AdminLayout title={BOOSTER_CONVERSIONS_NAME}><ConversionReport admin /></AdminLayout>;
 }
 export function MRBoosterConversions() { return <ConversionReport />; }
 
 const EMPTY_CONVERSION_FILTERS = Object.freeze({ search: '', month_from: '', month_to: '', mr_id: [] });
+
+// MR team exports keep their existing rule; only the Admin report needs Export.
+function ExportAccess({ admin, children }) {
+  return admin ? <ReportExportGate slug="booster-conversions">{children}</ReportExportGate> : children;
+}
 
 function ConversionReport({ admin = false }) {
   const title = admin ? BOOSTER_CONVERSIONS_NAME : 'Booster Conversions';
@@ -289,9 +297,11 @@ function ConversionReport({ admin = false }) {
   const evidenceCount = Math.max(1, Math.ceil(evidence.total / drillSize));
   return <div className="report-page booster-page">
     <ReportHeading title={title}>
+      <ExportAccess admin={admin}>
       <DropdownMenu.Root><DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={exporting}><FileDown size={15} />{exporting ? 'Preparing…' : 'Export'}<ChevronDown size={14} /></button></DropdownMenu.Trigger><DropdownMenu.Portal><DropdownMenu.Content className="admin-dropdown__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end">
           <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => doExport('xlsx')}>Download Excel</DropdownMenu.Item><DropdownMenu.Item className="admin-dropdown__item" onSelect={() => doExport('pdf')}>Download PDF</DropdownMenu.Item>
         </DropdownMenu.Content></DropdownMenu.Portal></DropdownMenu.Root>
+      </ExportAccess>
     </ReportHeading>
     {!admin && <div className="booster-privacy"><ShieldCheck size={17} /><span>Patient contact details are hidden. Figures include only your server-authorized team.</span></div>}
     {message && <div className={`admin-feedback ${message.ok ? 'admin-feedback--success' : 'admin-feedback--error'}`} role={message.ok ? 'status' : 'alert'}>{message.text}</div>}

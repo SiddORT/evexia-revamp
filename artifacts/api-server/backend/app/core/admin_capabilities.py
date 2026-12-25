@@ -1,4 +1,5 @@
 """Delegable actions in the existing Admin navigation, never identity authority."""
+from app.core.report_capabilities import REPORT_ACTIONS
 
 ADMIN_RESOURCE_ACTIONS = {
     "setting_batch": ("view", "edit"),
@@ -7,7 +8,7 @@ ADMIN_RESOURCE_ACTIONS = {
     "setting_extract": ("view", "edit"),
     "setting_cron": ("view", "edit"),
     "setting_communication": ("view", "add", "edit", "default", "delete"),
-    "setting_templates": ("view", "add", "edit", "delete", "history"),
+    "setting_templates": ("view", "add", "edit", "delete", "history", "test_send"),
     "setting_role_url": ("view",),
     "setting_free_kit": ("view", "edit"),
     "dashboard": ("view",),
@@ -27,4 +28,9 @@ ADMIN_RESOURCE_ACTIONS = {
     "pricing_rule": ("view", "edit", "status", "history", "import", "export"),
     "best_practices": ("manage",),
     "talk_to_data": ("use",),
+    "talk_to_data_log": ("view",),
+    "stellergo": ("view", "add", "edit", "status", "import", "export"),
+    "patient_dosage_history": ("view",),
+    "doctor_payment_history": ("view",),
+    **REPORT_ACTIONS,
 }

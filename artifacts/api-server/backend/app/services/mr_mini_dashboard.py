@@ -9,6 +9,7 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.doctor_models import DoctorDirectory
 from app.db.headquarter_models import Headquarter, HeadquarterArea
 from app.db.mr_models import MRDirectory
@@ -19,7 +20,6 @@ from app.services import order_details_report as base
 from app.services import sales_target_report as targets
 from app.services.admin_dashboard_financials import add
 from app.services.admin_dashboard_scope import clauses, normalized
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard_financials import FIELDS
@@ -32,12 +32,10 @@ TYPE_LABELS = {"IT": "Immunotherapy", "Kit": "KIT", "SPT": "SPT", "Lupin": "Lupi
 FILTER_KEYS = ("zone_id", "hq_id", "area_id", "mr_id")
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Super Admin only; same financial writer serialization as the reports."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            raise ImmError("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_mr_dashboard", export=export)
         with crypto_scope(db), localcontext() as context:
             context.prec = 50
             result = work()
@@ -178,4 +176,4 @@ def _selected_labels(db, filters):
 
 def export_data(db, actor, filters):
     """The screen's calculation plus the selected filter names, for the PDF."""
-    return read(db, actor, lambda: (collect(db, filters), _selected_labels(db, filters)))
+    return read(db, actor, lambda: (collect(db, filters), _selected_labels(db, filters)), export=True)

@@ -5,7 +5,8 @@ import OrderCountCard from '../../components/admin/dashboard/OrderCountCard.jsx'
 import { ReportHeading } from '../../components/admin/ReportLayout.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { mrMiniDashboardRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount, formatINR } from '../../services/serverAdminDashboard.js';
@@ -114,7 +115,9 @@ function Dashboard() {
   return <div className="report-page mmd">
     <ReportHeading title={REPORT_NAME}>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((value) => value + 1)}><RefreshCw size={15} aria-hidden="true" />Refresh</button>
+      <ReportExportGate slug="mr-mini-dashboard">
       <button type="button" className="admin-button" disabled={!data || printing} onClick={print} data-testid="button-print-mr-mini-dashboard"><Printer size={15} aria-hidden="true" />{printing ? 'Preparing…' : 'Print PDF'}</button>
+      </ReportExportGate>
     </ReportHeading>
     <section className="admin-panel mmd-filters" aria-label="Filters">
       <div className="report-field">
@@ -155,7 +158,7 @@ function Dashboard() {
 
 export default function MRMiniDashboard() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const allowed = session.status === 'authenticated' && canReadResource(session.user, 'report_mr_dashboard');
   return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Dashboard key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;

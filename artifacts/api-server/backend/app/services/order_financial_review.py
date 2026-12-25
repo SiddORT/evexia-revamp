@@ -182,15 +182,15 @@ def review(db, keys, kind, row, data, previous):
 
 def saved_review(db, actor, identity, kind):
     from app.services import kits, spt, lupin
-    from app.services.capability_policy import is_super_admin
+    from app.services.capability_policy import allowed
     service = {"kits": kits, "spt": spt, "lupin": lupin}[kind]
     def work(current, keys):
-        if current.role == "mr" or (kind in {"kits", "lupin"} and not is_super_admin(current)):
+        if current.role == "mr" or (kind in {"kits", "lupin"} and not allowed(current, kind, "decide")):
             raise ImmError("Admin review access is required.", 403, "access_denied")
         row = service.find(db, identity)
         saved = service.project(keys, row)
         return review(db, keys, kind, row, saved, saved)
-    return service.transaction(db, actor, work, action=None if kind == "lupin" else "edit")
+    return service.transaction(db, actor, work, action="decide" if kind in {"kits", "lupin"} else "edit")
 
 
 def dashboard(db, actor, *, offset=0, limit=25):

@@ -341,7 +341,7 @@ def review_rows(db, cells, simple=False):
 
 
 def transfer(db, actor, data, filename, request_id, digest=None):
-    authorize(db, actor)
+    authorize(db, actor, "import")
     # A retry must wait for the earlier transaction, not report a try-lock 409
     # as 'nothing imported' while that earlier confirmation may still commit.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
@@ -409,7 +409,7 @@ def encode(rows, format):
 
 
 def export(db, actor, query, language_id, status, zone_id, format):
-    authorize(db, actor)
+    authorize(db, actor, "export")
     # One statement selects the whole finite matching set; no count/page race.
     # Explicit image-free projection also excludes private photo custody and
     # internal import receipts from transfer preparation memory.
@@ -447,7 +447,7 @@ def export(db, actor, query, language_id, status, zone_id, format):
 
 
 def sample(db, actor, format):
-    authorize(db, actor)
+    authorize(db, actor, "import")
     language = db.scalar(select(Language).where(Language.status == "active", Language.deleted_at.is_(None))
                          .order_by(Language.name, Language.id).limit(1))
     if not language:

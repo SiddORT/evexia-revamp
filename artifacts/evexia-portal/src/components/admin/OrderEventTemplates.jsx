@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { hasCapability } from '../../auth/capabilities.js';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import MessageTemplateDrawer from './MessageTemplateDrawer.jsx';
@@ -58,6 +59,7 @@ function missing(t) {
 export function useOrderEventTemplates({ channel, guard, onDirtyChange, onBusyChange }) {
   const can = useResourceActions('setting_templates');
   const mayActivate = useAdminSession().user?.identity_kind === 'super_admin';
+  const mayTest = hasCapability(useAdminSession().user, 'setting_templates', 'test_send');
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [editor, setEditor] = useState(null), [view, setView] = useState(null);
   const [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
@@ -141,7 +143,7 @@ export function useOrderEventTemplates({ channel, guard, onDirtyChange, onBusyCh
       toggleDisabled={neverSends || !mayActivate || busy || loading || disabled} onToggle={(value) => setActive(t, value)}>
       <button type="button" disabled={busy || disabled} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
       <button type="button" disabled={!can.edit || busy || disabled} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button>
-      {onTest && <button type="button" disabled={!mayActivate || busy || loading || disabled} onClick={() => onTest(t)} data-testid={`button-oet-test-${t.id}`}>Send test email</button>}
+      {onTest && <button type="button" disabled={!mayTest || busy || loading || disabled} onClick={() => onTest(t)} data-testid={`button-oet-test-${t.id}`}>Send test email</button>}
     </TemplateCard>;
   };
 

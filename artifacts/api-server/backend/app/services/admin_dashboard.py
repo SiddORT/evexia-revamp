@@ -28,12 +28,12 @@ SCOPE = [
 ]
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, resources=("dashboard",)):
     try:
         if db.info.pop("mr_dashboard_snapshot", False) is not True:
             raise ImmError("Dashboard snapshot is unavailable.", 503, "admin_dashboard_snapshot")
-        current = mr_orders.authorize(db, actor, resource="dashboard")
-        if not readable(current, "dashboard"):
+        current = mr_orders.authorize(db, actor, resource=resources)
+        if not any(readable(current, name) for name in resources):
             raise ImmError("Dashboard read permission is required.",
                            403, "access_denied")
         with localcontext() as ctx:
@@ -184,4 +184,6 @@ def options(db, actor, resource, query="", cursor=None, limit=50):
                         break
             next_cursor = str(last) if last and (len(rows) > 500 or last != rows[-1].id) else None
         return dict(resource=resource, items=items, nextCursor=next_cursor, currentYear=current)
-    return transaction(db, actor, work)
+    # The Upcoming Dosage report filters by Zone without a Dashboard grant.
+    return transaction(db, actor, work, resources=(
+        ("dashboard", "report_upcoming_dosage") if resource == "zones" else ("dashboard",)))

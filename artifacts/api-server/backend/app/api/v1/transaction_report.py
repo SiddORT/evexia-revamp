@@ -21,7 +21,9 @@ Status = Literal["Verified", "Not verified", "Active", "Reverted"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/transaction-report", tags=["Transaction Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_transactions", None),) for name in ("listing", "options")},
+                       "export": (("report_transactions", "export"),)}))])
 
 
 class Filters(BaseModel):

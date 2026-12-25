@@ -40,7 +40,7 @@ class ProviderResult(BaseModel):
 
 
 def prepare(db, actor, body, settings):
-    current = authorize(db, actor)
+    current = authorize(db, actor, ("add", "edit"))
     ids = [body.source_language_id, *body.target_language_ids]
     choices = {r.id: r for r in db.scalars(select(Language).where(Language.id.in_(ids)))}
     if any(i not in choices or choices[i].status != "active" or choices[i].deleted_at is not None for i in ids):
@@ -59,7 +59,7 @@ def prepare(db, actor, body, settings):
                       [str(current.user.id), "global"], 5):
         fail("Translation request limit reached (five requests per 15 minutes). Try later or enter names manually.", 429)
     # Quota commits release the first identity lock; repeat the authoritative gate.
-    authorize(db, actor)
+    authorize(db, actor, ("add", "edit"))
     return targets
 
 

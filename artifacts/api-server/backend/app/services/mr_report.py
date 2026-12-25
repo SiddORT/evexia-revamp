@@ -10,11 +10,11 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.doctor_models import DoctorDirectory
 from app.services import credit_notes, mr_orders, mr_sales, settlements
 from app.services import order_details_report as base
 from app.services.admin_dashboard_financials import spt_manifest
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard_financials import EVIDENCE_ERRORS
@@ -29,11 +29,9 @@ def fail(message, status=422, code="mr_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_mr", export=export)
         with crypto_scope(db) as keys:
             result = work(keys)
         db.commit()
@@ -275,4 +273,4 @@ def export_orders(db, actor, filters, *, scope, keys_selected, limit):
             fail(f"An export holds at most {limit:,} orders. Narrow the filters or select fewer orders.",
                  422, "mr_report_export_limit")
         return [present(o) for o in orders]
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

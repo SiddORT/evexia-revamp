@@ -11,6 +11,7 @@ from decimal import Decimal, localcontext
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.headquarter_models import Headquarter, HeadquarterArea
 from app.db.mr_models import MRDirectory
 from app.db.zone_models import Zone
@@ -18,7 +19,6 @@ from app.services import mr_orders, mr_sales, settlements
 from app.services import order_details_report as base
 from app.services import sales_target_report as targets
 from app.services.admin_dashboard_scope import clauses, normalized
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.order_reporting import KINDS, project
@@ -48,12 +48,10 @@ def fail(message, status=422, code="territory_sales_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorize (which also serializes against financial writers), read, release."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_territory_sales", export=export)
         with crypto_scope(db), localcontext() as context:
             context.prec = 50
             result = work()
@@ -336,4 +334,4 @@ def export_data(db, actor, filters):
             fail("No territories to export.", 422, "territory_sales_report_empty")
         return ([present_row(row) for row in rows], _present(totals),
                 _applied(db, filters, start, end), view)
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

@@ -36,7 +36,8 @@ def authorize(db, actor, resource=None, action=None):
         from app.services.capability_policy import allowed, readable, is_super_admin
         if not is_super_admin(current):
             resources = resource if isinstance(resource, tuple) else (resource,)
-            if not any(item in ("immunotherapy", "kits", "spt", "lupin", "settlement", "credit_note", "dashboard", "setting_free_kit")
+            if not any((item in ("immunotherapy", "kits", "spt", "lupin", "settlement", "credit_note", "dashboard", "setting_free_kit")
+                        or str(item).startswith("report_"))
                        and (readable(current, item) if action is None else allowed(current, item, action))
                        for item in resources):
                 raise ImmError("Access denied.", 403, "access_denied")

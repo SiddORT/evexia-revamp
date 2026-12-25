@@ -10,6 +10,7 @@ from time import monotonic
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.core.config import get_settings
 from app.db.doctor_models import DoctorDirectory
 from app.db.headquarter_models import Headquarter, HeadquarterArea
@@ -20,7 +21,6 @@ from app.db.zone_models import Zone
 from app.services import immunotherapy_financials as financials, mr_orders, mr_report, purchase_orders, settlements
 from app.services import gst_report_export as documents
 from app.services import order_details_report as base
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.free_kits import chargeable_clause, is_free
 from app.services.immunotherapy import ImmError
@@ -48,12 +48,10 @@ def fail(message, status=422, code="gst_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorize (which also serializes against financial writers), read, release."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_gst", export=export)
         with crypto_scope(db) as keys:
             result = work(keys)
         db.commit()
@@ -449,4 +447,4 @@ def export(db, actor, report, filters, *, scope, keys_selected, limit):
                                             _sales_monthly(orders, partial), labels)
         return documents.purchase_document(_present_purchases(db, orders), _purchase_summary(orders),
                                            _purchase_monthly(orders), labels)
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

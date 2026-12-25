@@ -32,13 +32,14 @@ function urlAllergenId() {
 
 export default function ManualAdjustments() {
   const { user } = useAdminSession();
-  const canEdit = isSuperAdminIdentity(user) || hasCapability(user, 'stock_status', 'adjustment_edit');
-  if (!canEdit) {
+  const canOpen = ['adjustment_edit', 'adjustment_create', 'adjustment_import']
+    .some((action) => hasCapability(user, 'stock_status', action));
+  if (!canOpen) {
     return (
       <AdminLayout title="Manual Adjustment">
         <div className="admin-empty" role="alert" data-testid="status-adjustments-denied">
           <strong>Access restricted</strong>
-          <p>Manual stock adjustment access requires Super Admin or Edit manual adjustment permission.</p>
+          <p>A manual adjustment permission is required.</p>
         </div>
       </AdminLayout>
     );
@@ -50,6 +51,8 @@ function ManualAdjustmentsInner() {
   const { user } = useAdminSession();
   const isSuper = isSuperAdminIdentity(user);
   const canEdit = isSuper || hasCapability(user, 'stock_status', 'adjustment_edit');
+  const canCreate = hasCapability(user, 'stock_status', 'adjustment_create');
+  const canImport = hasCapability(user, 'stock_status', 'adjustment_import');
   const [, navigate] = useLocation();
   const owner = user?.id || '';
   const { timestamp, date } = useAdminDateFormatters();
@@ -343,17 +346,16 @@ function ManualAdjustmentsInner() {
                 <ArrowLeft size={15} aria-hidden="true" /> Stock status
               </Link>
             )}
-            {isSuper && (
               <>
-                <button
+                {canImport && <button
                   type="button"
                   className="admin-button admin-button--secondary"
                   onClick={() => navigate(`${MANUAL_ADJUSTMENTS_PATH}/import`)}
                   data-testid="button-import-adjustments"
                 >
                   <FileUp size={15} aria-hidden="true" /> Import
-                </button>
-                <button
+                </button>}
+                {isSuper && <button
                   type="button"
                   className="admin-button admin-button--secondary"
                   onClick={() => void handleExport()}
@@ -361,17 +363,16 @@ function ManualAdjustmentsInner() {
                   data-testid="button-export-adjustments"
                 >
                   <Download size={15} aria-hidden="true" /> {exporting ? 'Preparing…' : 'Export Excel'}
-                </button>
-                <button
+                </button>}
+                {canCreate && <button
                   type="button"
                   className="admin-button"
                   onClick={openNewAdjustment}
                   data-testid="button-new-adjustment"
                 >
                   <Plus size={15} aria-hidden="true" /> New manual adjustment
-                </button>
+                </button>}
               </>
-            )}
           </div>
         </div>
         {notice && <div className="admin-feedback" role="status" data-testid="status-adjustments-notice">{notice}</div>}
@@ -533,7 +534,7 @@ function ManualAdjustmentsInner() {
           )}
         </section>
 
-        {adjustOpen && isSuper && (
+        {adjustOpen && canCreate && (
           <StockAdjustment
             row={initialAdjustRow}
             allowAllergenSelect

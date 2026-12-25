@@ -18,7 +18,9 @@ OrderType = Literal["IT", "Kit", "SPT", "Lupin"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/order-details", tags=["Order Details"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_order_details", None),) for name in ("listing", "options")},
+                       "export": (("report_order_details", "export"),)}))])
 
 
 class Filters(BaseModel):

@@ -13,8 +13,8 @@ from app.schemas.email_delivery import InvitationResult
 router = APIRouter(prefix="/admin/email-templates", tags=["email-templates"])
 manager = operation_router("setting_templates", {
     "events": None, "listing": None, "detail": None, "modern_layout": None,
-    "create": "add", "edit": "edit", "delete": "delete",
-}, protected_operations=("test_send", "state"))
+    "create": "add", "edit": "edit", "delete": "delete", "test_send": "test_send",
+}, protected_operations=("state",))
 
 
 def no_store(response: Response):

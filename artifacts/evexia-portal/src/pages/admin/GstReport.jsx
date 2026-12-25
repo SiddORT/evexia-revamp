@@ -7,7 +7,8 @@ import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import ReportExportGate from '../../components/admin/ReportExportGate.jsx';
 import { gstReportRequest, sessionEpoch } from '../../auth/adminSession.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { formatCount } from '../../services/serverAdminDashboard.js';
@@ -222,6 +223,7 @@ function View({ kind, options, optionsError, onRefresh, revision }) {
       </ReportFilters>
       <div className="report-extras">
         {optionsError && <p role="alert" className="report-error">{optionsError}</p>}
+        <ReportExportGate slug="gst">
         <div className="report-export">
           <select className="admin-select" aria-label="Export rows" value={scope} onChange={(event) => setScope(event.target.value)}>
             {SCOPES.map(([value, label]) => <option key={value} value={value}>{value === 'selected' ? `${label} (${selected.size})` : label}</option>)}
@@ -232,6 +234,7 @@ function View({ kind, options, optionsError, onRefresh, revision }) {
           <button type="button" className="admin-button" disabled={exportDisabled} onClick={download} data-testid={`button-export-${id('report')}`}><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>
           {selected.size > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())}>Clear selection</button>}
         </div>
+        </ReportExportGate>
         {exportError && <p role="alert" className="report-error">{exportError}</p>}
       </div>
       {error ? <div className="report-state" role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={onRefresh}>Retry</button></div> : <>
@@ -291,7 +294,7 @@ function Report() {
 
 export default function GstReport() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const allowed = session.status === 'authenticated' && canReadResource(session.user, 'report_gst');
   return <AdminLayout title={REPORT_NAME}>{allowed
     ? <Report key={`${session.user.id}/${sessionEpoch()}`} />
     : <section className="admin-panel report-state" role="alert">Access denied</section>}</AdminLayout>;

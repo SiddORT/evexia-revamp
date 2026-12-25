@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0166_role_permissions"]:
+        from app.services.report_access import ready as role_permissions_ready
+        role_permissions_ready(db)
+        revisions = ["0165_custom_symptom_review"]
     if revisions == ["0165_custom_symptom_review"]:
         from app.services.symptoms import ready_review
         ready_review(db)

@@ -79,7 +79,8 @@ def public_result(actor, resource, value):
                     return [redact(item) for item in child]
                 if isinstance(child, dict):
                     hidden = {"gstEvidence", "financialContribution", "financialHistory"}
-                    if not allowed(actor, "kits", "edit"):
+                    # An approver reviews the saved prices it decides on.
+                    if not allowed(actor, "kits", ("edit", "decide")):
                         hidden.update({"pricing", "poNumber"})
                     if not allowed(actor, "custom", "kits_parking"):
                         hidden.add("businessParking")

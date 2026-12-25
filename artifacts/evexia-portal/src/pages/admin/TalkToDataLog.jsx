@@ -5,7 +5,7 @@ import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { talkToDataRequest } from '../../auth/adminSession.js';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { hasCapability } from '../../auth/capabilities.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { lookupFilters, lookupPeriod } from '../../components/talk/talkFormat.js';
 import './talkToDataLog.css';
@@ -117,6 +117,6 @@ function Log() {
 
 export default function TalkToDataLog() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <AccessDenied title="Talk to Data Log" message="Only the Super Admin can open the usage log." />;
+  if (!hasCapability(user, 'talk_to_data_log', 'view')) return <AccessDenied title="Talk to Data Log" message="Talk to Data Log permission is required." />;
   return <Log key={user.id} />;
 }

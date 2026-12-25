@@ -1,3 +1,4 @@
+import { useResourceActions } from '../../../auth/useMasterActions.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { Download, FileCheck, Pencil, Printer, RefreshCw } from 'lucide-react';
@@ -56,6 +57,7 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
     alive.current = true;
     return () => { alive.current = false; operation.current?.abort(); };
   }, []);
+  const can = useResourceActions('stellergo');
   const status = t.pdf?.status || 'pending';
 
   async function generate() {
@@ -142,7 +144,7 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
           <>
             <span className="stg-meta">Stored for version {t.version}{t.pdf.size ? ` · ${(t.pdf.size / 1024).toFixed(1)} KiB` : ''}. Never rebuilt from the library.</span>
             <div className="stg-actions">
-              <button type="button" className="admin-button" disabled={!!busy} onClick={() => stored('download')} data-testid="button-download-pdf"><Download size={14} aria-hidden="true" /> {busy === 'download' ? 'Downloading…' : 'Download PDF'}</button>
+              {can.export && <button type="button" className="admin-button" disabled={!!busy} onClick={() => stored('download')} data-testid="button-download-pdf"><Download size={14} aria-hidden="true" /> {busy === 'download' ? 'Downloading…' : 'Download PDF'}</button>}
               <button type="button" className="admin-button admin-button--secondary" disabled={!!busy} onClick={() => stored('print')} data-testid="button-print"><Printer size={14} aria-hidden="true" /> {busy === 'print' ? 'Opening print…' : 'Print'}</button>
             </div>
           </>
@@ -152,9 +154,9 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
               ? `Last attempt failed${t.pdf?.failure ? ` (${t.pdf.failure})` : ''}. Retrying renders this same saved version again.`
               : 'Generate once from this saved version. The file is stored and reused for every download.'}</span>
             <div className="stg-actions">
-              <button type="button" className="admin-button" disabled={!!busy || !doc || printBusy} onClick={generate} data-testid="button-generate-pdf">
+              {(can.add || can.edit || can.export) && <button type="button" className="admin-button" disabled={!!busy || !doc || printBusy} onClick={generate} data-testid="button-generate-pdf">
                 <FileCheck size={14} aria-hidden="true" /> {busy === 'generate' ? 'Generating…' : status === 'failed' ? 'Retry generation' : 'Generate PDF'}
-              </button>
+              </button>}
               <button type="button" className="admin-button admin-button--secondary" disabled={!doc || !!busy || printBusy} onClick={onPrint} data-testid="button-print-preview"><Printer size={14} aria-hidden="true" /> {printBusy ? 'Opening print…' : 'Print preview'}</button>
               <button type="button" className="admin-button admin-button--secondary" disabled={!!busy} onClick={reload} data-testid="button-reload-pdf-status"><RefreshCw size={14} aria-hidden="true" /> {busy === 'reload' ? 'Reloading…' : 'Reload status'}</button>
             </div>
@@ -174,6 +176,7 @@ export default function StellergoPreview({ id }) {
   return <SavedPreview key={id} id={id} />;
 }
 function SavedPreview({ id }) {
+  const can = useResourceActions('stellergo');
   const [latest, setLatest] = useState(null);
   const [version, setVersion] = useState(null);
   const [nonce, setNonce] = useState(0);
@@ -266,7 +269,7 @@ function SavedPreview({ id }) {
               <button type="submit" className="admin-button admin-button--secondary" disabled={!versionValid || busyView} data-testid="button-view-version">View</button>
               {version && <button type="button" className="admin-button admin-button--secondary" disabled={busyView} onClick={() => { setVersion(null); setVersionInput(''); }} data-testid="button-view-latest">Latest</button>}
             </form>}
-            <Link href={`${BASE}/${id}/edit`} className="admin-button admin-button--secondary" data-testid="link-edit-template"><Pencil size={14} aria-hidden="true" /> Edit latest</Link>
+            {can.edit && <Link href={`${BASE}/${id}/edit`} className="admin-button admin-button--secondary" data-testid="link-edit-template"><Pencil size={14} aria-hidden="true" /> Edit latest</Link>}
           </div>
         </div>
         {action.error && <div className="admin-feedback admin-feedback--error" role="alert">{action.error}</div>}

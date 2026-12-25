@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Check, Minus, Search } from 'lucide-react';
 import { PERMISSION_MODULES, ACTION_LABELS, ASSIGNABLE_KEYS as ZONE_KEYS } from '../../auth/capabilities.js';
 import InfoDisclosure from './InfoDisclosure.jsx';
@@ -50,7 +50,7 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
       ...master,
       keys: ZONE_KEYS.filter((key) => key.startsWith(`${master.key}.`)),
       items,
-      shown: new Set(items.filter((item) => `${activeModule.label} ${master.label} ${item.label} ${item.hint}`.toLowerCase().includes(needle)).map((item) => item.key)),
+      shown: new Set(items.filter((item) => `${activeModule.label} ${master.group || ''} ${master.label} ${item.label} ${item.hint}`.toLowerCase().includes(needle)).map((item) => item.key)),
     };
   });
   const hasProtected = activeModule.resources.some((resource) => resource.protected);
@@ -117,9 +117,13 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
                 </tr>
               </thead>
               <tbody>
-                {rows.map((group) => {
+                {rows.map((group, index) => {
                   const count = group.keys.filter((key) => selected.includes(key)).length;
-                  return <tr key={group.key}>
+                  return <Fragment key={group.key}>
+                  {group.group && group.group !== rows[index - 1]?.group && <tr className="rp-table__group">
+                    <th scope="colgroup" colSpan={columns.length + (hasProtected ? 2 : 1)} className="rp-table__groupname"><span>{group.group}</span></th>
+                  </tr>}
+                  <tr>
                     <th scope="row" className="rp-table__master">
                       <span className="rp-table__mastercell">
                         <GroupCheckbox selected={selected} keys={group.keys} locked={locked} label={`Select all ${group.label} permissions`}
@@ -153,7 +157,8 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
                        ? <InfoDisclosure id={`rp-protected-${group.key}`} title="Protected actions"
                          text={group.protectedHint || `${group.protected.join('; ')} remain protected Super Admin-only. View or metadata changes cannot perform them.`}><span>Protected</span></InfoDisclosure>
                        : '—'}</td>}
-                  </tr>;
+                  </tr>
+                  </Fragment>;
                 })}
               </tbody>
             </table>
@@ -162,7 +167,7 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
       </div>
     </div>
     <InfoDisclosure id="rp-matrix-scope" title="Permission scope"
-      text={`Existing action grants retain minimum list/detail access; View grants no mutation or transfer. Assembly, manual stock adjustments, trash, restore and identity administration remain protected. Group selection includes hidden actions. All and Clear apply to all ${ZONE_KEYS.length} displayed supported permissions.`}>
+      text={`Existing action grants retain minimum list/detail access; View grants no mutation or transfer. Trash, restore and identity administration remain protected. Group selection includes hidden actions. All and Clear apply to all ${ZONE_KEYS.length} displayed supported permissions.`}>
       <p className="rp-matrix__note">A dot marks a saved permission. Select explicitly, then Save.</p>
     </InfoDisclosure>
   </section>;

@@ -1,28 +1,17 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
-import { getDoctor } from '../../services/serverDoctors.js';
-import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import useHistoryReference from '../../hooks/useHistoryReference.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { canViewMaster } from '../../auth/capabilities.js';
 
 export default function LiveDoctorPaymentHistory({ id }) {
-  const [doctor, setDoctor] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const guard = reportingIdentityGuard();
-    setDoctor(null); setError(''); setLoading(true);
-    getDoctor(id, controller.signal).then((record) => { guard(); if (!controller.signal.aborted) setDoctor(record); })
-      .catch((cause) => { if (!controller.signal.aborted) setError(cause.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, revision]);
+  const { record: doctor, loading, error, retry } = useHistoryReference('doctors', id);
+  const mayOpenMaster = canViewMaster(useAdminSession().user, 'doctor');
   return <AdminLayout title="Payment History" breadcrumb={{ label: !error ? doctor?.name : undefined, loading }}>
     <div className="admin-page-head"><div><h1>Payment History</h1></div>
-      <Link href="/admin/masters/doctors" className="admin-button admin-button--secondary" data-testid="link-back-doctor-master">Back to Doctor Master</Link></div>
+      {mayOpenMaster && <Link href="/admin/masters/doctors" className="admin-button admin-button--secondary" data-testid="link-back-doctor-master">Back to Doctor Master</Link>}</div>
     <section className="admin-panel" style={{ padding: 24 }}>
-      {loading ? <p role="status">Loading doctor…</p> : error ? <><p role="alert">{error}</p><button className="admin-button" type="button" onClick={() => setRevision((n) => n + 1)}>Retry</button></> : <>
+      {loading ? <p role="status">Loading doctor…</p> : error ? <><p role="alert">{error}</p><button className="admin-button" type="button" onClick={retry}>Retry</button></> : doctor && <>
         <h2 data-testid="text-payment-doctor-name">{doctor.name}</h2><p>{doctor.registrationNumber} · {doctor.clinicName || 'No clinic specified'}</p>
         <p role="note" data-testid="text-payments-demo-notice">No live payment ledger is connected. Browser-local demonstration payments and opening balances are separate and are never matched to this server Doctor ID.</p>
         <p data-testid="status-doctor-payments-empty">No live payment history is available.</p>

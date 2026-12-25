@@ -10,12 +10,12 @@ from decimal import localcontext
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.doctor_models import DoctorDirectory
 from app.services import mr_orders, mr_report, mr_sales, settlements
 from app.services import order_details_report as base
 from app.services import outstanding_payments as grouping
 from app.services import sales_target_report as territory
-from app.services.capability_policy import is_super_admin
 from app.services.directory_runtime import crypto_scope
 from app.services.free_kits import chargeable_clause, is_free
 from app.services.immunotherapy import ImmError
@@ -39,11 +39,9 @@ def fail(message, status=422, code="mr_discount_report"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_mr_discount", export=export)
         with crypto_scope(db) as keys, localcontext() as context:
             context.prec = 50
             result = work(keys)
@@ -288,4 +286,4 @@ def export_groups(db, actor, filters, *, scope, keys_selected, limit):
             fail(f"An export holds at most {limit:,} orders. Narrow the filters or select fewer MRs.",
                  422, "mr_discount_report_export_limit")
         return group(db, orders, doctors=True)
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

@@ -18,7 +18,9 @@ OrderType = Literal["IT", "Kit", "SPT"]
 
 # No delegated operation: every endpoint here is singleton Super Admin only.
 router = APIRouter(prefix="/admin/mr-ledger", tags=["MR Ledger Report"],
-                   dependencies=[Depends(workspace_router({}))])
+                   dependencies=[Depends(workspace_router({
+                       **{name: (("report_mr_ledger", None),) for name in ("listing", "options")},
+                       "export": (("report_mr_ledger", "export"),)}))])
 
 
 class Filters(BaseModel):

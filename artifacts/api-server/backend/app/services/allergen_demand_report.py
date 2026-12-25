@@ -13,6 +13,7 @@ from time import monotonic
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.services import report_access
 from app.db.allergen_models import AllergenProduct
 from app.db.doctor_models import DoctorDirectory
 from app.db.headquarter_models import Headquarter, HeadquarterArea
@@ -22,7 +23,6 @@ from app.db.patient_models import PatientDirectory
 from app.db.product_category_models import ProductCategory
 from app.db.zone_models import Zone
 from app.services import mr_orders
-from app.services.capability_policy import is_super_admin
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.directory_runtime import crypto_scope
 from app.services.expiry_policy import today
@@ -52,12 +52,10 @@ def fail(message, status=422, code="allergen_demand"):
     raise ImmError(message, status, code)
 
 
-def read(db, actor, work):
+def read(db, actor, work, *, export=False):
     """Authorize (which also serializes against order writers), read, release."""
     try:
-        current = mr_orders.authorize(db, actor, "settlement")
-        if not is_super_admin(current):
-            fail("Access denied", 403, "access_denied")
+        report_access.authorize(db, actor, "report_allergen_demand", export=export)
         with crypto_scope(db) as keys:
             result = work(keys)
         db.commit()
@@ -308,4 +306,4 @@ def export(db, actor, filters, *, view, limit):
                  "allergen_demand_export_limit")
         return dict(view=view, months=months, items=items, summary=summary,
                     filters=_filter_labels(db, filters))
-    return read(db, actor, work)
+    return read(db, actor, work, export=True)

@@ -1,18 +1,22 @@
 import { Link } from 'wouter';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import { REPORT_SLUG_RESOURCES } from '../../auth/reportCapabilities.js';
 import { REPORT_CATEGORIES } from '../../services/reportCatalogue.js';
 import '../../components/admin/ReportLayout.css';
 import './Reports.css';
 
 export default function Reports() {
   const session = useAdminSession();
-  const allowed = session.status === 'authenticated' && isSuperAdminIdentity(session.user);
+  const categories = session.status === 'authenticated' ? REPORT_CATEGORIES.map((category) => ({ ...category,
+    reports: category.reports.filter(({ slug }) => canReadResource(session.user, REPORT_SLUG_RESOURCES[slug])),
+  })).filter(({ reports }) => reports.length) : [];
+  const allowed = categories.length > 0;
   return <AdminLayout title="Reports">{allowed
     ? <div className="report-page reports-landing">
       <div className="admin-page-head"><div><h1>Reports</h1></div></div>
-      {REPORT_CATEGORIES.map((category) => <section className="reports-landing__category" aria-labelledby={`reports-${category.id}`} key={category.id}>
+      {categories.map((category) => <section className="reports-landing__category" aria-labelledby={`reports-${category.id}`} key={category.id}>
         <h2 id={`reports-${category.id}`}>{category.label}</h2>
         <ul role="list">{category.reports.map(({ slug, name, href, Icon }) => <li key={slug}>
           <Link href={href} className="admin-panel reports-landing__card" data-testid={`card-report-${slug.replace('/', '-')}`}>

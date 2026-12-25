@@ -96,7 +96,7 @@ def reconcile(db, actor, key):
                 payload_ciphertext=crypto.seal(key, "product_retry", None)))
         return dict(state="committed" if row and row.digest != "cancelled" else "not_committed",
                     result=result(current, "product", crypto.open(key, "product_retry", row.payload_ciphertext)) if row else None)
-    return inv.transaction(db, actor, work, capability=("product", ("add", "edit", "delete", "import")))
+    return inv.transaction(db, actor, work, capability=("product", ("add", "edit", "delete", "import", "assemble")))
 
 
 def recipe(db, members, old=None):
@@ -363,7 +363,8 @@ def review_assembly(db, crypto, body):
 
 
 def preview(db, actor, body):
-    return inv.transaction(db, actor, lambda _, crypto: review_assembly(db, crypto, body))
+    return inv.transaction(db, actor, lambda _, crypto: review_assembly(db, crypto, body),
+                           capability=("product", "assemble"))
 
 
 def assemble(db, actor, body):
@@ -406,9 +407,9 @@ def assemble(db, actor, body):
             inv.post(db, db.get(Lot, uuid.UUID(component["lotId"])), body.locationId,
                 -Decimal(component["quantity"]), f"assembly:{aid}", current)
         inv.post(db, lot, body.locationId, Decimal(body.quantity), f"assembly:{aid}", current)
-        save_retry(db, current, crypto, body.idempotencyKey, hashes, data)
+        save_retry(db, current, crypto, body.idempotencyKey, hashes, data, action="assemble")
         return data
-    return inv.transaction(db, actor, work)
+    return inv.transaction(db, actor, work, capability=("product", "assemble"))
 
 
 def assembly_detail(db, actor, record_id):

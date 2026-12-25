@@ -1,5 +1,6 @@
 // Tokens live only in this module's memory. No credential or identity storage.
 import { STAFF_VISIBLE_PERMISSIONS, MASTER_CATALOGUE, canViewMaster, hasMasterPermission, hasCapability, canReadResource, isSuperAdminIdentity, workflowAllowed, reportingAllowed } from './capabilities.js';
+import { REPORT_SLUG_RESOURCES } from './reportCapabilities.js';
 import { captureExportPreferences, exportPreferenceHeader } from '../services/exportPreferences.js';
 import { readAdminTheme } from '../components/admin/adminTheme.js';
 import { privateUploadMessage, privateRequestReference, privateFileId } from './privateFileErrors.js';
@@ -748,25 +749,25 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
 
 // Super Admin reports: listing/options reads and a server-built export.
 // `body` is only the export selection; nothing here writes orders.
-export const orderDetailsRequest = (path, options) => superAdminReportRequest({ slug: 'order-details', title: 'Order Details', subject: 'Order details' }, path, options);
-export const mrReportRequest = (path, options) => superAdminReportRequest({ slug: 'mr-report', title: 'MR Report', subject: 'MR Report' }, path, options);
-export const salesTargetReportRequest = (path, options) => superAdminReportRequest({ slug: 'sales-target-report', title: 'Sales Target Report', subject: 'Sales Target Report' }, path, options);
-export const mrMiniDashboardRequest = (path, options) => superAdminReportRequest({ slug: 'mr-mini-dashboard', title: 'MR Mini Dashboard', subject: 'MR Mini Dashboard' }, path, options);
-export const doctorsReportRequest = (path, options) => superAdminReportRequest({ slug: 'doctors-report', title: 'Doctors Report', subject: 'Doctors Report' }, path, options);
-export const kitReportRequest = (path, options) => superAdminReportRequest({ slug: 'kit-report', title: 'KIT Report', subject: 'KIT Report' }, path, options);
-export const territorySalesReportRequest = (path, options) => superAdminReportRequest({ slug: 'territory-sales-report', title: 'Territory Sales Summary', subject: 'Territory Sales Summary' }, path, options);
-export const allergenDemandReportRequest = (path, options) => superAdminReportRequest({ slug: 'allergen-demand-report', title: 'Monthly Allergen Demand Report', subject: 'The report' }, path, options);
-export const profitLossReportRequest = (path, options) => superAdminReportRequest({ slug: 'profit-loss-report', title: 'Profit & Loss Report', subject: 'Profit & Loss Report' }, path, options);
-export const inventoryReportRequest = (report, path, options) => superAdminReportRequest({ slug: `inventory-reports/${report}`, title: 'Inventory Reports', subject: 'The report' }, path, options);
-export const transactionReportRequest = (path, options) => superAdminReportRequest({ slug: 'transaction-report', title: 'Transaction Report', subject: 'Transaction Report' }, path, options);
-export const doctorLedgerRequest = (path, options) => superAdminReportRequest({ slug: 'doctor-ledger', title: 'Doctor Ledger Report', subject: 'Doctor Ledger' }, path, options);
-export const mrLedgerRequest = (path, options) => superAdminReportRequest({ slug: 'mr-ledger', title: 'MR Ledger Report', subject: 'MR Ledger' }, path, options);
-export const outstandingPaymentsRequest = (path, options) => superAdminReportRequest({ slug: 'outstanding-payments', title: 'Outstanding Payments', subject: 'Outstanding Payments', detail: /^\/mr\/(none|[0-9a-f-]{36})$/ }, path, options);
-export const mrDiscountReportRequest = (path, options) => superAdminReportRequest({ slug: 'mr-discount-report', title: 'MR Discount Report', subject: 'MR Discount Report', detail: /^\/mr\/(none|[0-9a-f-]{36})$/ }, path, options);
+export const orderDetailsRequest = (path, options) => adminReportRequest({ resource: 'report_order_details', slug: 'order-details', title: 'Order Details', subject: 'Order details' }, path, options);
+export const mrReportRequest = (path, options) => adminReportRequest({ resource: 'report_mr', slug: 'mr-report', title: 'MR Report', subject: 'MR Report' }, path, options);
+export const salesTargetReportRequest = (path, options) => adminReportRequest({ resource: 'report_sales_target', slug: 'sales-target-report', title: 'Sales Target Report', subject: 'Sales Target Report' }, path, options);
+export const mrMiniDashboardRequest = (path, options) => adminReportRequest({ resource: 'report_mr_dashboard', slug: 'mr-mini-dashboard', title: 'MR Mini Dashboard', subject: 'MR Mini Dashboard' }, path, options);
+export const doctorsReportRequest = (path, options) => adminReportRequest({ resource: 'report_doctors', slug: 'doctors-report', title: 'Doctors Report', subject: 'Doctors Report' }, path, options);
+export const kitReportRequest = (path, options) => adminReportRequest({ resource: 'report_kit', slug: 'kit-report', title: 'KIT Report', subject: 'KIT Report' }, path, options);
+export const territorySalesReportRequest = (path, options) => adminReportRequest({ resource: 'report_territory_sales', slug: 'territory-sales-report', title: 'Territory Sales Summary', subject: 'Territory Sales Summary' }, path, options);
+export const allergenDemandReportRequest = (path, options) => adminReportRequest({ resource: 'report_allergen_demand', slug: 'allergen-demand-report', title: 'Monthly Allergen Demand Report', subject: 'The report' }, path, options);
+export const profitLossReportRequest = (path, options) => adminReportRequest({ resource: 'report_profit_loss', slug: 'profit-loss-report', title: 'Profit & Loss Report', subject: 'Profit & Loss Report' }, path, options);
+export const inventoryReportRequest = (report, path, options) => adminReportRequest({ resource: REPORT_SLUG_RESOURCES[`inventory/${report}`], slug: `inventory-reports/${report}`, title: 'Inventory Reports', subject: 'The report' }, path, options);
+export const transactionReportRequest = (path, options) => adminReportRequest({ resource: 'report_transactions', slug: 'transaction-report', title: 'Transaction Report', subject: 'Transaction Report' }, path, options);
+export const doctorLedgerRequest = (path, options) => adminReportRequest({ resource: 'report_doctor_ledger', slug: 'doctor-ledger', title: 'Doctor Ledger Report', subject: 'Doctor Ledger' }, path, options);
+export const mrLedgerRequest = (path, options) => adminReportRequest({ resource: 'report_mr_ledger', slug: 'mr-ledger', title: 'MR Ledger Report', subject: 'MR Ledger' }, path, options);
+export const outstandingPaymentsRequest = (path, options) => adminReportRequest({ resource: 'report_outstanding', slug: 'outstanding-payments', title: 'Outstanding Payments', subject: 'Outstanding Payments', detail: /^\/mr\/(none|[0-9a-f-]{36})$/ }, path, options);
+export const mrDiscountReportRequest = (path, options) => adminReportRequest({ resource: 'report_mr_discount', slug: 'mr-discount-report', title: 'MR Discount Report', subject: 'MR Discount Report', detail: /^\/mr\/(none|[0-9a-f-]{36})$/ }, path, options);
 
-export const gstReportRequest = (path, options) => superAdminReportRequest({ slug: 'gst-report', title: 'GST Report', subject: 'GST Report', detail: /^\/(sales|purchases)$/ }, path, options);
+export const gstReportRequest = (path, options) => adminReportRequest({ resource: 'report_gst', slug: 'gst-report', title: 'GST Report', subject: 'GST Report', detail: /^\/(sales|purchases)$/ }, path, options);
 
-async function superAdminReportRequest({ slug, title, subject, detail }, path = '', { params = {}, body, signal } = {}) {
+async function adminReportRequest({ resource, slug, title, subject, detail }, path = '', { params = {}, body, signal } = {}) {
   if (!(['', '/options', '/export'].includes(path) || detail?.test(path)) || (path === '/export') !== (body !== undefined)) {
     throw new SessionError('Unsupported report operation.');
   }
@@ -775,7 +776,9 @@ async function superAdminReportRequest({ slug, title, subject, detail }, path = 
   const check = () => {
     signal?.throwIfAborted();
     identity();
-    if (!isSuperAdminIdentity(state.user) || !token) throw new SessionError(`${title} is restricted to the Super Admin.`, 403);
+    if (!(download ? hasCapability(state.user, resource, 'export') : canReadResource(state.user, resource)) || !token) {
+      throw new SessionError(`${title} permission is not granted.`, 403);
+    }
   };
   await sessionReady();
   check();
@@ -825,7 +828,10 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   const scope = contactReadScope();
   const check = () => {
     signal?.throwIfAborted();
-    if (!canReadResource(state.user, 'dashboard')) throw new SessionError('Dashboard read permission is not granted.', 403);
+    if (!canReadResource(state.user, 'dashboard') && !(path === '/options' && params.resource === 'zones'
+        && canReadResource(state.user, 'report_upcoming_dosage'))) {
+      throw new SessionError('Dashboard read permission is not granted.', 403);
+    }
     if (epoch !== generation || !owner || state.user?.id !== owner
         || scope !== contactReadScope() || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
@@ -873,7 +879,7 @@ export async function talkToDataRequest(path, { params = {}, body, signal } = {}
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
-    if (log ? !isSuperAdminIdentity(state.user) : !hasCapability(state.user, 'talk_to_data', 'use')) {
+    if (log ? !hasCapability(state.user, 'talk_to_data_log', 'view') : !hasCapability(state.user, 'talk_to_data', 'use')) {
       throw new SessionError('Talk to Data permission is not granted.', 403);
     }
   };
@@ -917,7 +923,8 @@ export async function upcomingDosageRequest({ params = {}, signal, exportDisplay
   const owner = state.user?.id;
   const check = () => {
     signal?.throwIfAborted();
-    if (!isSuperAdminIdentity(state.user)) throw new SessionError('This report requires Super Admin access.', 403);
+    if (!(download ? hasCapability(state.user, 'report_upcoming_dosage', 'export')
+      : canReadResource(state.user, 'report_upcoming_dosage'))) throw new SessionError('Report permission is not granted.', 403);
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
@@ -944,7 +951,7 @@ export async function upcomingDosageRequest({ params = {}, signal, exportDisplay
   check();
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, 'admin');
-    throw new SessionError(data?.error?.message || (response.status === 403 ? 'This report requires Super Admin access.'
+    throw new SessionError(data?.error?.message || (response.status === 403 ? 'Report permission is not granted.'
       : download ? 'Export failed. No file was released. Retry.' : 'The report could not be loaded. Retry.'), response.status);
   }
   if (!download) return data;
@@ -1029,6 +1036,20 @@ export async function boosterRequest(path, { params = {}, method = 'GET', body, 
   return data;
 }
 
+// Mirrors the server grants; first-time library setup stays with the Super Admin.
+function stellergoAllowed(user, path, body, file) {
+  const any = (...actions) => actions.some((action) => hasCapability(user, 'stellergo', action));
+  if (path.startsWith('/allergens/seed')) return isSuperAdminIdentity(user);
+  if (path === '/allergens/export') return any('export');
+  if (/^\/allergens\/import\//.test(path)) return any('import');
+  if (path === '/name-suggestions') return any('add', 'edit');
+  if (body === undefined && file === undefined) return canReadResource(user, 'stellergo');
+  if (/\/(?:visibility|status)$/.test(path)) return any('status');
+  if (/\/pdf(?:\/failure)?$/.test(path)) return any('add', 'edit', 'export');
+  if (/\/photos$/.test(path)) return any('add', 'edit');
+  return any((body?.expected_version || body?.expected_revision) ? 'edit' : 'add');
+}
+
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false, transfer = false } = {}) {
   if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/visibility|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
@@ -1038,7 +1059,7 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   const owner = state.user?.id;
   const check = () => {
     signal?.throwIfAborted();
-    if (!isSuperAdminIdentity(state.user)) throw new SessionError('Stellergo Kit Test requires Super Admin access.', 403);
+    if (!stellergoAllowed(state.user, path, body, file)) throw new SessionError('Stellergo Kit Test permission is not granted.', 403);
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in before retrying.', 401);
     }
@@ -1902,6 +1923,38 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
   return data;
 }
 
+// Name and reference fields for the two history pages, each behind its own View grant.
+export async function historyReferenceRequest(kind, id, { signal } = {}) {
+  const resource = { patients: 'patient_dosage_history', doctors: 'doctor_payment_history' }[kind];
+  if (!resource || !/^[0-9a-f-]{36}$/i.test(id)) throw new SessionError('Record not found.', 404);
+  const identity = reportingIdentityGuard();
+  const check = () => {
+    signal?.throwIfAborted();
+    identity();
+    if (!hasCapability(state.user, resource, 'view') || !token) throw new SessionError('History page permission is not granted.', 403);
+  };
+  await sessionReady();
+  check();
+  let response, data;
+  try {
+    response = await readFetch(`/api/v1/admin/history-references/${kind}/${id}`, {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+    });
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new SessionError('The record could not be loaded. Retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(data?.error?.message || 'The record could not be loaded. Retry.', response.status);
+  }
+  return data;
+}
+
 // Separate endpoint boundary; no browser-local fallback and no mutation replay.
 export async function emailTemplateRequest(path = '', body, { signal } = {}) {
   if (!/^(?:|\/events|\/[0-9a-f-]{36}(?:\/(?:edit|delete|test|state|modern-layout))?)$/i.test(path)
@@ -1909,7 +1962,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
       || (body === undefined && /\/(?:edit|delete|test|state)$/.test(path))) throw new SessionError('Unsupported email template operation.');
   const mutation = body !== undefined;
   const testSend = /\/test$/.test(path);
-  const superOnly = testSend || /\/state$/.test(path);
+  const superOnly = /\/state$/.test(path);
   const epoch = generation, owner = state.user?.id;
   const check = () => {
     signal?.throwIfAborted();
@@ -1917,8 +1970,9 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
       throw new SessionError('Your session changed. Sign in again before retrying; your draft is kept.', 401);
     const action = !mutation ? null : path.endsWith('/delete') ? 'delete' : path.endsWith('/edit') ? 'edit' : 'add';
     if (superOnly ? !isSuperAdminIdentity(state.user)
+      : testSend ? !hasCapability(state.user, 'setting_templates', 'test_send')
       : !(action ? hasCapability(state.user, 'setting_templates', action) : canReadResource(state.user, 'setting_templates'))) {
-      throw new SessionError(testSend ? 'Test sends remain protected.' : superOnly ? 'Only the Super Admin can switch messages on or off.' : 'Shared template permission is not granted.', 403);
+      throw new SessionError(testSend ? 'Send test message permission is not granted.' : superOnly ? 'Only the Super Admin can switch messages on or off.' : 'Shared template permission is not granted.', 403);
     }
   };
   await sessionReady();

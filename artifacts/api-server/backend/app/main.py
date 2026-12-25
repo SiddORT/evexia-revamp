@@ -48,6 +48,7 @@ from app.services.mrs import MRError
 from app.services.directory_inventory import DirectoryCryptoError
 from app.api.v1.doctors import router as doctors_router
 from app.api.v1.patients import router as patients_router
+from app.api.v1.history_references import router as history_references_router
 from app.api.v1.doctor_patients import router as doctor_patients_router
 from app.api.v1.follow_ups import router as follow_ups_router
 from app.api.v1.my_day import router as my_day_router
@@ -540,6 +541,7 @@ def create_app() -> FastAPI:
     app.include_router(mrs_router, prefix="/api/v1")
     app.include_router(doctors_router, prefix="/api/v1")
     app.include_router(patients_router, prefix="/api/v1")
+    app.include_router(history_references_router, prefix="/api/v1")
     app.include_router(doctor_patients_router, prefix="/api/v1")
     app.include_router(follow_ups_router, prefix="/api/v1")
     app.include_router(my_day_router, prefix="/api/v1")

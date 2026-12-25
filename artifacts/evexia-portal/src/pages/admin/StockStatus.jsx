@@ -18,7 +18,7 @@ import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import StockStatusReport from '../../components/admin/StockStatusReport.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
-import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
+import { exportStockCSV, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
 import { CONSUMPTION_PATH, MANUAL_ADJUSTMENTS_PATH, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
@@ -177,7 +177,7 @@ export default function StockStatus() {
         batchCount > 0 && { key: 'batch-expiry', label: `${batchExpiryLabel} for ${r.name} ${conc}`, menuLabel: batchExpiryLabel, icon: Calendar, className: 'admin-button admin-button--secondary stock-view', inlineText: ` ${batchExpiryLabel}`, onSelect: (event, triggerRef) => setBatchExpiry({ row: r, returnFocusRef: triggerRef || (event?.currentTarget ? { current: event.currentTarget } : undefined) }), testId: `button-batch-expiry-stock-${r.productId}` },
         can.ledger && r.itemKind === 'allergen' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
         can.consumption && r.itemKind === 'allergen' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: CONSUMPTION_PATH, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
-        r.itemKind === 'allergen' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+        r.itemKind === 'allergen' && can.adjustment_create && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
       ]} />;
     } },
   ];
@@ -193,11 +193,11 @@ export default function StockStatus() {
     <section className="admin-panel stock-panel">
       <div className="stock-toolbar stock-toolbar--status">
         <div className="stock-status-toolbar__actions">
-          {(disposal.read || can.consumption || can.consumption_edit || isSuperAdmin() || can.adjustment_edit) && <div className="stock-status-toolbar__links">
+          {(disposal.read || can.consumption || can.consumption_edit || can.adjustment_create || can.adjustment_import || can.adjustment_edit) && <div className="stock-status-toolbar__links">
             {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
             <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
             {(can.consumption || can.consumption_edit) && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
-            {(isSuperAdmin() || can.adjustment_edit) && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
+            {(can.adjustment_create || can.adjustment_import || can.adjustment_edit) && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
           </div>}
           <div className="stock-status-toolbar__exports">
             <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>

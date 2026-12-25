@@ -206,11 +206,11 @@ def eligibility(kind, previous):
 
 def approve(db, actor, identity, body, kind, *, decision="approve"):
     from app.services import kits, spt, lupin, immunotherapy
-    from app.services.capability_policy import is_super_admin
+    from app.services.capability_policy import allowed
     from app.db.models import AuditEvent
     service = {"kits": kits, "spt": spt, "lupin": lupin, "immunotherapy": immunotherapy}[kind]
     def work(current, keys):
-        if current.role == "mr" or (kind in {"kits", "lupin"} and not is_super_admin(current)):
+        if current.role == "mr" or (kind in {"kits", "lupin"} and not allowed(current, kind, "decide")):
             raise ImmError("Admin approval access is required.", 403, "access_denied")
         def write():
             row = service.find(db, identity)
@@ -307,10 +307,9 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
             # A committed actor-bound rejection closes a stale IT plan even if
             # an earlier reply was lost. Delayed retries cannot later consume it.
             **({"terminal_rejections": True, "replay": recover_labels} if kind == "immunotherapy" and decision == "approve" else {}))
-    # Lupin has no assignable Edit action. Its transaction still locks policy,
-    # financial eligibility and identity; work requires the revalidated protected
-    # Super Admin before reading an order or recovering a prior decision.
-    return service.transaction(db, actor, work, action=None if kind == "lupin" else "edit")
+    # Kits and Lupin decisions are their own grant, never implied by Edit. It is
+    # revalidated under lock before reading an order or recovering a decision.
+    return service.transaction(db, actor, work, action="decide" if kind in {"kits", "lupin"} else "edit")
 
 
 def resubmit(db, actor, identity, body, kind):
