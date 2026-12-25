@@ -81,13 +81,28 @@ server error before credential rotation.
 identity loading before changing behavior. Preserve all ownership, active-state,
 email correspondence, origin, expiry, reuse and revocation checks. Successful
 identity loading is not proof of end-to-end browser refresh.
-Scheduled renewal of a still-valid access token must stay invisible: no
-`renewing` state, loader or publish for an unchanged identity. Blocking renewal
-is only for an expired or rejected token and route verification.
+For an already-verified identity, renewal is silent even when the access token
+has expired or been refused: no `renewing` state or loader. Protected requests
+wait for it. Only a terminal rejection, or exhausted quick retries
+(`renewal-error`), changes what is on screen. Initial sign-in and the page-change
+check with a still-valid token are unchanged.
 
-**Why:** The user saw each expiry as a screen flash or freeze and asked for
-renewal that does not interrupt work.
+**Why:** The user saw expiry (after sleep, or a background tab) as a glitch and
+accepted that on-screen content stays visible while the server answers.
 
 **How to apply:** Keep the old-bearer revocation check before using the shared
-refresh cookie. The isolated authenticated preview harness honours
-`ACCESS_TOKEN_MINUTES=1` for real-backend verification.
+refresh cookie. Resend only plain reads the server refused as expired.
+
+A rotation whose response the browser never stores makes the next refresh reuse
+a consumed token, and replay protection revokes the session ("session expired"
+mid-work). Keep `/refresh` `keepalive` with a long timeout. A truly lost or very
+late response still ends the session.
+
+The refresh cookie is `SameSite=Strict`, so a cross-site embedded preview pane
+never sends it and the first renewal reports an expired session; a separate tab
+works.
+
+**How to apply:** Changing cookie or replay protections needs the user's approval.
+For real-browser checks use one-minute tokens (`ACCESS_TOKEN_MINUTES=1`), and
+restart Vite after editing the session module: hot reload leaves the app and a
+test's dynamic import on different module copies, giving false passes.

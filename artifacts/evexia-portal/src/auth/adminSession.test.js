@@ -554,7 +554,7 @@ test('same-route renewal preserves safe identity on transient error but never ke
   const verified = api.getSession().user;
   outcome = 'outage';
   const retrying = api.verifySession(true);
-  assert.equal(api.getSession().status, 'renewing');
+  assert.equal(api.getSession().status, 'authenticated');
   assert.equal(api.getSession().user, verified);
   await retrying;
   assert.equal(api.getSession().status, 'renewal-error');

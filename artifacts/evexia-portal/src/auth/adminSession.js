@@ -29,6 +29,15 @@ let renewalFailures = 0;
 const RENEWAL_MARGIN_MS = 5 * 60_000;
 // Bounded retries after temporary failures, as fractions of the margin.
 const RETRY_FRACTIONS = [0.1, 0.2, 0.3];
+// Quiet retries while requests wait for a token they can no longer use.
+const QUICK_RETRY_MS = [1000, 3000, 6000];
+// Stop sending a token this long before expiry, to absorb client/server differences.
+const EXPIRY_SKEW_MS = 30_000;
+let expirySkew = 0;
+// Set when the server refused the current token; cleared by a new one.
+let renewalRequired = false;
+// Giving up on a rotation loses the replacement cookie, so allow a slow answer.
+const REFRESH_TIMEOUT_MS = 60_000;
 // Timers can stall while a computer sleeps, so compare the wall clock regularly.
 const CLOCK_CHECK_MS = 10_000;
 let restorationAllowed = true;
@@ -48,6 +57,22 @@ function publish(next) {
 
 export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
+
+// The server refuses an expired token before any handler runs, so a plain read
+// can be sent once more after silent renewal. Writes, imports and downloads
+// are never sent twice.
+async function readFetch(url, options) {
+  const epoch = generation;
+  const sentRevision = credentialRevision;
+  const response = await fetch(url, options);
+  if (response.status !== 401 || response.headers?.get('X-Session-Reason') !== 'expired'
+      || (options.method ?? 'GET') !== 'GET' || options.headers?.['X-Download-Initiation']
+      || /\/(?:export|sample|download|pdf|source)(?:[/?]|$)/.test(url)) return response;
+  if (epoch !== generation) return response;
+  if (sentRevision === credentialRevision) await verifySession(true);
+  if (epoch !== generation || state.status !== 'authenticated' || sentRevision === credentialRevision) return response;
+  return fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } });
+}
 
 // Narrow Doctor-only transport. Never replay writes, cache content or expose a bearer.
 export async function doctorSpotlightRequest(path = '', { method, body, file, params = {}, signal, image = false } = {}) {
@@ -86,13 +111,12 @@ export async function doctorSpotlightRequest(path = '', { method, body, file, pa
       ? 'The consent request outcome could not be confirmed. Nothing was resent. Retry only this exact frozen request, or review consent history first.'
       : 'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
   { ambiguous: true, code });
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
     const qs = new URLSearchParams(params).toString();
-    response = await fetch(`/api/v1/doctor/testimonials${path}${qs ? `?${qs}` : ''}`, {
+    response = await readFetch(`/api/v1/doctor/testimonials${path}${qs ? `?${qs}` : ''}`, {
       method: deleting ? 'DELETE' : writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(writing ? { body: file || JSON.stringify(body) } : {}),
@@ -170,15 +194,14 @@ export async function doctorPatientFormRequest(path, { body, params = {}, signal
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   const uncertain = () => Object.assign(new SessionError(
     'Patient save could not be confirmed. Your draft is kept. Return to Patient Master and review saved records before starting another enrollment.',
   ), { ambiguous: true });
   try {
-    response = await fetch(`/api/v1/doctor/patients${path}?${new URLSearchParams(params)}`, {
+    response = await readFetch(`/api/v1/doctor/patients${path}?${new URLSearchParams(params)}`, {
       method: create ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(create ? { 'Content-Type': 'application/json' } : {}) },
       ...(create ? { body: JSON.stringify(body) } : {}),
@@ -264,13 +287,12 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
   };
   const uncertain = () => Object.assign(new SessionError(
     'The save could not be confirmed. Nothing was retried automatically. Check its status before acting again.'), { ambiguous: true });
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, kind);
+  await sessionReady();
   check();
   let response, data;
   try {
     const qs = new URLSearchParams(params).toString();
-    response = await fetch(`/api/v1/allergy-tests${path}${qs ? `?${qs}` : ''}`, {
+    response = await readFetch(`/api/v1/allergy-tests${path}${qs ? `?${qs}` : ''}`, {
       method, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': file ? 'application/pdf' : 'application/json' } : {}) },
       ...(mutation ? { body: file || JSON.stringify(body) } : {}),
@@ -318,12 +340,11 @@ export async function doctorProfileRequest({ signal } = {}) {
       throw new SessionError('Your Doctor session changed. Retry after signing in.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch('/api/v1/doctor/profile', {
+    response = await readFetch('/api/v1/doctor/profile', {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
@@ -376,15 +397,14 @@ export async function doctorPatientsRequest({ limit = 25, offset = 0, query = ''
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   const params = new URLSearchParams({ limit, offset });
   const trimmed = query.trim();
   if (trimmed) params.set('query', trimmed);
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/patients?${params}`, {
+    response = await readFetch(`/api/v1/doctor/patients?${params}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
@@ -434,12 +454,11 @@ export async function doctorPatientDetailRequest(patientId, { signal } = {}) {
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}`, {
+    response = await readFetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
@@ -484,12 +503,11 @@ export async function doctorPatientStatusRequest(patientId, status) {
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}/status`, {
+    response = await readFetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}/status`, {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -531,13 +549,12 @@ export async function doctorMyDayRequest(path = '', { body, params = {}, signal 
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   const query = new URLSearchParams(params).toString();
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/my-day${path}${query ? `?${query}` : ''}`, {
+    response = await readFetch(`/api/v1/doctor/my-day${path}${query ? `?${query}` : ''}`, {
       method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
       ...(writing ? { body: JSON.stringify(body) } : {}),
@@ -594,8 +611,7 @@ export async function doctorDashboardRequest(path = '', { params = {}, signal } 
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -603,7 +619,7 @@ export async function doctorDashboardRequest(path = '', { params = {}, signal } 
   });
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/dashboard${path}?${query}`, {
+    response = await readFetch(`/api/v1/doctor/dashboard${path}?${query}`, {
       credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
@@ -649,8 +665,7 @@ export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, 
       throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -659,7 +674,7 @@ export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, 
   const queryText = qs.toString();
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/follow-ups${path}${queryText ? `?${queryText}` : ''}`, {
+    response = await readFetch(`/api/v1/doctor/follow-ups${path}${queryText ? `?${queryText}` : ''}`, {
       method, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -700,12 +715,11 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
       throw new SessionError('Your MR session changed. Retry after signing in.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'mr');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch(`/api/v1/mr/sales-achievement${path}?${new URLSearchParams(params)}`, {
+    response = await readFetch(`/api/v1/mr/sales-achievement${path}?${new URLSearchParams(params)}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
     });
@@ -761,8 +775,7 @@ async function superAdminReportRequest({ slug, title, subject, detail }, path = 
     identity();
     if (!isSuperAdminIdentity(state.user) || !token) throw new SessionError(`${title} is restricted to the Super Admin.`, 403);
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => { if (value !== '' && value != null) search.set(key, String(value)); });
@@ -771,7 +784,7 @@ async function superAdminReportRequest({ slug, title, subject, detail }, path = 
   if (download) serverInitiations.set(downloadKey, initiation);
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/${slug}${path}${search.size ? `?${search}` : ''}`, {
+    response = await readFetch(`/api/v1/admin/${slug}${path}${search.size ? `?${search}` : ''}`, {
       method: download ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(download ? {
         'Content-Type': 'application/json', 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme(),
@@ -816,12 +829,11 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/dashboard${path}?${new URLSearchParams(params)}`, {
+    response = await readFetch(`/api/v1/admin/dashboard${path}?${new URLSearchParams(params)}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
     });
@@ -855,13 +867,12 @@ export async function upcomingDosageRequest({ params = {}, signal, exportDisplay
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const guard = download ? reportingIdentityGuard() : null;
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/reports/upcoming-dosage${download ? '/export' : ''}?${new URLSearchParams(params)}`, {
+    response = await readFetch(`/api/v1/admin/reports/upcoming-dosage${download ? '/export' : ''}?${new URLSearchParams(params)}`, {
       credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(download ? {
         'X-Download-Initiation': crypto.randomUUID(), 'X-Evexia-Export-Theme': readAdminTheme(),
@@ -923,8 +934,7 @@ export async function boosterRequest(path, { params = {}, method = 'GET', body, 
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  await sessionReady();
   check();
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -933,7 +943,7 @@ export async function boosterRequest(path, { params = {}, method = 'GET', body, 
   });
   let response, data;
   try {
-    response = await fetch(`${path}${query.size ? `?${query}` : ''}`, {
+    response = await readFetch(`${path}${query.size ? `?${query}` : ''}`, {
       method, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(binary ? { 'X-Download-Initiation': crypto.randomUUID(), 'X-Evexia-Export-Theme': readAdminTheme(),
@@ -978,14 +988,13 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
       throw new SessionError('Your session changed. Sign in before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const posting = body !== undefined || file !== undefined;
   const writing = posting && path !== '/name-suggestions' && path !== '/allergens/import/review';
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
+    response = await readFetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
       method: posting ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(transfer ? { 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(file ? { 'Content-Type': path.startsWith('/allergens/import/') ? 'application/octet-stream' : file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: file || (body !== undefined ? JSON.stringify(body) : undefined),
@@ -1045,6 +1054,7 @@ function clear(message = '', notice = null) {
   expiresAt = 0;
   renewal = null;
   renewAt = Infinity;
+  renewalRequired = false;
   clearTimeout(expiryTimer);
   publish({ status: 'anonymous', user: null, message, notice });
 }
@@ -1058,10 +1068,8 @@ if (channel) channel.onmessage = ({ data }) => {
 if (typeof window !== 'undefined') {
   const recheck = () => {
     // Fresh-token focus changes must not unmount forms or discard local drafts.
-    // Route changes verify /me; only an expired token needs a blocking restore.
-    if (state.status !== 'authenticated') return;
-    if (Date.now() >= expiresAt) void verifySession(true, portalOf(state.user));
-    else if (Date.now() >= expiresAt - renewalMargin) renewSession();
+    // Route changes verify /me; renewal itself never blocks the workspace.
+    if (renewalRequired || Date.now() >= expiresAt - renewalMargin) void renewSession();
   };
   window.addEventListener('focus', recheck);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
@@ -1084,7 +1092,10 @@ async function request(path, body, bearer) {
       cache: 'no-store',
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(15000),
+      // A rotation must reach the cookie jar even if the page reloads or closes;
+      // otherwise the next load resends a used token and the session is revoked.
+      ...(path === '/refresh' ? { keepalive: true } : {}),
+      signal: AbortSignal.timeout(path === '/refresh' ? REFRESH_TIMEOUT_MS : 15000),
     });
   } catch {
     throw new SessionError('Unable to reach the sign-in service. Check your connection and try again.');
@@ -1161,54 +1172,82 @@ function scheduleSession() {
   if (!token) return;
   const now = Date.now();
   const untilRenewal = renewAt > now ? renewAt - now : 1000;
-  expiryTimer = setTimeout(checkSession, Math.max(0, Math.min(untilRenewal, expiresAt - now, CLOCK_CHECK_MS)));
+  expiryTimer = setTimeout(checkSession, Math.max(0, Math.min(untilRenewal, expiresAt - expirySkew - now, CLOCK_CHECK_MS)));
 }
 
+const tokenUnusable = () => renewalRequired || Date.now() >= expiresAt - expirySkew;
+
 function checkSession() {
-  if (Date.now() >= expiresAt) {
-    // Expired access blocks the workspace until it has been verified again.
-    if (state.status === 'authenticated' || pending) void verifySession(true, portalOf(state.user));
-    return;
-  }
-  if (state.status === 'authenticated' && !pending && Date.now() >= renewAt) renewSession();
+  // A running renewal or verification schedules the next check when it ends.
+  if (renewal || pending) return;
+  if (state.status !== 'authenticated') return;
+  if (tokenUnusable() || Date.now() >= renewAt) void renewSession();
   else scheduleSession();
 }
 
-// Replace a still-valid access token without publishing a blocking state, so the
-// mounted workspace, focus, dialogs, drafts and in-flight requests are untouched.
+// Every protected request waits here, so none is sent with a token that has
+// expired, is about to, or was refused. Callers then recheck their own identity.
+async function sessionReady() {
+  if (pending) await pending;
+  if (state.status === 'authenticated' && tokenUnusable()) await renewSession();
+}
+
+// Replace the access token of an already-verified identity without publishing a
+// blocking state, so the mounted workspace, focus, dialogs and drafts are
+// untouched. Only a terminal rejection or repeated failure changes the session.
 function renewSession() {
-  if (renewal || pending || !restorationAllowed || state.status !== 'authenticated' || Date.now() >= expiresAt) return;
+  if (renewal) return renewal;
+  if (pending) return pending;
+  if (!restorationAllowed || state.status !== 'authenticated') return Promise.resolve();
   const epoch = generation;
   const revision = credentialRevision;
   const previousUser = state.user;
   const portal = portalOf(previousUser);
   const oldToken = token;
+  const superseded = () => epoch !== generation || !restorationAllowed || revision !== credentialRevision;
   renewAt = Infinity;
   const run = (async () => {
     try {
-      await cookieLock(async () => {
-        if (epoch !== generation || !restorationAllowed || revision !== credentialRevision) return;
-        // A replaced or revoked bearer must not renew through a newer shared cookie.
-        try { safeFor(await request('/me', undefined, oldToken), portal); }
-        catch (error) {
-          if (error.status !== 401 || error.replaced || error.terminal) throw error;
+      for (let attempt = 0; ;) {
+        try {
+          await cookieLock(async () => {
+            if (superseded()) return;
+            // A replaced or revoked bearer must not renew through a newer shared cookie.
+            try { safeFor(await request('/me', undefined, oldToken), portal); }
+            catch (error) {
+              if (error.status !== 401 || error.replaced || error.terminal) throw error;
+            }
+            if (epoch !== generation) return;
+            await accept(await request('/refresh', {}), epoch, portal, previousUser, true);
+          });
+          return;
+        } catch (error) {
+          if (epoch !== generation) return;
+          if (error.status === 401 || error.status === 403) { endSession(error, previousUser); return; }
+          if (superseded() || pending) return;
+          if (!tokenUnusable()) {
+            // Still usable: try again later without holding anything.
+            if (renewalFailures < RETRY_FRACTIONS.length) {
+              renewAt = Date.now() + Math.max(1000, renewalMargin * RETRY_FRACTIONS[renewalFailures++]);
+            }
+            return;
+          }
+          if (attempt >= QUICK_RETRY_MS.length) {
+            publish({ status: 'renewal-error', user: previousUser, message: error.message });
+            return;
+          }
+          await new Promise((resolve) => { setTimeout(resolve, QUICK_RETRY_MS[attempt++]); });
+          if (superseded() || pending) return;
         }
-        if (epoch !== generation) return;
-        await accept(await request('/refresh', {}), epoch, portal, previousUser, true);
-      });
-    } catch (error) {
-      if (epoch !== generation) return;
-      if (error.status === 401 || error.status === 403) endSession(error, previousUser);
-      else if (revision === credentialRevision && renewalFailures < RETRY_FRACTIONS.length) {
-        renewAt = Date.now() + Math.max(1000, renewalMargin * RETRY_FRACTIONS[renewalFailures++]);
       }
     } finally {
       if (renewal === run) renewal = null;
-      if (epoch === generation) scheduleSession();
+      if (epoch === generation && state.status === 'authenticated') scheduleSession();
     }
   })();
   renewal = run;
   scheduleSession();
+  return run;
 }
 
 function endSession(error, previousUser) {
@@ -1225,6 +1264,7 @@ async function accept(payload, epoch, portal = 'admin', previousUser = null, bac
   if (typeof payload?.access_token !== 'string' || !Number.isFinite(payload.expires_in) || payload.expires_in <= 0) {
     throw new SessionError('The sign-in service returned an invalid session.');
   }
+  const issuedBy = Date.now();
   // Do not authorize using login/refresh role selection alone: verify DB identity.
   const user = safeFor(await request('/me', undefined, payload.access_token), portal);
   if (epoch !== generation) return;
@@ -1235,7 +1275,9 @@ async function accept(payload, epoch, portal = 'admin', previousUser = null, bac
   }
   token = payload.access_token;
   credentialRevision += 1;
-  expiresAt = Date.now() + payload.expires_in * 1000;
+  expiresAt = issuedBy + payload.expires_in * 1000;
+  expirySkew = Math.min(EXPIRY_SKEW_MS, payload.expires_in * 1000 / 6);
+  renewalRequired = false;
   renewalMargin = Math.min(RENEWAL_MARGIN_MS, payload.expires_in * 250);
   renewAt = expiresAt - renewalMargin;
   renewalFailures = 0;
@@ -1317,6 +1359,7 @@ export async function loginDoctor(identifier, password, remember = false) {
 
 // Change-own-password for a verified MR. Revokes sessions server-side, so end locally too.
 export async function changeMrPassword(currentPassword, newPassword) {
+  await sessionReady();
   if (state.status !== 'authenticated' || state.user?.identity_kind !== 'mr' || !token) throw new SessionError('Your session changed. Please sign in again.', 401);
   const epoch = generation;
   let response;
@@ -1345,9 +1388,14 @@ export function verifySession(forceRefresh = false, portalArg) {
   if (pending) return pendingPortal === portal ? pending : pending.then(() => verifySession(forceRefresh, portal));
   pendingPortal = portal;
   if (!restorationAllowed) return Promise.resolve();
+  // A verified identity whose token expired or was refused renews silently.
+  // Renewal reads /me again, so it is also the access check for a page change.
+  if (state.status === 'authenticated' && portal === portalOf(state.user)) {
+    if (forceRefresh) renewalRequired = true;
+    if (tokenUnusable()) return renewSession();
+  }
   const epoch = generation;
-  // An expired or rejected bearer waits for a renewal that is already running.
-  const running = forceRefresh || Date.now() >= expiresAt ? renewal : null;
+  const running = forceRefresh || tokenUnusable() ? renewal : null;
   const revision = credentialRevision;
   // A previously verified identity is retained solely to preserve mounted local
   // drafts. Renewing/error states never authorize interaction or API access.
@@ -1370,7 +1418,7 @@ export function verifySession(forceRefresh = false, portalArg) {
             clear('Your session changed. Please log in again.');
             return;
           }
-          if (!forceRefresh && Date.now() < expiresAt) {
+          if (!forceRefresh && !tokenUnusable()) {
             if (epoch === generation) {
               publish({ status: 'authenticated', user, message: '' });
               scheduleSession();
@@ -1506,8 +1554,7 @@ export async function staffRequest(path = '', body, { signal } = {}) {
       throw new SessionError('Staff Management access denied.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  await sessionReady();
   check();
   const checkResponse = () => {
     try { check(); }
@@ -1617,8 +1664,7 @@ export async function roleRequest(path = '', body, { signal } = {}) {
       throw new SessionError('Role Management access denied.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  await sessionReady();
   check();
   const guardResponse = () => {
     try { check(); }
@@ -1689,8 +1735,7 @@ export async function roleUrlRequest(path = '', body, { signal } = {}) {
       throw new SessionError(mutation ? 'Host-admission changes remain protected.' : 'Role URL read permission is not granted.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const uncertain = () => {
     const error = new SessionError(mutation
@@ -1701,7 +1746,7 @@ export async function roleUrlRequest(path = '', body, { signal } = {}) {
   };
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/role-urls${path}`, {
+    response = await readFetch(`/api/v1/admin/role-urls${path}`, {
       method: mutation ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutation ? { body: JSON.stringify(body) } : {}),
@@ -1760,8 +1805,7 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
       throw new SessionError('Communication permission is not granted.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const uncertain = () => {
     const error = new SessionError(mutation
@@ -1772,7 +1816,7 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
   };
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/communication${path}`, {
+    response = await readFetch(`/api/v1/admin/communication${path}`, {
       method: mutation ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutation ? { body: JSON.stringify(body) } : {}),
@@ -1822,8 +1866,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
       throw new SessionError(testSend ? 'Test sends remain protected.' : superOnly ? 'Only the Super Admin can switch messages on or off.' : 'Shared template permission is not granted.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const uncertain = () => {
     const error = new SessionError(mutation
@@ -1835,7 +1878,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
   };
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/email-templates${path}`, {
+    response = await readFetch(`/api/v1/admin/email-templates${path}`, {
       method: mutation ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutation ? { body: JSON.stringify(body) } : {}),
@@ -2032,8 +2075,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
       throw error;
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  await sessionReady();
   check();
   const downloadKey = `${resource}/${path}/${params instanceof URLSearchParams ? (params.get('format') || 'csv') : (params.format || 'csv')}`;
   const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
@@ -2164,9 +2206,8 @@ export async function patient360Request(id, section, { params = {}, signal } = {
       || Object.keys(params).some((key) => !(binary ? [] : allowed[section]).includes(key))) {
     throw new SessionError('Unsupported Patient 360 request.');
   }
-  if (pending) await pending;
+  await sessionReady();
   const portal = state.user?.identity_kind === 'doctor' ? 'doctor' : 'admin';
-  if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portal);
   const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
   const check = () => {
     signal?.throwIfAborted();
@@ -2181,7 +2222,7 @@ export async function patient360Request(id, section, { params = {}, signal } = {
   const query = new URLSearchParams(params).toString();
   let response, data;
   try {
-    response = await fetch(`/api/v1/patient-360/${encodeURIComponent(id)}/${section}${query ? `?${query}` : ''}`, {
+    response = await readFetch(`/api/v1/patient-360/${encodeURIComponent(id)}/${section}${query ? `?${query}` : ''}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
     });
@@ -2285,8 +2326,7 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
     }
     if (!workflowAllowed(state.user, 'opening-stock', path, { body, params, method, file })) throw new SessionError('Opening Stock access denied.', 403);
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const search = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -2302,7 +2342,7 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
   if (file !== undefined) { form = new FormData(); form.append('file', file); }
   let response, data;
   try {
-    response = await fetch(`/api/v1/admin/opening-stock${path}${search.size ? `?${search}` : ''}`, {
+    response = await readFetch(`/api/v1/admin/opening-stock${path}${search.size ? `?${search}` : ''}`, {
       method: writing ? 'POST' : (method || 'GET'), credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(form ? { body: form } : body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -2537,8 +2577,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       throw new SessionError('Workspace operation access denied.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, mrOrder ? 'mr' : 'admin');
+  await sessionReady();
   check();
   const downloadKey = `${resource}/${path}/${new URLSearchParams(params)}`;
   const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
@@ -2604,7 +2643,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   let response, data;
   const expectedExtractRows = mutation && extractSettingsOperation ? expectedExtractSaveRows(body.rows) : null;
   try {
-    response = await fetch(`/api/v1/admin/${resource}${path}${search.size ? `?${search}` : ''}`, {
+    response = await readFetch(`/api/v1/admin/${resource}${path}${search.size ? `?${search}` : ''}`, {
       method: httpMethod, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}),
         ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}),
@@ -2884,8 +2923,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
       throw new SessionError('Historical prescription preparation retains its protected actor rules.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
+  await sessionReady();
   guard();
   const writing = operation === 'retry' || operation === 'prepare';
   const failure = (message, code, status = 0) => {
@@ -2910,7 +2948,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   'label_transport');
   let response;
   try {
-    response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
+    response = await readFetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
       method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       // A private document request must not follow a redirect to a login page
       // or another host. Keep routing failures separate from document state.
@@ -2972,8 +3010,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
 export async function immunotherapyFileRequest(path = '', { file, patientId, signal, download = false, kits = false, lupin = false, uploadId, contextFileId, orderId } = {}) {
   if (!/^(?:|\/[0-9a-f-]{36}(?:\/download)?)$/i.test(path)) throw new SessionError('Unsupported prescription operation.');
   const guard = reportingIdentityGuard();
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
+  await sessionReady();
   guard();
   if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, lupin ? 'lupin' : kits ? 'kits' : 'immunotherapy',
     file ? 'upload_attachment' : 'read_attachment')) throw new SessionError('Access denied.', 403);
@@ -2994,7 +3031,7 @@ export async function immunotherapyFileRequest(path = '', { file, patientId, sig
     const context = new URLSearchParams();
     if (contextFileId) context.set('context_file_id', contextFileId);
     if (orderId) context.set('order_id', orderId);
-    response = await fetch(file ? (lupin ? `/api/v1/admin/lupin-orders/attachments?upload_id=${encodeURIComponent(uploadId || '')}` : kits ? '/api/v1/admin/kits-orders/attachments' : `/api/v1/admin/immunotherapy-orders/prescriptions/${patientId}${context.size ? `?${context}` : ''}`) : `/api/v1/files${path}`, {
+    response = await readFetch(file ? (lupin ? `/api/v1/admin/lupin-orders/attachments?upload_id=${encodeURIComponent(uploadId || '')}` : kits ? '/api/v1/admin/kits-orders/attachments' : `/api/v1/admin/immunotherapy-orders/prescriptions/${patientId}${context.size ? `?${context}` : ''}`) : `/api/v1/files${path}`, {
       method: file ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
       ...(form ? { body: form } : {}), signal: signal || AbortSignal.timeout(60000),
@@ -3044,8 +3081,7 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
       throw new SessionError(state.message || 'Authentication required.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  await sessionReady();
   check();
   const query = new URLSearchParams();
   const writing = invitation || resource === 'emails' || resource === 'activity' || resource === 'downloads/initiate';
@@ -3142,8 +3178,7 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
       throw new SessionError('Order notifications are not available for this account.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
+  await sessionReady();
   check();
   const uncertain = () => {
     const error = new SessionError(mutation
@@ -3239,13 +3274,12 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
     }
   };
   const uncertain = (code) => Object.assign(new SessionError('Save not confirmed. Draft kept. Check saved status or retry the identical request.'), { ambiguous: true, code });
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
     const qs = new URLSearchParams(params).toString();
-    response = await fetch(`/api/v1/doctor/episodes${path}${qs ? `?${qs}` : ''}`, {
+    response = await readFetch(`/api/v1/doctor/episodes${path}${qs ? `?${qs}` : ''}`, {
       method: mutating || kind === 'upload' ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : mutating ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutating ? { body: JSON.stringify(body) } : file ? { body: file } : {}),
@@ -3327,8 +3361,7 @@ export async function bestPracticesAdminRequest(path = '', { method, body, file,
       throw new SessionError('Best Practices management permission is not granted.', 403);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  await sessionReady();
   check();
   const query = new URLSearchParams(params).toString();
   const url = `/api/v1/admin/best-practices${path}${query ? `?${query}` : ''}`;
@@ -3386,12 +3419,11 @@ export async function doctorBestPracticesRequest(path = '', { method, body, sign
       throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
     }
   };
-  if (pending) await pending;
-  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  await sessionReady();
   check();
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/best-practices${path}`, {
+    response = await readFetch(`/api/v1/doctor/best-practices${path}`, {
       method: verb, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(isFile ? 60000 : 30000)]) : AbortSignal.timeout(isFile ? 60000 : 30000),

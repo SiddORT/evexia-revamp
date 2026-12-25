@@ -95,14 +95,14 @@ for (const portal of Object.keys(portals)) {
       attempts += 1;
       throw new Error('synthetic outage');
     };
-    await advance(2699);
+    await advance(2660);
     assert.equal(attempts, 4);
     assert.equal(api.getSession().status, 'authenticated');
     assert.deepEqual(statuses, []);
-    await advance(2);
-    assert.deepEqual(statuses, ['renewing', 'renewal-error']);
+    await advance(30);
+    assert.deepEqual(statuses, ['renewal-error']);
     await advance(600);
-    assert.equal(attempts, 5);
+    assert.equal(attempts, 8);
     server.override = null;
     await api.verifySession(false, portal === 'staff' ? 'admin' : portal);
     assert.equal(api.getSession().status, 'authenticated');
@@ -131,18 +131,18 @@ for (const portal of Object.keys(portals)) {
   }
 
   for (const via of ['timer', 'focus', 'visibilitychange']) {
-    test(`${portal}: expired after sleep blocks until renewed (${via})`, async (t) => {
+    test(`${portal}: expired after sleep renews without blocking (${via})`, async (t) => {
       const { api, server, statuses, advance, sleep, events } = await fixture(t, portal);
       const held = gate();
       server.override = async (url) => { if (url.endsWith('/refresh')) await held.promise; return null; };
       await sleep(3000);
       if (via === 'timer') await advance(10);
       else { events[via](); await flush(); }
-      assert.equal(api.getSession().status, 'renewing');
+      assert.equal(api.getSession().status, 'authenticated');
       held.resolve();
       await flush();
       assert.equal(api.getSession().status, 'authenticated');
-      assert.deepEqual(statuses, ['renewing', 'authenticated']);
+      assert.deepEqual(statuses, []);
       assert.equal(server.refreshes, 1);
     });
   }
@@ -199,17 +199,17 @@ test('requests stay usable while renewal runs and one started before it still co
   assert.deepEqual(statuses, []);
 });
 
-test('expiry during a slow background renewal blocks and does not rotate twice', async (t) => {
+test('expiry during a slow background renewal stays silent and does not rotate twice', async (t) => {
   const { api, server, statuses, advance } = await fixture(t, 'admin');
   const held = gate();
   server.override = async (url) => { if (url.endsWith('/refresh')) await held.promise; return null; };
   await advance(2710);
-  assert.equal(api.getSession().status, 'renewing');
+  assert.equal(api.getSession().status, 'authenticated');
   held.resolve();
   await flush();
   assert.equal(api.getSession().status, 'authenticated');
   assert.equal(server.refreshes, 1);
-  assert.deepEqual(statuses, ['renewing', 'authenticated']);
+  assert.deepEqual(statuses, []);
 });
 
 test('logout defeats a late background renewal', async (t) => {
