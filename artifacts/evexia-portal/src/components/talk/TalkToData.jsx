@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, ArrowUpRight, History, Plus, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { talkToDataRequest } from '../../auth/adminSession.js';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource, isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import TalkAvatar from './TalkAvatar.jsx';
@@ -10,6 +10,18 @@ import './talkToData.css';
 
 const PAGE = 25;
 const CLOSE_MS = 160; // Matches the closing animation in talkToData.css.
+
+// Each needs the same permission as the lookup that answers it. Fixed wording
+// only: never patient, doctor or contact details.
+const STARTERS = [
+  ['dashboard', 'What are our total sales and collections this month?'],
+  ['dashboard', 'Which MRs have the highest sales this quarter?'],
+  ['low_stock', 'Which items are low in stock?'],
+  ['disposal', 'Which stock expires in the next six months?'],
+  ['stock_status', 'Which items are out of stock?'],
+  ['dashboard', 'How many orders do we have this month, by status?'],
+];
+const MAX_STARTERS = 4;
 
 // The assistant's side of a turn: its avatar beside whatever it is saying.
 function Reply({ enter, thinking = false, children }) {
@@ -134,10 +146,16 @@ export default function TalkToData({ user, onOpenPath }) {
   useEffect(() => () => clearTimeout(closeTimer.current), []);
   useEffect(() => { if (open && view === 'history') void load(archived); }, [open, view, archived, load]);
   useEffect(() => { if (open) panelRef.current?.focus(); }, [open]);
-  useEffect(() => { if (open && view === 'chat') endRef.current?.scrollIntoView({ block: 'end' }); }, [open, view, chat, asking]);
+  // A conversation follows its latest turn; the welcome screen starts at the top.
+  useEffect(() => {
+    if (!open || view !== 'chat') return;
+    if (chat || asking) endRef.current?.scrollIntoView({ block: 'end' });
+    else endRef.current?.parentElement.scrollTo(0, 0);
+  }, [open, view, chat, asking]);
 
   const configured = status?.configured === true;
   const archivedChat = chat?.archived === true;
+  const starters = STARTERS.filter(([resource]) => canReadResource(user, resource)).slice(0, MAX_STARTERS);
 
   function dismiss() {
     clearTimeout(closeTimer.current);
@@ -156,6 +174,11 @@ export default function TalkToData({ user, onOpenPath }) {
   function newChat() {
     setFresh(null); setChat(null); setDraft(''); setError(''); setView('chat');
     requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function fillStarter(question) {
+    setDraft(question);
+    inputRef.current?.focus();
   }
 
   async function send(event) {
@@ -265,6 +288,13 @@ export default function TalkToData({ user, onOpenPath }) {
                   <TalkAvatar size={88} />
                   <strong>Hello, how can I help?</strong>
                   <p>Ask about sales, orders, collections and dues, inventory and expiry, or MR performance.</p>
+                  {starters.length > 0 && (
+                    <ul className="talk-starters" aria-label="Example questions">
+                      {starters.map(([, question]) => (
+                        <li key={question}><button type="button" onClick={() => fillStarter(question)}>{question}</button></li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
               {chat?.exchanges.map((exchange) => (

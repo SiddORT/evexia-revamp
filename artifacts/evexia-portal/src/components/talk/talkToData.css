@@ -34,6 +34,9 @@
 .talk-welcome { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 18px; text-align: center; animation: talk-rise .3s ease-out backwards; }
 .talk-welcome strong { font-size: 16px; }
 .talk-welcome p { max-width: 280px; margin: 0; color: var(--admin-text-soft); }
+.talk-starters { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; margin: 6px 0 0; padding: 0; list-style: none; }
+.talk-starters button { width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); text-align: left; }
+.talk-starters button:hover { border-color: var(--admin-primary); background: var(--admin-state-soft); }
 
 .talk-turn { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .talk-reply { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
