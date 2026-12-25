@@ -85,7 +85,7 @@ export default function ShipmentActionDialog({ mode, row, onClose, onDone, forma
 
   return <Dialog title={copy.title} eyebrow={copy.eyebrow} className="shipment-dialog" onClose={locked ? () => {} : onClose} footer={footer}
     description={mode === 'return' ? `Mark ${row.number} as Returned. Courier, tracking and delivery details are kept. No stock, payment or clinical changes are made.`
-      : mode === 'delivered' ? `Confirm that ${row.number} reached Delivered. Its saved courier, tracking, shipment history and actual delivery date will be kept. A delivery notification held for a future date is sent now, subject to message settings; none is repeated. Inventory, financial and clinical data do not change.`
+      : mode === 'delivered' ? `Confirm that ${row.number} was delivered.`
         : undefined}>
     <form id="shipment-action-form" className="shipment-dialog__form" onSubmit={submit} noValidate>
       <dl className="shipment-dialog__summary">
@@ -93,6 +93,7 @@ export default function ShipmentActionDialog({ mode, row, onClose, onDone, forma
         <div><dt>Type</dt><dd>{TYPE_LABELS[row.type] || row.type}</dd></div>
         <div><dt>Order date</dt><dd>{formatDate(row.date)}</dd></div>
         {mode !== 'ship' && <div><dt>Courier</dt><dd>{row.courier || 'Unavailable'}{row.trackingId && <span className="shipment-sub">{row.trackingId}</span>}</dd></div>}
+        {mode === 'delivered' && <div><dt>Delivery date</dt><dd>{row.actualDeliveryDate ? formatDate(row.actualDeliveryDate) : 'Unavailable'}</dd></div>}
       </dl>
       {mode === 'ship' && <>
         <div className="kits-field shipment-dialog__field">
@@ -125,9 +126,6 @@ export default function ShipmentActionDialog({ mode, row, onClose, onDone, forma
         {errors.actual && <span className="shipment-error">{errors.actual}</span>}
         <span className="shipment-sub">Expected: {row.expectedDeliveryDate ? formatDate(row.expectedDeliveryDate) : 'Unavailable'}. The status stays Shipped.</span>
       </label>}
-      {mode === 'delivered' && <div className="admin-feedback" role="note">
-        Actual delivery date: {row.actualDeliveryDate ? formatDate(row.actualDeliveryDate) : 'Unavailable'}.
-      </div>}
       {error && <div className={`admin-feedback ${frozen ? 'admin-feedback--warning' : 'admin-feedback--error'}`} role="alert" data-testid="status-shipment-error">{error}</div>}
     </form>
   </Dialog>;

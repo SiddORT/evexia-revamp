@@ -2557,7 +2557,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'in-house-stock'
     ? /^(?:|\/preview|\/export|\/references\/(?:allergens|locations)|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36})$/i
     : resource === 'shipments'
-    ? /^(?:|\/(?:export|couriers)|\/(?:Kit|IT|Lupin|SPT)\/[0-9a-f-]{36}(?:\/(?:ship|delivery|return))?)$/
+    ? /^(?:|\/(?:export|couriers)|\/(?:Kit|IT|Lupin|SPT)\/[0-9a-f-]{36}(?:\/(?:ship|delivery|delivered|return))?)$/
     : resource === 'spt-orders'
     ? /^(?:|\/(?:export|patients|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'lupin-orders'
