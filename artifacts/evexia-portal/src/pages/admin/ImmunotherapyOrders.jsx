@@ -131,7 +131,8 @@ export default function ImmunotherapyOrders() {
         cancel && { ...cancel, inline: cancellation.action(o, { iconOnly: true }) },
         documents,
       ]} />;
-      return (can.documents || can.print) && eligible(o)
+      // Row documents also cover Shipped; bulk selection and printing do not.
+      return (can.documents || can.print) && (eligible(o) || o.status === 'Shipped')
         ? <ImmDocumentActions order={o} labelsOnly={!can.documents} invoiceOnly={mrPortal} renderAction={render} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />
         : render(null);
     } },
