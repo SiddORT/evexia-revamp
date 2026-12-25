@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Activity, Archive, BookOpen, Check, FileText, History, Pencil, Plus, Search, Upload, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { bestPracticeActivity, createBestPractice, updateBestPractice, archiveBestPractice, listAdminBestPractices, listBestPracticeDoctorChoices, bestPracticeHistory, readBestPracticeRevisionFile, uploadBestPracticeFile, readAdminBestPracticeThumbnail } from '../../services/bestPractices.js';
 import { KindFilter, MaterialMedia, countLabel, filterNoun, matchesKindFilter, useThumbnails } from '../../components/bestPractices/MaterialCards.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
+import '../../poActivityDrawer.css';
+import '../../components/orders/orderCountSummary.css';
 import './bestPractices.css';
 
 const KINDS = [
@@ -145,7 +147,33 @@ function ItemEditor({ item, onClose, onSaved }) {
   </div>;
 }
 
-function ActivityPanel({ item, onClose }) {
+function MaterialDrawer({ heading, material, closeLabel, className, onClose, children }) {
+  const dialogRef = useRef(null);
+  const headingId = useId();
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => { dialog.close(); document.body.style.overflow = previousOverflow; if (previousFocus?.isConnected) previousFocus.focus(); };
+  }, []);
+  function closeOnBackdrop(event) {
+    if (event.target !== event.currentTarget) return;
+    const b = event.currentTarget.getBoundingClientRect();
+    if (event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom) onClose();
+  }
+  return <dialog ref={dialogRef} className={`po-activity-drawer bp-drawer ${className}`} aria-labelledby={headingId}
+    onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={closeOnBackdrop}>
+    <header className="po-activity-drawer__header">
+      <div><p className="po-activity-drawer__number">{material}</p><h2 id={headingId}>{heading}</h2></div>
+      <button type="button" className="bp-close" onClick={onClose} aria-label={closeLabel}><X size={19} /></button>
+    </header>
+    <div className="po-activity-drawer__body">{children}</div>
+  </dialog>;
+}
+
+function ActivityDrawer({ item, onClose }) {
   const [state, setState] = useState({ loading: true, error: '', data: null });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -155,15 +183,15 @@ function ActivityPanel({ item, onClose }) {
       .catch((e) => { if (!ctrl.signal.aborted) setState({ loading: false, error: e.message || 'Activity could not be loaded.', data: null }); });
     return () => ctrl.abort();
   }, [item.id, attempt]);
-  return <div className="bp-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="bp-dialog bp-activity" role="dialog" aria-modal="true" aria-labelledby="bp-activity-title">
-      <header><div><span className="bp-kicker">Published material</span><h2 id="bp-activity-title">Doctor activity</h2><p>{item.title}</p></div><button type="button" className="bp-close" onClick={onClose} aria-label="Close activity"><X size={19} /></button></header>
-      {state.loading ? <Skeletons /> : state.error ? <div className="bp-state"><p role="alert">{state.error}</p><button className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>
-        : <><div className="bp-activity-summary"><strong>{state.data.total}</strong><span>assigned Doctors</span></div>
-          <div className="bp-activity-list">{state.data.items.map((row) => <div key={row.doctorId}><span><strong>{row.doctorName}</strong><small>{row.doctorNumber || '—'}</small></span><span className={`bp-status bp-status--${row.status}`}>{row.status.replace('_', ' ')}</span><small>{row.completedAt ? `Completed ${timestampLabel(row.completedAt)}` : row.openedAt ? `Opened ${timestampLabel(row.openedAt)}` : 'Not opened'}</small></div>)}</div>
-        </>}
-    </section>
-  </div>;
+  return <MaterialDrawer heading="Doctor activity" material={item.title} closeLabel="Close activity" className="bp-drawer--activity" onClose={onClose}>
+    {state.loading ? <Skeletons /> : state.error ? <div className="bp-state"><p role="alert">{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>
+      : <><div className="bp-activity-summary"><strong>{state.data.total}</strong><span>assigned Doctors</span></div>
+        <ul className="bp-activity-list">{state.data.items.map((row) => <li key={row.doctorId}>
+          <strong>{row.doctorName}</strong><span className={`bp-status bp-status--${row.status}`}>{row.status.replace('_', ' ')}</span>
+          <small>{row.doctorNumber || '—'}</small><small>{row.completedAt ? `Completed ${timestampLabel(row.completedAt)}` : row.openedAt ? `Opened ${timestampLabel(row.openedAt)}` : 'Not opened'}</small>
+        </li>)}</ul>
+      </>}
+  </MaterialDrawer>;
 }
 
 function RevisionFile({ itemId, revision }) {
@@ -191,7 +219,7 @@ function RevisionFile({ itemId, revision }) {
   </div>;
 }
 
-function HistoryPanel({ item, onClose }) {
+function HistoryDrawer({ item, onClose }) {
   const [state, setState] = useState({ loading: true, error: '', data: null });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -201,21 +229,25 @@ function HistoryPanel({ item, onClose }) {
       .catch((e) => { if (!ctrl.signal.aborted) setState({ loading: false, error: e.message || 'History could not be loaded.', data: null }); });
     return () => ctrl.abort();
   }, [item.id, attempt]);
-  return <div className="bp-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="bp-dialog bp-history" role="dialog" aria-modal="true" aria-labelledby="bp-history-title">
-      <header><div><span className="bp-kicker">Read-only</span><h2 id="bp-history-title">Revision history</h2><p>{item.title}</p></div><button type="button" className="bp-close" onClick={onClose} aria-label="Close history"><X size={19} /></button></header>
-      {state.loading ? <Skeletons /> : state.error ? <div className="bp-state"><p role="alert">{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>
-        : <ol className="bp-revision-list">{state.data.items.map((revision) => <li key={revision.revisionId}>
-          <div className="bp-item-meta"><strong>Revision {revision.revision}</strong>{revision.current && <><i /><span>Current</span></>}<span className={`bp-state-tag bp-state-tag--${revision.state || 'unknown'}`}>{revision.state || 'State not recorded'}</span></div>
-          <div className="bp-item-meta"><span>Saved by {revision.author || 'Unknown author'}</span><i /><span>{timestampLabel(revision.createdAt)}</span><i /><span>{kindName(revision.kind)}</span></div>
-          <h3>{revision.title}</h3>
-          {revision.body && <div className="bp-prose">{revision.body}</div>}
-          {revision.videoUrl && <a className="bp-revision-link" href={revision.videoUrl} target="_blank" rel="noopener noreferrer">{revision.videoUrl}</a>}
-          {revision.attachmentId && <RevisionFile itemId={item.id} revision={revision} />}
-          <div className="bp-revision-audience"><strong>Audience:</strong> {revision.audienceAll ? 'All eligible Doctors' : <>{revision.doctorTargets.length} selected Doctors<ul>{revision.doctorTargets.map((doctor) => <li key={doctor.id}>{doctor.name} · {doctor.doctorNumber || '—'}</li>)}</ul></>}</div>
-        </li>)}</ol>}
-    </section>
-  </div>;
+  return <MaterialDrawer heading="Revision history" material={item.title} closeLabel="Close history" className="bp-drawer--history" onClose={onClose}>
+    <p className="po-activity-drawer__description">Read-only record of saved revisions.</p>
+    {state.loading ? <Skeletons /> : state.error ? <div className="bp-state"><p role="alert">{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>
+      : <ol className="bp-revision-list">{state.data.items.map((revision) => <li key={revision.revisionId}>
+        <details open={Boolean(revision.current)}>
+          <summary>
+            <span className="bp-revision-head"><strong>Revision {revision.revision}</strong>{revision.current && <span>Current</span>}<span className={`bp-state-tag bp-state-tag--${revision.state || 'unknown'}`}>{revision.state || 'State not recorded'}</span></span>
+            <span className="bp-revision-title">{revision.title}</span>
+            <span className="bp-item-meta"><span>Saved by {revision.author || 'Unknown author'}</span><i /><span>{timestampLabel(revision.createdAt)}</span><i /><span>{kindName(revision.kind)}</span></span>
+          </summary>
+          <div className="bp-revision-body">
+            {revision.body && <div className="bp-prose">{revision.body}</div>}
+            {revision.videoUrl && <a className="bp-revision-link" href={revision.videoUrl} target="_blank" rel="noopener noreferrer">{revision.videoUrl}</a>}
+            {revision.attachmentId && <RevisionFile itemId={item.id} revision={revision} />}
+            <div className="bp-revision-audience"><strong>Audience:</strong> {revision.audienceAll ? 'All eligible Doctors' : <details><summary>{revision.doctorTargets.length} selected Doctors</summary><ul>{revision.doctorTargets.map((doctor) => <li key={doctor.id}>{doctor.name} · {doctor.doctorNumber || '—'}</li>)}</ul></details>}</div>
+          </div>
+        </details>
+      </li>)}</ol>}
+  </MaterialDrawer>;
 }
 
 export default function BestPractices() {
@@ -248,8 +280,13 @@ export default function BestPractices() {
   }
   return <AdminLayout title="Best Practices">
     <div className="bp-page bp-admin">
-       <div className="bp-page-head"><div><p className="bp-kicker">Learning library</p><h1>Best Practices</h1><p>Manage guidance for Doctors.</p></div><button className="admin-button" onClick={() => setEditor({ mode: 'new' })}><Plus size={17} /> Add material</button></div>
-       <section className="bp-overview" aria-label="Library summary"><div><BookOpen size={18} /><span><strong>{state.items.length}</strong><small>Total materials</small></span></div><div><Activity size={18} /><span><strong>{state.items.filter((x) => x.state === 'published').length}</strong><small>Published</small></span></div></section>
+      <div className="bp-page-head"><div><p className="bp-kicker">Learning library</p><h1>Best Practices</h1><p>Manage guidance for Doctors.</p></div><button className="admin-button" onClick={() => setEditor({ mode: 'new' })}><Plus size={17} /> Add material</button></div>
+             <section className="order-count-summary" aria-label="Library summary">
+        <div className="order-count-summary__cards">
+          <div className="order-count-summary__card"><strong>{state.items.length}</strong><span>Total materials</span></div>
+          <div className="order-count-summary__card"><strong>{state.items.filter((x) => x.state === 'published').length}</strong><span>Published</span></div>
+        </div>
+      </section>
       {state.error && <div className="bp-alert" role="alert">{state.error}<button type="button" onClick={() => setAttempt((n) => n + 1)}>Reload</button></div>}
       <section className="bp-library">
         <div className="bp-toolbar"><label className="bp-search"><Search size={16} /><input aria-label="Search materials" placeholder="Search title or content" value={query} onChange={(e) => setQuery(e.target.value)} /></label><KindFilter value={kindFilter} onChange={setKindFilter} />{state.status === 'ready' && <span className="bp-result-count" role="status">{countLabel(filtered.length)}</span>}<button className="admin-button admin-button--secondary bp-refresh" onClick={() => setAttempt((n) => n + 1)}>Refresh</button></div>
@@ -261,8 +298,8 @@ export default function BestPractices() {
           </article>)}</div>}
       </section>
       {editor && <ItemEditor key={editor.item?.id || 'new'} item={editor.item} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setAttempt((n) => n + 1); }} />}
-      {activity && <ActivityPanel item={activity} onClose={() => setActivity(null)} />}
-      {history && <HistoryPanel item={history} onClose={() => setHistory(null)} />}
+      {activity && <ActivityDrawer key={activity.id} item={activity} onClose={() => setActivity(null)} />}
+      {history && <HistoryDrawer key={history.id} item={history} onClose={() => setHistory(null)} />}
     </div>
   </AdminLayout>;
 }
