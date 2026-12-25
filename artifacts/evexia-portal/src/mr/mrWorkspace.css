@@ -401,3 +401,47 @@ textarea.mrw-input { padding: 10px 12px; min-height: 88px; }
 .mrw-do-domains caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
 .mrw-do-domains td, .mrw-do-domains th { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .mrw-do-summary { grid-template-columns: minmax(0, 1fr); } .mrw-doctor-table.mrw-do-table td, .mrw-doctor-table.mrw-do-table td:first-child { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); text-align: left; } }
+
+/* Full-width MR workspace. :not(.drw) keeps the Doctor workspace, which shares
+   these classes, unchanged; screen only so printed output does not change. */
+@media screen {
+  .mrw:not(.drw) { --mrw-gutter: clamp(12px, 2.4vw, 32px); }
+  .mrw:not(.drw) .mrw-top__bar { max-width: none; padding-inline: var(--mrw-gutter); }
+  .mrw:not(.drw) .mrw-main { max-width: none; grid-template-columns: minmax(0, 1fr); padding-inline: var(--mrw-gutter); }
+  .mrw:not(.drw) .mrw-doctor-bar > input { max-width: 640px; }
+  /* Listing searches shared with Admin stop growing here; other portals are unaffected. */
+  .mrw:not(.drw) :is(.settle-toolbar > .settle-search, .report-search, .admin-search) { max-width: 640px; }
+  .mrw:not(.drw) .order-listing-search { max-width: 760px; }
+}
+
+/* Wide screens: use the extra width for more columns, not wider controls. */
+@media screen and (min-width: 1280px) {
+  .mrw:not(.drw) .mrw-settings .mrw-stack { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: end; }
+  .mrw:not(.drw) .mrw-settings .mrw-stack > .mrw-notice { grid-column: 1 / -1; }
+}
+
+@media screen and (min-width: 1500px) {
+  .mrw:not(.drw) .mrw-do-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .mrw:not(.drw) .order-listing-filters .order-listing-filter-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
+
+@media screen and (min-width: 1700px) {
+  /* Order entry: pair short sections side by side. */
+  .mrw:not(.drw) .imm-editor .imm-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .mrw:not(.drw) .imm-editor .imm-main > :not(section.imm-section), .mrw:not(.drw) .imm-editor .imm-main > .imm-bottom { grid-column: 1 / -1; }
+  .mrw:not(.drw) .spt-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+  .mrw:not(.drw) .spt-editor > * { grid-column: 1 / -1; min-width: 0; }
+  .mrw:not(.drw) .spt-editor > [aria-labelledby="spt-h-details"] { grid-column: 1; grid-row: 1; }
+  .mrw:not(.drw) .spt-editor > [aria-labelledby="spt-h-remarks"] { grid-column: 2; grid-row: 1; }
+  .mrw:not(.drw) .spt-picker { grid-template-columns: minmax(0, 720px) auto; justify-content: start; }
+  .mrw:not(.drw) :is(.lupin-entry__identity, .lupin-entry__amounts) { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+
+  .mrw:not(.drw) .mrw-do-detail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mrw:not(.drw) .mrw-do-detail > .mrw-do-section--wide { grid-column: auto; }
+  .mrw:not(.drw) .mrw-do-detail .mrw-do-dl--two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+  .mrw:not(.drw) .mrw-settings { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .mrw:not(.drw) .mrw-settings > .auth-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; column-gap: 16px; }
+  .mrw:not(.drw) .mrw-settings > .auth-form > :is(h2, .form-message, .submit-button) { grid-column: 1 / -1; }
+  .mrw:not(.drw) .mrw-settings > .auth-form > .submit-button { justify-self: start; width: auto; min-width: 280px; padding-inline: 24px; }
+}

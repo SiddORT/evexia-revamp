@@ -41,7 +41,7 @@ export function Settings() {
   return <>
     <Head title="Settings" />
     <div className="mrw-settings-identity"><strong>{mrDisplayIdentity(user).name}</strong><span>{mrDisplayIdentity(user).account}</span></div>
-    <div className="mrw-split">
+    <div className="mrw-split mrw-settings">
       <div className="mrw-card"><h2>Appearance</h2>
         <div className="mrw-stack">{choice('theme', ADMIN_THEMES)}{choice('appearance', ADMIN_APPEARANCES)}
           <div className="mrw-field"><label htmlFor="mr-date-format">Date format</label><select className="admin-select" id="mr-date-format" value={prefs.dateFormat} onChange={(e) => pref('dateFormat', e.target.value)}>{Object.entries(DATE_FORMATS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
