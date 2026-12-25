@@ -1,45 +1,70 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, ArrowUpRight, History, MessagesSquare, Plus, Send, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUpRight, History, Plus, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { talkToDataRequest } from '../../auth/adminSession.js';
 import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
+import TalkAvatar from './TalkAvatar.jsx';
 import { lookupFilters, lookupPeriod } from './talkFormat.js';
 import './talkToData.css';
 
 const PAGE = 25;
+const CLOSE_MS = 160; // Matches the closing animation in talkToData.css.
 
-function Answer({ exchange, date, onOpenPath }) {
+// The assistant's side of a turn: its avatar beside whatever it is saying.
+function Reply({ enter, thinking = false, children }) {
+  return (
+    <div className={`talk-reply${enter ? ' talk-enter' : ''}`}>
+      <TalkAvatar size={28} thinking={thinking} still={!thinking} />
+      {children}
+    </div>
+  );
+}
+
+function Thinking({ enter }) {
+  return (
+    <Reply enter={enter} thinking>
+      <p className="talk-msg talk-msg--answer talk-typing" role="status">
+        <span className="sr-only">Working on your question…</span>
+        <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
+      </p>
+    </Reply>
+  );
+}
+
+function Answer({ exchange, date, onOpenPath, enter }) {
   const lookups = exchange.lookups || [];
   const used = lookups.filter((item) => item.status === 'ok');
   const links = [...new Map(used.flatMap((item) => item.links || []).map((link) => [link.path, link])).values()];
-  if (exchange.status === 'pending') return <p className="talk-msg talk-msg--answer" role="status">Working on your question…</p>;
-  if (exchange.status === 'failed') return <p className="talk-msg talk-msg--error" role="alert">{exchange.error}</p>;
+  if (exchange.status === 'pending') return <Thinking />;
+  if (exchange.status === 'failed') return <Reply enter={enter}><p className="talk-msg talk-msg--error" role="alert">{exchange.error}</p></Reply>;
   return (
-    <div className="talk-msg talk-msg--answer" data-testid="talk-answer">
-      <p>{exchange.answer}</p>
-      {!exchange.hidden && (lookups.length ? (
-        <ul className="talk-sources" aria-label="Data used">
-          {lookups.map((item, index) => (
-            <li key={index}>
-              <strong>{item.label}</strong>
-              {item.status === 'ok'
-                ? <span>{lookupPeriod(item.period, date)} · {lookupFilters(item.filters)}</span>
-                : <span>Not used: {item.message}</span>}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="talk-note">No system data was looked up for this reply.</p>)}
-      {links.length > 0 && (
-        <div className="talk-links">
-          {links.map((link) => (
-            <button key={link.path} type="button" onClick={() => onOpenPath(link.path)}>
-              {link.label} <ArrowUpRight size={13} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Reply enter={enter}>
+      <div className="talk-msg talk-msg--answer" data-testid="talk-answer">
+        <p>{exchange.answer}</p>
+        {!exchange.hidden && (lookups.length ? (
+          <ul className="talk-sources" aria-label="Data used">
+            {lookups.map((item, index) => (
+              <li key={index}>
+                <strong>{item.label}</strong>
+                {item.status === 'ok'
+                  ? <span>{lookupPeriod(item.period, date)} · {lookupFilters(item.filters)}</span>
+                  : <span>Not used: {item.message}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="talk-note">No system data was looked up for this reply.</p>)}
+        {links.length > 0 && (
+          <div className="talk-links">
+            {links.map((link) => (
+              <button key={link.path} type="button" onClick={() => onOpenPath(link.path)}>
+                {link.label} <ArrowUpRight size={13} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Reply>
   );
 }
 
@@ -47,6 +72,9 @@ export default function TalkToData({ user, onOpenPath }) {
   const { date } = useAdminDateFormatters();
   const confirm = usePlatformConfirm();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  // Only a reply that has just arrived animates in; saved history stays put.
+  const [fresh, setFresh] = useState(null);
   const [view, setView] = useState('chat');
   const [status, setStatus] = useState(null);
   const [chat, setChat] = useState(null);
@@ -56,6 +84,8 @@ export default function TalkToData({ user, onOpenPath }) {
   const [archived, setArchived] = useState(false);
   const [list, setList] = useState({ items: [], hasMore: false, loading: false });
   const launcherRef = useRef(null);
+  const closeTimer = useRef(0);
+  const returned = useRef(false);
   const panelRef = useRef(null);
   const inputRef = useRef(null);
   const endRef = useRef(null);
@@ -101,6 +131,7 @@ export default function TalkToData({ user, onOpenPath }) {
     if (request === listRequest.current) setList((current) => ({ ...current, loading: false }));
   }, [run]);
 
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
   useEffect(() => { if (open && view === 'history') void load(archived); }, [open, view, archived, load]);
   useEffect(() => { if (open) panelRef.current?.focus(); }, [open]);
   useEffect(() => { if (open && view === 'chat') endRef.current?.scrollIntoView({ block: 'end' }); }, [open, view, chat, asking]);
@@ -108,13 +139,22 @@ export default function TalkToData({ user, onOpenPath }) {
   const configured = status?.configured === true;
   const archivedChat = chat?.archived === true;
 
+  function dismiss() {
+    clearTimeout(closeTimer.current);
+    setOpen(false); setClosing(false); setFresh(null);
+    returned.current = true;
+  }
+
   function close() {
-    setOpen(false);
-    requestAnimationFrame(() => launcherRef.current?.focus());
+    if (closing) return;
+    const finish = () => { dismiss(); requestAnimationFrame(() => launcherRef.current?.focus()); };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+    setClosing(true);
+    closeTimer.current = setTimeout(finish, CLOSE_MS);
   }
 
   function newChat() {
-    setChat(null); setDraft(''); setError(''); setView('chat');
+    setFresh(null); setChat(null); setDraft(''); setError(''); setView('chat');
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -128,7 +168,7 @@ export default function TalkToData({ user, onOpenPath }) {
       try {
         const next = await talkToDataRequest('/questions', { body: { question, chat_id: from } });
         // Do not pull the user back if they moved to another chat meanwhile.
-        if (chatId.current === from) setChat(next);
+        if (chatId.current === from) { setFresh(next.exchanges.at(-1)?.id); setChat(next); }
       } catch (failure) {
         setDraft((current) => current || question);
         throw failure;
@@ -138,7 +178,8 @@ export default function TalkToData({ user, onOpenPath }) {
   }
 
   const openChat = (id) => run(async () => {
-    setChat(await talkToDataRequest(`/chats/${id}`));
+    const next = await talkToDataRequest(`/chats/${id}`);
+    setFresh(null); setChat(next);
     setView('chat');
   });
 
@@ -159,28 +200,33 @@ export default function TalkToData({ user, onOpenPath }) {
     });
   }
 
-  const openPath = (path) => { setOpen(false); onOpenPath(path); };
+  const openPath = (path) => { dismiss(); onOpenPath(path); };
+  const thinking = Boolean(asking) || Boolean(chat?.exchanges.some((exchange) => exchange.status === 'pending'));
 
   return (
     <div className="talk">
       {!open && (
-        <button ref={launcherRef} type="button" className="talk-launcher" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Talk to Data" title="Talk to Data" data-testid="button-talk-to-data">
-          <MessagesSquare size={22} aria-hidden="true" />
+        <button ref={launcherRef} type="button" className={`talk-launcher${returned.current ? ' talk-launcher--return' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Talk to Data" title="Talk to Data" data-testid="button-talk-to-data">
+          <TalkAvatar size={44} thinking={thinking} />
         </button>
       )}
       {open && (
-        <section ref={panelRef} tabIndex={-1} className="talk-panel" role="dialog" aria-label="Talk to Data" data-testid="panel-talk-to-data"
+        <section ref={panelRef} tabIndex={-1} className={`talk-panel${closing ? ' talk-panel--closing' : ''}`} role="dialog" aria-label="Talk to Data" data-testid="panel-talk-to-data"
           onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
           <header className="talk-head">
+            <TalkAvatar size={36} thinking={thinking} />
             <h2>Talk to Data</h2>
             <button type="button" onClick={newChat} aria-label="New chat" title="New chat"><Plus size={17} aria-hidden="true" /></button>
-            <button type="button" onClick={() => setView(view === 'history' ? 'chat' : 'history')} aria-label="Chat history" title="Chat history" aria-pressed={view === 'history'}><History size={17} aria-hidden="true" /></button>
+            <button type="button" onClick={() => { setFresh(null); setView(view === 'history' ? 'chat' : 'history'); }} aria-label="Chat history" title="Chat history" aria-pressed={view === 'history'}><History size={17} aria-hidden="true" /></button>
             <button type="button" onClick={close} aria-label="Close Talk to Data" title="Close"><X size={18} aria-hidden="true" /></button>
           </header>
-          <p className="talk-privacy">
-            Usage is logged, deleted chats remain visible to the Super Admin, and questions are sent to an outside AI service. Do not type patient, doctor or contact details.
-            {isSuperAdminIdentity(user) && <> <button type="button" onClick={() => openPath('/admin/talk-to-data-log')}>View usage log</button></>}
-          </p>
+          <div className="talk-privacy">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <p>
+              Usage is logged, deleted chats remain visible to the Super Admin, and questions are sent to an outside AI service. Do not type patient, doctor or contact details.
+              {isSuperAdminIdentity(user) && <> <button type="button" onClick={() => openPath('/admin/talk-to-data-log')}>View usage log</button></>}
+            </p>
+          </div>
           {error && <p className="talk-msg talk-msg--error talk-banner" role="alert">{error}</p>}
           {view === 'history' ? (
             <div className="talk-body">
@@ -209,21 +255,28 @@ export default function TalkToData({ user, onOpenPath }) {
             <div className="talk-body" aria-live="polite">
               {status && !status.configured && (
                 <div className="talk-unavailable" role="status" data-testid="status-talk-unavailable">
+                  <TalkAvatar size={64} still />
                   <strong>{status.title}</strong>
                   <p>{status.message}</p>
                 </div>
               )}
-              {configured && !chat && !asking && <p className="talk-note">Ask about sales, orders, collections and dues, inventory and expiry, or MR performance.</p>}
+              {configured && !chat && !asking && (
+                <div className="talk-welcome">
+                  <TalkAvatar size={88} />
+                  <strong>Hello, how can I help?</strong>
+                  <p>Ask about sales, orders, collections and dues, inventory and expiry, or MR performance.</p>
+                </div>
+              )}
               {chat?.exchanges.map((exchange) => (
                 <div key={exchange.id} className="talk-turn">
                   <p className="talk-msg talk-msg--question">{exchange.question}</p>
-                  <Answer exchange={exchange} date={date} onOpenPath={openPath} />
+                  <Answer exchange={exchange} date={date} onOpenPath={openPath} enter={exchange.id === fresh} />
                 </div>
               ))}
               {asking && (
                 <div className="talk-turn">
-                  <p className="talk-msg talk-msg--question">{asking}</p>
-                  <p className="talk-msg talk-msg--answer" role="status">Working on your question…</p>
+                  <p className="talk-msg talk-msg--question talk-enter">{asking}</p>
+                  <Thinking enter />
                 </div>
               )}
               <div ref={endRef} />
