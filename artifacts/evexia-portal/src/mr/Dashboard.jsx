@@ -244,7 +244,7 @@ export default function Dashboard() {
       </>}</ReportGate>
     </div>
     {TABS.some(([v]) => v === 'reports') && <div {...panel('reports')}>
-      <ReportingMRs year={selectedYear} period={period} refreshKey={tick} active={current === 'reports' && selectedYear != null} periodLabel={`${fy} · ${periodLabel}`} />
+      <ReportingMRs year={selectedYear} period={period} refreshKey={tick} active={current === 'reports' && selectedYear != null} periodLabel={`${fy} · ${period === 'all' ? 'Full year' : period}`} />
     </div>}
   </div>;
 }

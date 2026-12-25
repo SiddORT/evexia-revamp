@@ -292,17 +292,60 @@
 /* Reporting MRs */
 .mrd-tabs--reports { flex-wrap: wrap; }
 .mrd-tabs--reports button { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.mrr-defs li { background: var(--admin-state-row); color: var(--admin-text-soft); font-weight: 400; overflow-wrap: anywhere; }
-.mrr-list { list-style: none; margin: 0; padding: 0; display: grid; }
-.mrr-row { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--admin-border); min-width: 0; }
+.mrr { display: grid; gap: 14px; align-content: start; min-width: 0; line-height: 1.5; }
+.mrr > * { min-width: 0; }
+.mrr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.mrr-head h2 { margin: 0; font-size: 16px; }
+.mrr-head small { font-size: 13px; color: var(--admin-text-soft); }
+.mrr-team { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.mrr-team > div { min-width: 0; padding: 14px 16px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-top: 3px solid var(--admin-accent); border-radius: 10px; }
+.mrr-team dt, .mrr-parts dt { font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
+.mrr-team dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--admin-text); overflow-wrap: anywhere; }
+.mrr-team dd small { display: block; font-size: 12px; font-weight: 400; }
+.mrr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.mrr-card { display: grid; gap: 10px; min-width: 0; padding: 16px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 12px; }
+.mrr-card > * { min-width: 0; }
+.mrr-card__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .mrr-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .mrr-who > * { min-width: 0; overflow-wrap: anywhere; }
+.mrr-who h3 { margin: 0; font-size: 16px; }
 .mrr-who small { font-size: 12px; color: var(--admin-text-soft); }
-.mrr-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: 8px 14px; line-height: 1.5; }
-.mrr-dl > div { min-width: 0; }
-.mrr-dl dt { font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
-.mrr-dl dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.mrr-dl dd small { display: block; font-size: 12px; font-weight: 400; color: var(--admin-text-soft); }
+.mrr-percent { font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mrr-progress { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px; }
+.mrr-progress p { margin: 0; overflow-wrap: anywhere; }
 .mrr-state { margin: 0; font-size: 13px; color: var(--admin-text-soft); overflow-wrap: anywhere; }
 .mrr-state--warn { color: var(--admin-danger); font-weight: 700; }
-@media (max-width: 400px) { .mrr-dl { grid-template-columns: minmax(0, 1fr); } }
+.mrr-state--ok { color: var(--admin-badge-success-text); font-weight: 700; }
+.mrr-muted { color: var(--admin-text-soft); }
+.mrr-na { color: var(--admin-danger); }
+.mrr-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mrr-table th, .mrr-table td { padding: 8px; border-top: 1px solid var(--admin-border); text-align: right; vertical-align: top; overflow-wrap: anywhere; }
+.mrr-table thead th { border-top: 0; font-size: 11px; color: var(--admin-text-soft); background: var(--admin-table-head); text-transform: none; letter-spacing: 0; }
+.mrr-table thead th:first-child, .mrr-table th[scope="row"] { text-align: left; }
+.mrr-table th[scope="row"] { font-weight: 700; font-size: 13px; color: var(--admin-text); background: none; text-transform: none; letter-spacing: 0; }
+.mrr-table td small { display: block; font-size: 11px; }
+.mrr-table tr.mrr-table__total > * { font-weight: 700; background: var(--admin-state-row); }
+.mrr-table--orders th, .mrr-table--orders td { text-align: left; }
+.mrr-table--orders .mrw-pill { margin-left: 8px; }
+.mrr-reasons { margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--admin-danger); }
+.mrr-more { border-top: 1px solid var(--admin-border); }
+.mrr-more__button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--admin-text); text-align: left; cursor: pointer; }
+.mrr-more__button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mrr-more__body { display: grid; gap: 10px; min-width: 0; padding-bottom: 4px; }
+.mrr-more + .mrr-more { margin-top: -10px; }
+.mrr-orders { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.mrr-parts { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.mrr-parts dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .mrr-team { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .mrr-team dd { font-size: 20px; }
+  .mrr-card { padding: 12px; }
+  .mrr-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .mrr-table, .mrr-table tbody { display: block; }
+  .mrr-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--admin-border); }
+  .mrr-table tr > * { display: block; min-width: 0; padding: 0; border: 0; text-align: left; background: none; }
+  .mrr-table tr.mrr-table__total > * { background: none; }
+  .mrr-table th[scope="row"] { grid-column: 1 / -1; }
+  .mrr-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
+  .mrr-table__total { padding: 10px 8px !important; background: var(--admin-state-row); border-radius: 8px; }
+}

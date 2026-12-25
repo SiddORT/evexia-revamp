@@ -1,11 +1,13 @@
 from typing import Literal
+from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 from app.api.deps import current_identity
 from app.db.session import get_db
 from app.schemas.mr_sales import MRSalesReport, MRSalesYears
 from app.schemas.mr_dashboard import MRDashboardReport, MRDoctorPaymentsPage
-from app.schemas.mr_direct_reports import MRDirectReportAvailability, MRDirectReportPage
+from app.schemas.mr_direct_reports import (MRDirectReportAvailability, MRDirectReportOrderPage,
+                                          MRDirectReportPage)
 from app.services import mr_sales as service
 
 router = APIRouter(prefix="/mr/sales-achievement", tags=["mr-sales-achievement"])
@@ -34,6 +36,18 @@ def direct_report_performance(response: Response, start_year: int | None = Query
     from app.services.mr_direct_reports import report
     response.headers["Cache-Control"] = "no-store"
     return report(db, actor, start_year, period, offset, limit)
+
+
+@router.get("/direct-reports/{report_mr_id}/orders", response_model=MRDirectReportOrderPage,
+            operation_id="mrDirectReportOrders")
+def direct_report_orders(report_mr_id: UUID, response: Response,
+                         start_year: int | None = Query(None, ge=1, le=9998),
+                         period: Literal["all", "Q1", "Q2", "Q3", "Q4"] = "all",
+                         offset: int = Query(0, ge=0, le=20000), limit: int = Query(10, ge=1, le=10),
+                         db: Session = Depends(dashboard_database), actor=Depends(current_identity)):
+    from app.services.mr_direct_reports import orders
+    response.headers["Cache-Control"] = "no-store"
+    return orders(db, actor, report_mr_id, start_year, period, offset, limit)
 
 
 @router.get("/doctor-payments", response_model=MRDoctorPaymentsPage, operation_id="mrDoctorPayments")

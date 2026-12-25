@@ -1,5 +1,23 @@
 # Reporting MR dashboard summary
 
+## Current screen and disclosure (supersedes conflicting statements below)
+
+- Team Sales, Achievement and Target cover **all** direct reports, not only the
+  visible page. Team Target adds each report's own target; reports without an
+  active target are counted and stated, never treated as zero.
+- Each MR card shows order counts, Sales, Gross, Actual and Due by order type,
+  plus a quarterly breakdown. Each MR is read through the same projection as
+  their own dashboard (`order_reporting.project`), one MR at a time, so one MR's
+  unreadable record does not change another's figures. All four types are configured.
+- A missing amount makes only that type and dependent totals unavailable.
+- The user approved a read-only order list for direct reports only:
+  `GET /api/v1/mr/sales-achievement/direct-reports/{report_mr_id}/orders`
+  returns order number, type, order date, status and Free KIT, ten per page,
+  excluding drafts and cancelled orders. It returns no record IDs, amounts,
+  line items, documents, people or contacts, and offers no actions.
+- The whole request shares a 15-second read budget. An off-page MR whose evidence
+  cannot be read makes team figures unavailable without failing the page.
+
 Current formulas follow [Unified order financial reporting](order-financial-reporting.md),
 superseding older KIT/SPT-only and invoice-based achievement descriptions below.
 The direct-link authorization and minimal aggregate-only disclosure remain unchanged.

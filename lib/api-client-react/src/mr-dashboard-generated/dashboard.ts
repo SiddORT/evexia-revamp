@@ -19,9 +19,11 @@ import type {
   ErrorEnvelope,
   MRDashboardReport,
   MRDirectReportAvailability,
+  MRDirectReportOrderPage,
   MRDirectReportPage,
   MRDoctorPaymentsPage,
   MrDashboardParams,
+  MrDirectReportOrdersParams,
   MrDirectReportPerformanceParams,
   MrDoctorPaymentsParams
 } from './dashboard.schemas';
@@ -370,6 +372,95 @@ export function useMrDirectReportAvailability<TData = Awaited<ReturnType<typeof 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getMrDirectReportAvailabilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMrDirectReportOrdersUrl = (reportMrId: string,
+    params?: MrDirectReportOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/mr/sales-achievement/direct-reports/${reportMrId}/orders?${stringifiedParams}` : `/api/v1/mr/sales-achievement/direct-reports/${reportMrId}/orders`
+}
+
+/**
+ * @summary Direct Report Orders
+ */
+export const mrDirectReportOrders = async (reportMrId: string,
+    params?: MrDirectReportOrdersParams, options?: Parameters<typeof customFetch>[1]): Promise<MRDirectReportOrderPage> => {
+
+  return customFetch<MRDirectReportOrderPage>(getMrDirectReportOrdersUrl(reportMrId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMrDirectReportOrdersQueryKey = (reportMrId: string,
+    params?: MrDirectReportOrdersParams,) => {
+    return [
+    `/api/v1/mr/sales-achievement/direct-reports/${reportMrId}/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getMrDirectReportOrdersQueryOptions = <TData = Awaited<ReturnType<typeof mrDirectReportOrders>>, TError = ErrorType<ErrorEnvelope>>(reportMrId: string,
+    params?: MrDirectReportOrdersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof mrDirectReportOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMrDirectReportOrdersQueryKey(reportMrId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof mrDirectReportOrders>>> = ({ signal }) => mrDirectReportOrders(reportMrId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: reportMrId !== null && reportMrId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof mrDirectReportOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type MrDirectReportOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof mrDirectReportOrders>>>
+export type MrDirectReportOrdersQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * @summary Direct Report Orders
+ */
+
+export function useMrDirectReportOrders<TData = Awaited<ReturnType<typeof mrDirectReportOrders>>, TError = ErrorType<ErrorEnvelope>>(
+ reportMrId: string,
+    params?: MrDirectReportOrdersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof mrDirectReportOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getMrDirectReportOrdersQueryOptions(reportMrId,params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

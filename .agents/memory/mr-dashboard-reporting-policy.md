@@ -20,10 +20,15 @@ and detailed balances in Doctor payments. Do not use a blocked-Doctor list as a
 complete balance directory. This narrow dashboard approval does not silently
 expand the separate Doctor Overview page's financial scope.
 
-Saved direct MR reporting links authorize only individual read-only dashboard
-performance summaries, including linked inactive MRs. They do not authorize
-another MR's workspace, contacts, orders, receipts, drafts or private financial
-settings, and they do not authorize recursive reporting or staff-manager scope.
+Saved direct MR reporting links authorize read-only performance summaries,
+including linked inactive MRs, team totals by order type, and a minimal order
+list (number, type, date, status, Free KIT label). They do not authorize
+another MR's workspace, contacts, opening or acting on orders, order amounts or
+lines, documents, receipts, drafts or private financial settings, and they do
+not authorize recursive reporting or staff-manager scope.
+
+The order list was chosen after the user was told it lets managers see other
+MRs' orders; it supersedes the earlier summaries-only rule for that list only.
 
 **Why:** The user explicitly approved a compact MR tab for direct reports while
 excluding hierarchy administration and cross-MR record access.

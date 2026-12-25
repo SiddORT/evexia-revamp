@@ -40,8 +40,8 @@ export function validateAchievement(row, year, period) {
   if (row.total === row.unavailableOrders && row.portalSales !== '0.00') fail();
 }
 
-const FINANCIAL_FIELDS = ['totalSales', 'grossSales', 'actualSales', 'dueAmount'];
-function validateFinancialAmounts(totals) {
+export const FINANCIAL_FIELDS = ['totalSales', 'grossSales', 'actualSales', 'dueAmount'];
+export function validateFinancialAmounts(totals) {
   if (!totals || Object.keys(totals).length !== FINANCIAL_FIELDS.length) fail();
   FINANCIAL_FIELDS.forEach((key) => {
     const value = totals[key];

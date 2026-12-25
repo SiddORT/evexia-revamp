@@ -41,11 +41,14 @@ export interface MRDashboardAchievement {
   complete: boolean;
   dateFrom: string;
   dateTo: string;
+  directReportCount?: number;
+  directReportTarget?: string | null;
   hasHistory: boolean;
   historicalNet: string;
   historicalReturns: string;
   historicalSales: string;
   knownSales: string;
+  ownTarget?: string | null;
   percentage: string | null;
   period: MRDashboardAchievementPeriod;
   portalSales: string;
@@ -265,6 +268,58 @@ export interface MRDirectReportAvailability {
   mrId: string;
 }
 
+export type MRDirectReportOrderPagePeriod = typeof MRDirectReportOrderPagePeriod[keyof typeof MRDirectReportOrderPagePeriod];
+
+
+export const MRDirectReportOrderPagePeriod = {
+  all: 'all',
+  Q1: 'Q1',
+  Q2: 'Q2',
+  Q3: 'Q3',
+  Q4: 'Q4',
+} as const;
+
+export type MRDirectReportOrderKind = typeof MRDirectReportOrderKind[keyof typeof MRDirectReportOrderKind];
+
+
+export const MRDirectReportOrderKind = {
+  IT: 'IT',
+  Kit: 'Kit',
+  SPT: 'SPT',
+  Lupin: 'Lupin',
+} as const;
+
+export type MRDirectReportOrderStatus = typeof MRDirectReportOrderStatus[keyof typeof MRDirectReportOrderStatus];
+
+
+export const MRDirectReportOrderStatus = {
+  Pending: 'Pending',
+  In_process: 'In process',
+  Shipped: 'Shipped',
+  Delivered: 'Delivered',
+  Rejected: 'Rejected',
+  Returned: 'Returned',
+} as const;
+
+export interface MRDirectReportOrder {
+  date: string;
+  freeKit: boolean;
+  kind: MRDirectReportOrderKind;
+  number: string;
+  status: MRDirectReportOrderStatus;
+}
+
+export interface MRDirectReportOrderPage {
+  items: MRDirectReportOrder[];
+  limit: number;
+  mrId: string;
+  offset: number;
+  period: MRDirectReportOrderPagePeriod;
+  reportMrId: string;
+  startYear: number;
+  total: number;
+}
+
 export type MrDashboardParams = {
 start_year?: number | null;
 period?: MrDashboardPeriod;
@@ -317,6 +372,32 @@ export type MrDirectReportPerformancePeriod = typeof MrDirectReportPerformancePe
 
 
 export const MrDirectReportPerformancePeriod = {
+  all: 'all',
+  Q1: 'Q1',
+  Q2: 'Q2',
+  Q3: 'Q3',
+  Q4: 'Q4',
+} as const;
+
+export type MrDirectReportOrdersParams = {
+start_year?: number | null;
+period?: MrDirectReportOrdersPeriod;
+/**
+ * @minimum 0
+ * @maximum 20000
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 10
+ */
+limit?: number;
+};
+
+export type MrDirectReportOrdersPeriod = typeof MrDirectReportOrdersPeriod[keyof typeof MrDirectReportOrdersPeriod];
+
+
+export const MrDirectReportOrdersPeriod = {
   all: 'all',
   Q1: 'Q1',
   Q2: 'Q2',

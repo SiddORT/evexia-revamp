@@ -152,7 +152,7 @@
 - [Doctor MR mapping policy](doctor-mr-mapping-policy.md) — Doctor Area is explicit catalogue data; transfers preserve linked Patients and honest historical baselines.
 - [Patient Doctor mapping policy](patient-doctor-mapping-policy.md) — unmapping retains previous MR read access, not new-order eligibility; remapping follows the new Doctor.
 - [Order approval notes](order-approval-note-policy.md) — Kits, SPT and Lupin notes are optional; rejection reasons and other approval safeguards remain mandatory.
-- [MR dashboard reporting](mr-dashboard-reporting-policy.md) — all-date own-Doctor balances include both unpaid age and remaining days; reporting does not change financial policy.
+- [MR dashboard reporting](mr-dashboard-reporting-policy.md) — all-date own-Doctor balances; direct-report managers get summaries plus a minimal read-only order list only.
 - [Order IRN scope](order-irn-scope.md) — save-only metadata for four approved sales families; live invoice actions and issued-invoice display remain deferred.
 - [Shared financial reporting](mr-shared-financial-policy.md) — four-order matrix, net active credits, SPT payment/issue dates and IT/KIT/SPT-only unpaid-plus-unverified Due.
 - [Free KIT policy](free-kit-policy.md) — permanent protected saved-order classification; independent MR/Doctor count periods and no financial contribution or quota refund.

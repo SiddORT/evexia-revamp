@@ -705,7 +705,8 @@ export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, 
 // Read-only MR reporting. Direct reports are server-derived aggregates only;
 // these exact paths never accept a workspace selector or write method.
 export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
-  if (!['', '/years', '/dashboard', '/doctor-payments', '/direct-reports', '/direct-reports/availability'].includes(path)) throw new SessionError('Unsupported sales report.');
+  if (!['', '/years', '/dashboard', '/doctor-payments', '/direct-reports', '/direct-reports/availability'].includes(path)
+    && !/^\/direct-reports\/[0-9a-f-]{36}\/orders$/i.test(path)) throw new SessionError('Unsupported sales report.');
   const epoch = generation;
   const scope = contactReadScope();
   const check = () => {
@@ -737,6 +738,7 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
       : data?.error?.code === 'mr_sales_limit' ? 'This period exceeds the safe 20,000-order reporting limit. Select a quarter. No partial achievement is shown.'
       : data?.error?.code === 'mr_dashboard_limit' ? 'Full-year achievement exceeds the safe 20,000-order limit. Use Targets for a shorter period. No partial dashboard is shown.'
       : data?.error?.code === 'mr_reports_limit' ? 'This reporting page exceeds the safe read limit. Select a quarter; no partial totals are shown.'
+      : data?.error?.code === 'mr_report_not_found' ? 'This MR no longer reports to you. Refresh the page.'
       : path.startsWith('/direct-reports') ? 'Reporting MRs are unavailable. Refresh or retry; no estimates are shown.'
       : path === '/dashboard' ? 'Dashboard is unavailable. Refresh or retry; failures are not shown as zero.'
       : 'Sales achievement is unavailable. Refresh or retry; no estimates are shown.', response.status);

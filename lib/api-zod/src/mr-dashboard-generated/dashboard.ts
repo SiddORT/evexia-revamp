@@ -20,16 +20,22 @@ export const MrDashboardQueryParams = zod.object({
   "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']).default(mrDashboardQueryPeriodDefault)
 })
 
+export const mrDashboardResponseAnnualDirectReportCountDefault = 0;
+export const mrDashboardResponseQuartersItemDirectReportCountDefault = 0;
+
 export const MrDashboardResponse = zod.object({
   "annual": zod.object({
   "complete": zod.boolean(),
   "dateFrom": zod.string(),
   "dateTo": zod.string(),
+  "directReportCount": zod.number().int().default(mrDashboardResponseAnnualDirectReportCountDefault),
+  "directReportTarget": zod.union([zod.string(),zod.null()]).optional(),
   "hasHistory": zod.boolean(),
   "historicalNet": zod.string(),
   "historicalReturns": zod.string(),
   "historicalSales": zod.string(),
   "knownSales": zod.string(),
+  "ownTarget": zod.union([zod.string(),zod.null()]).optional(),
   "percentage": zod.union([zod.string(),zod.null()]),
   "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']),
   "portalSales": zod.string(),
@@ -110,11 +116,14 @@ export const MrDashboardResponse = zod.object({
   "complete": zod.boolean(),
   "dateFrom": zod.string(),
   "dateTo": zod.string(),
+  "directReportCount": zod.number().int().default(mrDashboardResponseQuartersItemDirectReportCountDefault),
+  "directReportTarget": zod.union([zod.string(),zod.null()]).optional(),
   "hasHistory": zod.boolean(),
   "historicalNet": zod.string(),
   "historicalReturns": zod.string(),
   "historicalSales": zod.string(),
   "knownSales": zod.string(),
+  "ownTarget": zod.union([zod.string(),zod.null()]).optional(),
   "percentage": zod.union([zod.string(),zod.null()]),
   "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']),
   "portalSales": zod.string(),
@@ -211,6 +220,8 @@ export const MrDirectReportPerformanceQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(mrDirectReportPerformanceQueryLimitMax).default(mrDirectReportPerformanceQueryLimitDefault)
 })
 
+export const mrDirectReportPerformanceResponseItemsItemAchievementDirectReportCountDefault = 0;
+
 export const MrDirectReportPerformanceResponse = zod.object({
   "dateFrom": zod.string(),
   "dateTo": zod.string(),
@@ -220,11 +231,14 @@ export const MrDirectReportPerformanceResponse = zod.object({
   "complete": zod.boolean(),
   "dateFrom": zod.string(),
   "dateTo": zod.string(),
+  "directReportCount": zod.number().int().default(mrDirectReportPerformanceResponseItemsItemAchievementDirectReportCountDefault),
+  "directReportTarget": zod.union([zod.string(),zod.null()]).optional(),
   "hasHistory": zod.boolean(),
   "historicalNet": zod.string(),
   "historicalReturns": zod.string(),
   "historicalSales": zod.string(),
   "knownSales": zod.string(),
+  "ownTarget": zod.union([zod.string(),zod.null()]).optional(),
   "percentage": zod.union([zod.string(),zod.null()]),
   "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']),
   "portalSales": zod.string(),
@@ -257,6 +271,50 @@ export const MrDirectReportPerformanceResponse = zod.object({
 export const MrDirectReportAvailabilityResponse = zod.object({
   "available": zod.boolean(),
   "mrId": zod.string()
+})
+
+
+/**
+ * @summary Direct Report Orders
+ */
+export const MrDirectReportOrdersParams = zod.object({
+  "report_mr_id": zod.string().uuid()
+})
+
+export const mrDirectReportOrdersQueryStartYearOneMax = 9998;
+
+export const mrDirectReportOrdersQueryPeriodDefault = `all`;
+export const mrDirectReportOrdersQueryOffsetDefault = 0;
+export const mrDirectReportOrdersQueryOffsetMin = 0;
+export const mrDirectReportOrdersQueryOffsetMax = 20000;
+
+export const mrDirectReportOrdersQueryLimitDefault = 10;
+export const mrDirectReportOrdersQueryLimitMax = 10;
+
+
+
+export const MrDirectReportOrdersQueryParams = zod.object({
+  "start_year": zod.union([zod.number().int().min(1).max(mrDirectReportOrdersQueryStartYearOneMax),zod.null()]).optional(),
+  "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']).default(mrDirectReportOrdersQueryPeriodDefault),
+  "offset": zod.number().int().min(mrDirectReportOrdersQueryOffsetMin).max(mrDirectReportOrdersQueryOffsetMax).default(mrDirectReportOrdersQueryOffsetDefault),
+  "limit": zod.number().int().min(1).max(mrDirectReportOrdersQueryLimitMax).default(mrDirectReportOrdersQueryLimitDefault)
+})
+
+export const MrDirectReportOrdersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "date": zod.string(),
+  "freeKit": zod.boolean(),
+  "kind": zod.enum(['IT', 'Kit', 'SPT', 'Lupin']),
+  "number": zod.string(),
+  "status": zod.enum(['Pending', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned'])
+})),
+  "limit": zod.number().int(),
+  "mrId": zod.string(),
+  "offset": zod.number().int(),
+  "period": zod.enum(['all', 'Q1', 'Q2', 'Q3', 'Q4']),
+  "reportMrId": zod.string(),
+  "startYear": zod.number().int(),
+  "total": zod.number().int()
 })
 
 

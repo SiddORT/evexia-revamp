@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../auth/AdminBoundary.jsx';
 import { contactReadScope, getSession, sessionEpoch } from '../auth/adminSession.js';
-import { getDirectReports, getDirectReportsAvailability } from '../services/serverMRDirectReports.js';
+import { getDirectReportOrders, getDirectReports, getDirectReportsAvailability } from '../services/serverMRDirectReports.js';
 
 function useScoped(load, parts, enabled = true, keepAvailability = false) {
   const { status, user } = useAdminSession();
@@ -36,4 +36,9 @@ export function useReportingAvailability(refreshKey = 0) {
 
 export function useReportingMRs({ year = null, period = 'all', offset = 0, refreshKey = 0, enabled = false }) {
   return useScoped((o) => getDirectReports({ ...o, year, period, offset }), ['reports', year, period, offset, refreshKey], enabled);
+}
+
+export function useReportingMROrders({ reportMrId, year, period, offset = 0, refreshKey = 0 }) {
+  return useScoped((o) => getDirectReportOrders({ ...o, reportMrId, year, period, offset }),
+    ['report-orders', reportMrId, year, period, offset, refreshKey]);
 }

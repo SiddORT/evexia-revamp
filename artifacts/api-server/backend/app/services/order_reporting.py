@@ -87,13 +87,15 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
         month_ok = dict.fromkeys(months, True)
         items, events, owner_due, owner_sales = [], [], {}, {}
         owner_collected = {}
+        gaps = {}  # order id -> (why a saved figure is missing, affects sales)
         failed = False
         achievement_ok = True
         manifest_ok = True
         if (filters and not selected(kind, filters)) or (kinds and kind not in kinds):
             result[kind] = dict(totals={f: metric(ZERO) for f in FIELDS},
                 achieved=metric(ZERO), monthly={m: metric(ZERO) for m in months},
-                items=[], events=[], owner_due={}, owner_sales={}, owner_collected={}, failed=False)
+                items=[], events=[], owner_due={}, owner_sales={}, owner_collected={}, failed=False,
+                gaps={})
             continue
         try:
             with db.begin_nested(), crypto_scope(db) as keys:
@@ -230,6 +232,8 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
                             target["complete"] = False
                     if kind != "Lupin" and order_period:
                         due = None if payable is None or verified is None or credit is None else payable - verified - credit
+                        if due is None:
+                            gaps[identity] = ("price" if readable and payable is None else "records", False)
                         target = owner_due.setdefault(owner, dict(amount=ZERO, complete=True))
                         if due is None:
                             complete["dueAmount"] = target["complete"] = False
@@ -240,6 +244,15 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
                         continue
                     owner_sale = owner_sales.setdefault(owner, dict(amount=ZERO, complete=True))
                     contributions = []
+                    unpriced = readable and (payable is None
+                                             or (kind != "SPT" and any(base is None for base in bases)))
+                    if kind == "SPT":
+                        missing = not manifest_ok or receipt_rows is None or notes is None
+                    else:
+                        used = (bases[0], bases[1], bases[2], bases[1] if kind == "Lupin" else verified)
+                        missing = order_period and (credit is None or any(value is None for value in used))
+                    if missing:
+                        gaps[identity] = ("price" if unpriced else "records", True)
                     if kind == "SPT":
                         if not manifest_ok or receipt_rows is None or notes is None:
                             for f in FIELDS[:3]:
@@ -295,7 +308,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
             month_ok = dict.fromkeys(months, False)
             achievement_ok = False
             failed = True
-            items, events, owner_due, owner_collected = [], [], {}, {}
+            items, events, owner_due, owner_collected, gaps = [], [], {}, {}, {}
             owner_sales = {owner: dict(amount=ZERO, complete=False) for owner in (mr_ids or [])}
         if kind == "Lupin":
             # No Lupin obligation exists in this reporting policy, even when
@@ -305,7 +318,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None, kinds=Non
             achieved=metric(sum((e["amount"] for e in events), ZERO)) if achievement_ok else metric(),
             monthly={m: metric(monthly[m]) if month_ok[m] else metric() for m in months},
             items=items, events=events, owner_due=owner_due, failed=failed, manifest=manifest_ok,
-            owner_collected=owner_collected,
+            owner_collected=owner_collected, gaps=gaps,
             owner_sales={owner: metric(v["amount"]) if v["complete"] else metric()
                          for owner, v in owner_sales.items()})
     return result
